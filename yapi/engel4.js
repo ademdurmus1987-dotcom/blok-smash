@@ -19,8 +19,13 @@ export const ENG4KART = {
   yengec: ['Dev Yengeç', '🦀', 'Platformun önünde yan yan yürür, kıskaçlarını kaldırır. Alt sırayı korur!'],
   donerkapi: ['Döner Kapı', '🚪', 'Kanatlar dik eksende döner. Kanat yan dönünce at!'],
   martilar: ['Martı Sürüsü', '🕊️', 'Üç martı farklı yükseklikte uçar. Aralarından at!'] };
-export function engel4Kur({ THREE, CANNON, S, SEK, patla }) {
-  const M = {}, mat = (hex, sk) => M[hex + sk] || (M[hex + sk] = sekerDuz(THREE, hex, sk));
+export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
+  // v12.70 (?cila3=1, C2 burada cila3 bayragi): duz boyali gorunum yerine bloklar ve top arabasiyla ayni isik dili: yumusak golgelenen, hafif vernikli 3B hacim
+  const isikli = (hex, sk) => { const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: sk === 'tahta' ? 0.62 : 0.42, clearcoat: sk === 'tahta' ? 0.15 : 0.55, clearcoatRoughness: 0.25, envMap: ENV || null, envMapIntensity: 0.35 }); m.toneMapped = false; m.userData.yeni = 1; return m; };
+  const M = {}, mat = (hex, sk) => M[hex + sk] || (M[hex + sk] = C2 ? isikli(hex, sk) : sekerDuz(THREE, hex, sk));
+  // yere oturan yumusak temas golgesi (yengec platformun onunde yurur)
+  let GT = null; const golge = () => { if (!GT) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,10,4,.5)'); g.addColorStop(0.5, 'rgba(20,10,4,.25)'); g.addColorStop(1, 'rgba(20,10,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); GT = new THREE.CanvasTexture(c); GT.colorSpace = THREE.SRGBColorSpace; }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: GT, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.userData.golge = 1; return m; };
   const ekle = (g, geo, m, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; g.add(o); return o; };
   const G = {}, geo = (k, f) => G[k] || (G[k] = f());
   const kure = (r) => geo('k' + r, () => new THREE.SphereGeometry(r, 24, 18));
@@ -71,7 +76,7 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla }) {
         for (let i = 0; i < 3; i++) { const l = ekle(grp, geo('bacak', () => new THREE.CylinderGeometry(0.08, 0.06, 0.9, 8)), r, s * (1.05 + i * 0.12), -0.45, 0.25 - i * 0.28, 0, 0, s * 0.8); l.userData.b = i; }
         const k = new THREE.Group(); k.position.set(s * 1.25, 0.35, 0.2); grp.add(k); ekle(k, geo('kol', () => new THREE.CylinderGeometry(0.12, 0.12, 0.8, 8)), r, 0, 0.4, 0, 0, 0, -s * 0.4); const kk = ekle(k, kure(0.42), r, s * 0.32, 0.95, 0); kk.scale.set(0.8, 1.15, 0.6); ekle(k, kure(0.1), a, s * 0.32, 1.42, 0.18); (E.kol = E.kol || []).push([k, s]); }
       ekle(grp, geo('agiz', () => new THREE.TorusGeometry(0.22, 0.06, 8, 16, Math.PI)), z, 0, 0.1, 0.78, 0, 0, Math.PI);
-      grp.scale.setScalar(1.6); kutu(body, 2.4, 1.5, 0.6, 0, 0.45); E.ax = Math.max(1.5, o.R * 0.7); E.w = (0.8 + 0.4 * o.d) * o.hiz; E.y0 = 1.2;
+      grp.scale.setScalar(1.6); kutu(body, 2.4, 1.5, 0.6, 0, 0.45); if (C2) { E.gol = golge(); E.gol.scale.set(3.4, 2.2, 1); grp.add(E.gol); } E.ax = Math.max(1.5, o.R * 0.7); E.w = (0.8 + 0.4 * o.d) * o.hiz; E.y0 = 1.2;
     },
     donerkapi(E, grp, body, o) {
       const h = E.h = Math.max(3.4, Math.min(5.2, o.TOPY * 0.7)), w = Math.max(1.9, Math.min(2.6, o.R * 0.38)), ah = mat('#fb9a2e', 'tahta'), ko = mat('#b9692a', 'tahta'), al = mat('#ffc41c', 'kutu'), tb = mat('#0f9fb4', 'kutu');
@@ -103,6 +108,7 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla }) {
     gulle(E, t) { const th = E.w * t * E.ters; konum(E.body, E.x0, E.y0, E.z0, th, 0, 0, E.w * E.ters); E.grp.position.set(E.x0, E.y0, E.z0); E.grp.rotation.set(0, 0, th); },
     balon(E, t) { if (E.bitti != null) { const k = t - E.bitti; E.grp.position.y = E.yb - 12 * k * k; E.grp.rotation.z = k * 1.5; if (k > 1.2) E.grp.visible = false; return; } const x = E.x0 + E.a * Math.sin(E.w * t), y = E.y0 + 0.35 * Math.sin(t * 1.9), th = 0.1 * Math.sin(E.w * t + 1.2); konum(E.body, x, y, E.z0, th, E.a * E.w * Math.cos(E.w * t)); E.grp.position.set(x, y, E.z0); E.grp.rotation.set(0, 0, th); E.yb = y; },
     yengec(E, t) { const x = E.x0 + E.ax * Math.sin(E.w * t), vx = E.ax * E.w * Math.cos(E.w * t), y = E.y0 + Math.abs(Math.sin(t * 6)) * 0.08; konum(E.body, x, y, E.z0, 0, vx); E.grp.position.set(x, y, E.z0); E.grp.rotation.z = Math.sin(t * 6) * 0.04;
+      if (E.gol) { const fy = floorAt ? floorAt(x, E.z0) : 0; E.gol.position.set(0, (fy + 0.04 - y) / 1.6, 0.05); }
       for (const [k, s] of E.kol) k.rotation.z = s * (0.25 + 0.35 * Math.sin(t * 3.1 + s)); E.grp.children.forEach((c) => { if (c.userData.b != null) c.rotation.x = Math.sin(t * 12 + c.userData.b * 2) * 0.35; }); },
     donerkapi(E, t) { const a = E.w * t * E.ters; E.don.rotation.y = a; E.grp.position.set(E.x0, E.y0, E.z0); E.body.position.set(E.x0, E.y0, E.z0); E.body.quaternion.setFromAxisAngle(QY, a); E.body.angularVelocity.set(0, E.w * E.ters, 0); E.body.velocity.set(0, 0, 0); E.body.aabbNeedsUpdate = true; },
     martilar(E, t) { E.grp.position.set(0, 0, E.z0); for (const q of E.m) { const k = Math.sin(E.w * t + q.f) * q.s, x = E.x0 + E.ax * k, vx = E.ax * E.w * Math.cos(E.w * t + q.f) * q.s, y = q.y + 0.25 * Math.sin(t * 2.3 + q.f);

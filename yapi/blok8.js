@@ -3,6 +3,7 @@
 // Modeller uretici/blender/royal_set.py -> model/royal/*.glb: yumusak pah, kademeli ic cerceve, gomulu 3B pati, pisirilmis renk + AO dokusu.
 // Renkli plastik (kup, kavanoz): dokunun GRI kismi blok rengiyle boyanir, krem kisim (pati, kapak) oldugu gibi kalir. Ahsap, varil, buz: dokunun kendisi.
 // Olcu: tur eski modelin kutusuna eksen eksen oturur (fizik, ad, kirilma ayni).
+const C3P = /[?&]cila3=1/.test(location.search);   // v12.70 deneme: kupte pati yok (pati yalniz hedef bloklarda)
 export const BLOK8 = !/[?&]b8=0/.test(location.search);   // v12.68 VARSAYILAN (Adem: 'cok iyi oturdu'), eski ?b8=0
 // v12.68 TEMAS KARARTMASI (ucuz, golge haritasi gerektirmez): blokun alt %22'si model yuksekligine gore koyulasir (ust bloga / platforma oturma hissi),
 // ust kenarda cok hafif aciklik. Model uzayinda hesaplanir; InstancedMesh ile ek cizim yok. Kapatma: ?temas=0
@@ -58,10 +59,10 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
       clearcoat: kaynak.clearcoat || 0, clearcoatRoughness: kaynak.clearcoatRoughness || 0.12, envMap: SENV || null, envMapIntensity: boya ? 0.8 : kaynak.roughness < 0.16 ? 0.14 : 0.55 });   // v12.68: buz (rough 0.12) stüdyo panosunu ayna gibi yansitip beyaza donuyordu   // v12.67: standart bloklar kavanoz kadar parlak
     if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 8; }
     if (boya) {   // gri piksel (govde, AO) -> renk * parlaklik ; renkli piksel (krem pati, kapak) -> dokunun kendisi
-      const acik = new THREE.Color(hex).getHSL({}).l > 0.72 ? 1 : 0;   // v12.69: krem / beyaz blokta pati karamel tonunda (krem ustune krem kayboluyordu)
-      m.onBeforeCompile = (sh) => { sh.uniforms.uAcik = { value: acik }; sh.fragmentShader = 'uniform float uAcik;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-        'vec4 tx8 = texture2D( map, vMapUv ); float k8 = smoothstep( 0.035, 0.11, tx8.r - tx8.b ), p8 = smoothstep( 0.83, 0.95, min( tx8.r, tx8.b ) ); vec3 pt8 = mix( min( tx8.rgb * 1.12, vec3( 1.0 ) ), tx8.rgb * vec3( 0.78, 0.56, 0.36 ), uAcik ); diffuseColor.rgb = mix( mix( diffuseColor.rgb * clamp( tx8.g / 0.6, 0.0, 1.25 ), pt8, k8 ), vec3( 0.97 ), p8 * 0.85 );'); };
-      m.customProgramCacheKey = () => 'blok8boya5';
+      const acik = new THREE.Color(hex).getHSL({}).l > 0.72 ? 1 : 0, pk = C3P && /^kup/.test(dosya || '') ? 0 : 1;   // v12.70 (?cila3=1): kupte krem pati yok (oyuk govde renginde kabartma olarak kalir); pati yalniz hedef bloklarda   // v12.69: krem / beyaz blokta pati karamel tonunda (krem ustune krem kayboluyordu)
+      m.onBeforeCompile = (sh) => { sh.uniforms.uAcik = { value: acik }; sh.uniforms.uPati = { value: pk }; sh.fragmentShader = 'uniform float uAcik; uniform float uPati;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+        'vec4 tx8 = texture2D( map, vMapUv ); float k8 = smoothstep( 0.035, 0.11, tx8.r - tx8.b ), p8 = smoothstep( 0.83, 0.95, min( tx8.r, tx8.b ) ); vec3 pt8 = mix( min( tx8.rgb * 1.12, vec3( 1.0 ) ), tx8.rgb * vec3( 0.78, 0.56, 0.36 ), uAcik ); diffuseColor.rgb = mix( mix( diffuseColor.rgb * clamp( tx8.g / 0.6, mix( 0.86, 0.0, uPati ), 1.25 ), pt8, k8 * uPati ), vec3( 0.97 ), p8 * 0.85 * uPati );'); };
+      m.customProgramCacheKey = () => 'blok8boya5' + (pk ? '' : 'p0');
     }
     if (!boya && METAL) {   // v12.69 D: varil cemberi, kalas / direk bantlari, percinler: dokuda dusuk doygun koyu gri -> metal (yansima + dusuk puruz)
       const once = m.onBeforeCompile;

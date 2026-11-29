@@ -409,3 +409,7 @@ button,.m-btn,.btn,.m-yb,.gt,.gb,.ib,.p-x,[data-s]{touch-action:manipulation;-we
 .ty-r{height:86px;display:flex;align-items:flex-end;justify-content:center}.ty-r img{max-height:86px;max-width:100%;object-fit:contain}
 .ty-k:not(.var) .ty-r img{filter:brightness(0) opacity(.45)}
 .ty-k b{font:400 15px/1.1 var(--disp)}.ty-k small{font-weight:700;font-size:11px;opacity:.8}.ty-k em{font-style:normal;font-size:11px;line-height:1.25}
+/* v12.70 (hata): ana sayfa tayfa seridi ('Ahmo kafeste · N bolum') ve dugmedeki bolum adi animasyonda soldan kirpiliyordu: kirpilmasin, ortadan buyusun */
+.m-sdost{max-width:calc(100% - 8px);box-sizing:border-box;transform-origin:50% 50%;white-space:nowrap;flex-shrink:0}
+.m-sdost span{overflow:visible;white-space:nowrap}
+.m-oyna small{padding:0 12px 3px;margin-left:auto;margin-right:auto;max-width:100%;box-sizing:border-box}

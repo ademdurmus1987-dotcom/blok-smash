@@ -1,0 +1,23 @@
+/* Foxi Smash v12.70 deneme ?cila3=1 (cila3.js html.cila3 sinifini ekler): sahne derinligi, HUD yildiz cubugu, 0.2 sn gecisler */
+/* 1) fon: arkada tasan bulanik dolgu (sarsintida kenar aciga cikmaz), fon doygunlugu hafif dengelendi, 3B sahne ile fon arasinda atmosfer */
+html.cila3 #c2bg{position:fixed;inset:-40px;background:#7cc6ff center/cover no-repeat;filter:blur(10px) saturate(1.1);pointer-events:none}
+html.cila3 #bg{filter:saturate(1.1) brightness(1.03) contrast(1.02)}
+html.cila3 #bg.vid{filter:saturate(.95)}
+html.cila3 #c2atmo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 85% 70% at 50% 46%,rgba(255,255,255,0) 52%,rgba(14,28,58,.26) 100%),linear-gradient(180deg,rgba(214,236,250,.10) 0%,rgba(214,236,250,.05) 45%,rgba(214,236,250,0) 70%)}
+
+/* 5) HUD: kalan top sayacinin yaninda 1-2-3 yildiz esikli dikey cubuk */
+html.cila3 #top .topc{position:relative;overflow:visible}
+#c2yb{position:absolute;left:10px;right:10px;bottom:-15px;height:8px;border-radius:6px;background:rgba(20,30,40,.6);box-shadow:0 0 0 2px #fff6dc,0 2px 0 3px rgba(40,20,4,.45);pointer-events:none}
+#c2yb .d{position:absolute;left:1px;top:1px;bottom:1px;max-width:calc(100% - 2px);border-radius:4px;background:linear-gradient(180deg,#fff27a,#ffc21e 60%,#f08a00);transition:width .35s cubic-bezier(.2,1.4,.4,1)}
+#c2yb .e{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#fff6dc}
+#c2yb .y{position:absolute;top:7px;margin-left:-6px;font:900 13px/1 Arial,sans-serif;color:#6b5a44;-webkit-text-stroke:1px #2a1606;transition:color .2s,transform .2s}
+#c2yb .y.on{color:#ffd43a;transform:scale(1.18)}
+html.cila3 #top .topc small{white-space:nowrap}
+
+/* 5) gecisler: ana sayfa giris/cikis ve kazanma ekrani cikisi 0.2 sn yumusak, olceksiz (cift goruntu yok) */
+@keyframes c2gir{from{opacity:0}}
+@keyframes c2cik{to{opacity:0}}
+html.cila3 #merkez.gir{animation:c2gir .2s ease-out}
+html.cila3 #merkez.cik{animation:c2cik .2s ease-in forwards}
+html.cila3 #mkazan.on{animation:c2gir .2s ease-out}
+html.cila3 #mkazan.cik{animation:c2cik .2s ease-in forwards}

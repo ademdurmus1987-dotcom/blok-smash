@@ -12,7 +12,7 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=67';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=69';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=8';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
 import { PLAT5, plat5Kur } from './plat5.js?v=8';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
@@ -20,7 +20,7 @@ import { TOP3, sekerMat, sekerDuz } from './seker.js?v=8';
 import { GOR, gorSec } from './gorunum.js?v=2';
 import { hikayeKart } from './hikaye.js?v=4';
 import { TANIT } from './tanit.js?v=2';
-import { ykGoster, ykKapat } from './yukkart.js?v=5';   // v12.57 bolum hazirlanirken hikaye karti   // v12.55 yeni blogun ilk bolumu yalniz o bloktan   // v12.42 hikaye kartlari (Rako, firtina)
+import { ykGoster, ykKapat } from './yukkart.js?v=6';   // v12.57 bolum hazirlanirken hikaye karti   // v12.55 yeni blogun ilk bolumu yalniz o bloktan   // v12.42 hikaye kartlari (Rako, firtina)
 import { DOST, DOSTLAR, YARDIM, dostBolum, dostKafes, dostUc, dostEkran, dostOnYukle, dostVar, dostSonraki } from './dost.js?v=23';   // v12.20 deneme ?dost=1: kafesteki dost
 import { YOLCULUK, yolculukOynat, yolOnYukle } from './yolculuk.js?v=3';   // v12.44 Foxi'nin Yolculugu: kurtarmadan sonra gemi parcasi
 import { topModeli3 } from './top4.js?v=1';   // v12.3 deneme: arkadan okunan top arabasi (?top4=1)   // v12.2 Gardirop (eski ?gor=0)   // v11.7 (eski ?top3=0)
@@ -30,15 +30,16 @@ import { ornekKur } from './ornek.js?v=4';
 import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek InstancedMesh
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
-import { merkezKur } from './merkez.js?v=59';
-import * as EG from './egri.js?v=6';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
+import { merkezKur } from './merkez.js?v=60';
+import * as EG from './egri.js?v=7';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
 import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
 import { patlamaKur } from './fx/patlama.js?v=4';
-import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=3';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
+import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=4';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
+import { C3, cila3Kur } from './cila3.js?v=1';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
 import { vurusKur } from './fx/vurus.js?v=3';   // v7.0 (Adem 18 Kas): vurus hissi B+A (sok halkasi, bum, yildizlar, kombo sayaci, son blok agir cekim). Kapatma: ?vurus=0   // v4.2 Faz 1C: malzemeye gore vurus/kirilma geri bildirimi   // v4.0 Faz 1B: ses turu basina tekrar araligi ve es zamanli ses siniri   // v3.16: bolum dizilisi bastan, yeni sekil kartlari   // v3.0: ana sayfa, kartlar, kazanma/kaybetme sahneleri
 
 const $ = (id) => document.getElementById(id);
@@ -598,6 +599,7 @@ const KENV = !PARLA || Q.get('sise') === 'eski' ? null : (() => {
 if (Q.get('parlak2') !== '0' && !scene.environment) scene.environment = SENV;
 const B3K = blok3bKur({ THREE, ENV, SENV, JENV, KENV, GLTFLoader, mergeGeometries }), b3Ready = B3K.yukle();   // v6.1
 const SEK = sekilKur({ THREE, S, canvasTex, ENV, b3: B3K });
+if (C3 && AILE.oy) AILE.oy[0] = 'Oyuncak Küp';   // v12.70 (?cila3=1): pati yalniz ozel/hedef bloklarda
 // v6.11 (Adem 17 Kas: 'Bagla'): parlak sekil kutuphanesi (gorsel/sekiller.js) bolumlerdeki bloklara baglandi. Yalniz GORUNUM degisir:
 // turun adi, olcusu, fizik govdesi, kirilmasi ve sesi ayni kalir (kavanoz eski sisenin, kutuk eski ficinin yerinde). Eski gorunum: ?parlak=0
 const GRI = {}, GRIK = ['ksTas', 'ksFici', 'ksFiciK', 'ksSiseM', 'ksSiseY', 'ksSiseB'];
@@ -822,7 +824,7 @@ function floorAt(x, z) {
   if (K) return K.floorAt(x, z);
   if (PLT) return PLT.zemin(x, z);   // PILOT: adalarin gercek ust yuzeyi
   if (PLS.length > 1 || (PLS[0] && PLS[0].cx)) { for (const q of PLS) if (q.poly ? icinde(q.poly, x - q.cx, z - (q.z || 0)) : Math.abs(x - q.cx) < q.r && Math.abs(z - q.z) < q.rz) return 0; return GY; } if (PANG) { const c = Math.cos(PANG), s2 = Math.sin(PANG), lx = x * c - z * s2, lz = x * s2 + z * c; x = lx; z = lz; } if (PLS[0] && PLS[0].poly) return icinde(PLS[0].poly, x, z) ? 0 : GY; return (TEMA_YAPI[1] === 'sirk' ? Math.abs(x) < R && Math.abs(z) < RZ : KARE(TEMA_YAPI[1]) ? Math.abs(x) < R && Math.abs(z) < R : x * x + z * z < R * R) ? 0 : GY; }
-function debris(m, pos, vel, spin, life, kind, h, sr) { m.position.copy(pos); scene.add(m); DEB.push({ m, v: vel, w: spin, life, kind, s: m.scale.clone(), h, sr }); return DEB[DEB.length - 1]; }
+function debris(m, pos, vel, spin, life, kind, h, sr) { if (C3F && kind !== 'blob') { life = Math.min(life, C3F.omur()); C3F.zSinir(vel, pos); } m.position.copy(pos); scene.add(m); DEB.push({ m, v: vel, w: spin, life, kind, s: m.scale.clone(), h, sr }); return DEB[DEB.length - 1]; }
 // v3.2: (Adem 11 Kas) sivi damlasi: hiz yonunde uzar (gercek damla gibi), carpinca kucuk damlalar sacar
 const UPV = new THREE.Vector3(0, 1, 0), TVV = new THREE.Vector3();
 function damla(mat, geo, p, v, s, col, sr, cok) { const m = new THREE.Mesh(geo, mat); m.scale.setScalar(s); m.castShadow = !!cok; const d = debris(m, p, v, new THREE.Vector3(), 3, 'blob', 0.05, sr); d.str = true; d.col = col; d.mat = mat; d.cok = cok; return d; }
@@ -1526,7 +1528,7 @@ function capaMesh() {
   return g;
 }
 const E3 = engel3Kur({ THREE, GLTFLoader, roundBox });   // v11.1
-const E4 = engel4Kur({ THREE, CANNON, S, SEK, patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
+const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
 E3.hazir.then(() => { for (const k of ['kol', 'uc', 'gobek', 'duvar']) if (E3.G[k]) PERV[k] = E3.G[k]; });
 function pervParca(k) { const m = new THREE.Mesh(PERV[k].geometry, PERV[k].material); m.castShadow = true; return m; }
 function engKur(L, Y) {
@@ -1792,7 +1794,7 @@ function parcaKur(col, pn, yer, donus) {
     cubes.push(c); CUBE_OF.set(body, c);
     // v6.14: (Adem) dusen kup yere degdigi an kirilsin, sekip sonradan patlamasin: zemine/ayaga (sabit govde) temas aninda isaretlenir
     body.addEventListener('collide', (e) => { if (c.gone && !c.landed && e.body.mass === 0 && c.body.position.y < -1.5) c.yer = true; });
-    body.addEventListener('collide', (e) => { if (!KAL()) return; const vn = Math.abs(e.contact.getImpactVelocityAlongNormal()); c.vimp = Math.max(c.vimp || 0, vn); darbeSesi(c, vn); });
+    body.addEventListener('collide', (e) => { if (!KAL()) return; const vn = Math.abs(e.contact.getImpactVelocityAlongNormal()); c.vimp = Math.max(c.vimp || 0, vn); darbeSesi(c, vn); if (C3F && vn > 9 && e.body.collisionFilterGroup !== 2) C3F.vurus(c, c3Boy(c)); });
     return c;
   }
 }
@@ -1810,6 +1812,11 @@ function hzCer() {
     yol(); x.lineWidth = 4; x.strokeStyle = '#fff6b0'; x.stroke();
     x.fillStyle = 'rgba(255,210,63,.3)'; yol(); x.fill();
     for (const [a, b] of [[k, k], [w - k, k], [k, h - k], [w - k, h - k]]) { x.save(); x.translate(a, b); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4, q = i % 2 ? 4 : 13; x.lineTo(Math.cos(t) * q, Math.sin(t) * q); } x.closePath(); x.fill(); x.restore(); }
+    if (C3) {   // v12.70 (?cila3=1): pati yalniz ozel/hedef bloklarda: hedef cercevesinin ortasinda krem pati
+      const e = (ex, ey, rx, ry, aa) => { x.beginPath(); x.ellipse(64 + ex * 70, 66 + ey * 70, rx * 70, ry * 70, aa || 0, 0, 6.2832); x.fill(); };
+      const ciz = () => { e(0, 0.12, 0.27, 0.22); e(-0.31, -0.13, 0.095, 0.125, -0.45); e(-0.11, -0.3, 0.1, 0.13, -0.14); e(0.11, -0.3, 0.1, 0.13, 0.14); e(0.31, -0.13, 0.095, 0.125, 0.45); };
+      x.save(); x.translate(2, 4); x.fillStyle = 'rgba(90,40,0,.55)'; ciz(); x.restore(); x.fillStyle = '#fff3dc'; ciz();
+    }
   }));
 }
 function hzmSil(m) { const i = HZM.indexOf(m); if (i >= 0) HZM.splice(i, 1); scene.remove(m.hale); m.hale.material.dispose(); }
@@ -1878,7 +1885,7 @@ function bolumBasla(Y) {
   let ipu = ''; if (Y.ip && Y.a && !K) { if (!SV.ark) SV.ark = []; if (!SV.ark.includes(Y.a)) { SV.ark.push(Y.a); ipu = '<i>' + Y.ip + '</i>'; } }   // v5.0: yeni yapi tipinin cozum ipucu (ilk karsilasmada)
   const nm = $('nm'); const dfo = !PILOTQ && !K && FONYENI ? fonOf(LV) : null, dyeni = dfo && (LV === 1 || fonOf(LV - 1) !== dfo);   // v6.6: dunya adi; dunyanin ilk bolumunde 'YENI DUNYA'
   const eu = egriYazi(); if (eu) ipu = eu + ipu;
-  nm.innerHTML = '<div class="rb1' + (PLAN && PLAN.tip !== 'normal' ? ' eg-' + PLAN.tip : '') + '"><small>' + (PILOTQ ? 'PİLOT ' : 'BÖLÜM ') /* PILOT */ + LV + (dfo ? ' · ' + (dyeni ? 'YENİ DÜNYA: ' : '') + dfo.ad.toLocaleUpperCase('tr') : '') + '</small><b>' + Y.ad + '</b></div>' + ipu; nm.classList.toggle('ipu', !!ipu); nm.classList.remove('on'); void nm.offsetWidth; if (BASYAZI) nm.classList.add('on'); $('hint').style.opacity = 1;
+  nm.innerHTML = '<div class="rb1' + (PLAN && PLAN.tip !== 'normal' ? ' eg-' + PLAN.tip : '') + '"><small>' + (PILOTQ ? 'PİLOT ' : 'BÖLÜM ') /* PILOT */ + LV + (dfo ? ' · ' + (dyeni ? 'YENİ DÜNYA: ' : '') + dfo.ad.toLocaleUpperCase('tr') : '') + '</small><b>' + Y.ad + '</b></div>' + ipu; nm.classList.toggle('ipu', !!ipu); nm.classList.remove('on'); void nm.offsetWidth; if (BASYAZI) nm.classList.add('on'); $('hint').style.opacity = C3 && LV > 5 && !PILOTQ ? 0 : 1; if (C3) SONDOK = performance.now();   /* v12.70 (?cila3=1): el ipucu yalniz ilk 5 bolumde ya da 6 sn atis yapilmazsa */
   hud(true);
   if (TANI && !window.__taniT) window.__taniT = setInterval(() => { let d = document.getElementById('tani'); if (!d) { d = document.createElement('pre'); d.id = 'tani'; d.style.cssText = 'position:fixed;left:6px;right:6px;bottom:6px;z-index:99;margin:0;padding:8px;font:11px/1.35 monospace;color:#fff;background:#000c;border-radius:8px;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(d); }
     const gl = ren.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
@@ -2778,7 +2785,7 @@ function shoot(target) {
   const b = { body, mesh, halo, t: 0, hit: false, trail: [], col, dir: new THREE.Vector3(v.x, v.y, v.z).normalize(), sp: Math.hypot(v.x, v.y, v.z), duz: DUZ };
   body.angularVelocity.set(-v.z * 0.9, 0, v.x * 0.9);   // ucarken one dogru donsun
   // ilk kupe carpista vurus dalgasi: carpisma adimin icinde gelir, itis adimdan sonra yapilir (b.blast)
-  body.addEventListener('collide', (e) => { if (b.hit) return; const c = CUBE_OF.get(e.body); if (!c) return; b.hit = true; b.hc = c; b.blast = new THREE.Vector3().copy(body.position); b.slow = true; YUM.push([b.blast.clone(), b]); impact(b, e); });
+  body.addEventListener('collide', (e) => { if (b.hit) return; const c = CUBE_OF.get(e.body); if (!c) return; b.hit = true; b.hc = c; b.blast = new THREE.Vector3().copy(body.position); b.slow = true; YUM.push([b.blast.clone(), b]); impact(b, e); if (C3F) c3Vur(c, b.blast); });
   balls.push(b);
   g.combo = { n: 0, t: 0, shown: 0 }; if (VR) VR.komboBitti();
   muzzleFx(st0, b.dir); sfx('shoot'); buzz(18); hud(); rehberAtis();   // v3.21: (Adem) atista sahne/platform sallanmaz
@@ -2850,6 +2857,7 @@ function breakBlock(c, dir, n) {
   const real = realPieces(c, p, q, d, c.landed ? 6 : 99) || fragPieces(c, p, q, d);   // v3.21: Blender parcasi yoksa sekil kendi yuzeyinden parcalara ayrilir
   shatter(p, bColor(c), d, bMat(c), real ? Math.round((n || 14) * 0.3) : Math.round((n || 14) * 0.6), real ? null : bChunk(c)); malzemeFx(c, p, d); sfx('kir', c.kind);
   kiymik(p, bColor(c), d);   // v10.44
+  if (C3F && AC && !SV.sessiz) { const r = C3F.kombo(); if (r > 1.001) { out(); const t = AC.currentTime; tone('sine', 1046.5 * r, 1568 * r, t, 0.12, 0.07); tone('triangle', 2093 * r, 2093 * r, t + 0.015, 0.08, 0.025); } }   // v12.70: 0.4 sn icinde art arda kirilma: kombo basina +0.04 perde (en cok 1.35)
 }
 // ---------------- v3.21: (Adem) gercekci kirilma ----------------
 // Kodla cizilen sekiller ve parcali dosyasi olmayan modeller: seklin kendi geometrisi rastgele 6-9 bolgeye (Voronoi) ayrilir, her parca
@@ -2930,11 +2938,12 @@ function fragPieces(c, p, q, dir) {
   const sc = c.mesh.scale, dd = dir.clone(); dd.y = Math.max(-0.1, Math.min(0.35, dd.y)); dd.normalize();
   const mat = kesitMat(c.mesh.material, L[0].k || 1, bColor(c));
   for (const it of L) {
-    const m = new THREE.Mesh(it.geo, mat); m.castShadow = true; m.receiveShadow = true; m.scale.copy(sc); m.userData.shared = true;
+    const m = yeniParca(it.geo, mat); m.castShadow = true; m.receiveShadow = true; m.scale.copy(sc); m.userData.shared = true;
     const off = it.c.clone().multiply(sc).applyQuaternion(q), grp = m; grp.position.copy(p).add(off); grp.quaternion.copy(q); scene.add(grp); PARN++;
     const ol = off.length() || 1, v = off.clone().multiplyScalar((1.2 + Math.random() * 2.2) / ol).addScaledVector(dd, 1.8 + Math.random() * 2.6);
     v.y += 1.2 + Math.random() * 2.4;
     const w = rndV(9), hs = Math.min(it.hs * Math.max(sc.x, sc.y, sc.z), S * 0.45) * 0.6, life = (c.landed ? HIS.kalis(malzOf(c.kind)) : PAT ? 3.2 : 2.2) + Math.random() * 0.7, st = {};   // v4.2: yere dusenin parcalari yerde birkac saniye kalir
+    if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); o.scale.copy(sc).multiplyScalar(Math.max(0.001, f)); C3F.opak(o, f); }, (o) => { PARN--; C3F.ver(o); }); continue; }
     fx(grp, life, (o, kk, dt) => {
       if (st.in) softPiece(o, v, w, st, hs, dt);
       else { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; }
@@ -2977,12 +2986,13 @@ function realPieces(c, p, q, dir, max) {
   const list = L.length > max ? L.slice().sort(() => Math.random() - 0.5).slice(0, max) : L;
   const sm = (fs.x + fs.y + fs.z) / 3;
   for (const it of list) {
-    const grp = new THREE.Group(), nd = it.nd.clone(); nd.scale.copy(fs); grp.add(nd);
+    const grp = new THREE.Group(), nd = C3F ? C3F.grupAl(it) : it.nd.clone(); nd.scale.copy(fs); grp.add(nd);
     const off = it.c.clone().sub(M.fc).multiply(fs).applyQuaternion(q);
     grp.position.copy(p).add(off); grp.quaternion.copy(q); grp.userData.shared = true; scene.add(grp); PARN++;
     const ol = off.length() || 1, v = off.clone().multiplyScalar((3.5 + Math.random() * 3) / ol).addScaledVector(dir, 2.5 + Math.random() * 3);
     v.y += 3 + Math.random() * 3.5;
     const w = rndV(11), hs = Math.min(it.hs * sm, S * 0.45) * 0.55, life = 2.1 + Math.random() * 0.6;
+    if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 26 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); nd.scale.copy(fs).multiplyScalar(Math.max(0.001, f)); C3F.opak(nd, f); }, () => { PARN--; C3F.grupVer(nd); }); continue; }
     const st = {};
     fx(grp, life, (o, kk, dt) => {
       if (st.in) softPiece(o, v, w, st, hs, dt);
@@ -3080,11 +3090,18 @@ if (VR) document.body.classList.add('vurus');
 const VRA = () => VR && !K;   // korsan modunda kapali
 let SLOW = 0, ZOOM = 0;   // v7.0: son blok agir cekimi (gercek saniye) ve yakinlasma
 function sprBirak(o) { if (o.isPar) PRC.birak(o); else { scene.remove(o); if (o.material) o.material.dispose(); } }
-function fx(o, life, upd) { FX.push({ o, life, max: life, upd }); }
+function fx(o, life, upd, son) { FX.push({ o, life, max: life, upd, son }); }
+// v12.70 (?cila3=1): kirik parcalar havuzdan (cila3.js); anahtar kapaliyken her parca yeni Mesh (eski hal)
+const C3F = C3 ? cila3Kur({ THREE, scene, cam, S }) : null;
+const yeniParca = (geo, mat) => (C3F ? C3F.al(geo, mat) : new THREE.Mesh(geo, mat));
+function c3Boy(c) { const t = (c && SEK.TUR[c.kind]) || {}; return [S * (t.w || 1), S * (t.h || 1), S * (t.d || 1)]; }
+const c3Agir = (k) => !!k && (/^ks(Tas|Sutun|MorSutun|Kemer)/.test(k) || MATSND[k] === 'tas' || MATSND[k] === 'metal');
+// v12.70: topun vurdugu blok: parlama + olcek darbesi; agir tas/metal blokta asamali catlak (yalniz gorunus, kirilma kurali ayni)
+function c3Vur(c, p) { if (!c || c.out) return; C3F.vurus(c, c3Boy(c)); if (c3Agir(c.kind) && !OYUNCAK(c.kind)) C3F.catlak(c, p, catlakIz); }
 // v10.44 (Adem 21 Kas): el ipucu ilk atista yumusakca kaybolur (oynak.css gecis); yeni bolumde ya da 4 sn hic dokunulmazsa geri gelir
 let SONDOK = performance.now();
 addEventListener('pointerdown', () => { SONDOK = performance.now(); try { const h = $('hint'); if (h && g && g.state === 'play' && h.style.opacity === '1' && g.shots < g.max) h.style.opacity = 0; } catch (e) {} }, true);
-setInterval(() => { try { const h = $('hint'); if (!h || !g || g.state !== 'play' || h.style.opacity === '1') return; if (performance.now() - SONDOK > 4000 && g.shots > 0) h.style.opacity = 1; } catch (e) {} }, 400);
+setInterval(() => { try { const h = $('hint'); if (!h || !g || g.state !== 'play' || h.style.opacity === '1') return; if (performance.now() - SONDOK > (C3 ? 6000 : 4000) && g.shots > 0) h.style.opacity = 1; } catch (e) {} }, 400);
 // ---------------- v10.44 (Adem 21 Kas): OYUN HISSI 2 ----------------
 // Mikro kamera sarsintisi (dunya birimi, blok = 1.55): top carpinca 0.08-0.15 / 120 ms (hiza orantili), bomba ve buyuk cokuste 0.35 / 250 ms.
 // Sok dalgasi: carpma merkezinde hizla buyuyup kaybolan yari saydam beyaz halka. Kiymik: kirilan blokta 3-4 donerek savrulan minik kup.
@@ -3104,6 +3121,12 @@ function sokDalgasi(p, r) {
   m.position.copy(p); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.3 * S); m.renderOrder = 5; scene.add(m);
   fx(m, 0.34, (o, k) => { const e = 1 - (1 - k) * (1 - k) * (1 - k); o.scale.setScalar(0.3 * S + (R - 0.3 * S) * e); o.material.opacity = 0.6 * (1 - k); });
 }
+// v12.70 (?cila3=1): patlama merkezinden yatay acilan kisa sok dalgasi (zemine/platforma paralel, 0.3 sn)
+function c3Sok(p, R) {
+  const m = new THREE.Mesh(SOKG, new THREE.MeshBasicMaterial({ color: '#fff4d6', transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+  m.position.copy(p); m.rotation.x = -Math.PI / 2; m.scale.setScalar(0.25 * S); m.renderOrder = 5; scene.add(m);
+  fx(m, 0.3, (o, k) => { const e = 1 - (1 - k) ** 3; o.scale.setScalar(0.25 * S + (R - 0.25 * S) * e); o.material.opacity = 0.7 * (1 - k) * (1 - k); });
+}
 const KIYG = new THREE.BoxGeometry(1, 1, 1);
 function kiymik(p, col, d) {
   if (!HIS2) return; const n = 3 + (Math.random() < 0.5 ? 1 : 0);
@@ -3112,6 +3135,7 @@ function kiymik(p, col, d) {
     const s0 = S * (0.1 + Math.random() * 0.07); m.scale.setScalar(s0); m.position.copy(p); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); scene.add(m);
     const v = new THREE.Vector3((d ? -d.x : 0) * 2 + (Math.random() - 0.5) * 9, 5 + Math.random() * 5, (d ? -d.z : 0) * 2 + (Math.random() - 0.5) * 9);
     const w = new THREE.Vector3((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22);
+    if (C3F) { C3F.zSinir(v, p); fx(m, C3F.omur(), (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(k); o.material.opacity = f; o.scale.setScalar(s0 * Math.max(0.001, f)); }); continue; }
     fx(m, 0.9, (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); if (o.position.y < GY + s0 * 0.5) { o.position.y = GY + s0 * 0.5; v.y = Math.abs(v.y) * 0.35; v.x *= 0.7; v.z *= 0.7; w.multiplyScalar(0.6); }
       o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; if (k > 0.65) { const f = (k - 0.65) / 0.35; o.material.opacity = 1 - f; o.scale.setScalar(s0 * (1 - 0.5 * f)); } });
   }
@@ -3120,7 +3144,7 @@ function updateFX(dt) {
   if (PAT) PAT.kare(dt);
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i]; f.life -= dt; const k = 1 - Math.max(0, f.life) / f.max; f.upd(f.o, k, dt);
-    if (f.life <= 0) { if (!f.keep) { if (f.o.isPar) PRC.birak(f.o); else { scene.remove(f.o); if (f.o.material && !f.o.userData.shared) f.o.material.dispose(); } } FX.splice(i, 1); }
+    if (f.life <= 0) { if (f.son) f.son(f.o); if (!f.keep) { if (f.o.isPar) PRC.birak(f.o); else { scene.remove(f.o); if (f.o.material && !f.o.userData.shared) f.o.material.dispose(); } } FX.splice(i, 1); }
   }
 }
 const flashLight = new THREE.PointLight('#ffd6f0', 0, 16, 1.5); scene.add(flashLight);
@@ -3161,13 +3185,20 @@ function kiyZemin(o, v, w, hs, st, dt, ky, kx) {
   st.dur = Math.abs(v.y) < 0.7 && Math.abs(o.position.y - fl) < 0.05; st.oy = o.position.y; st.ofl = floorAt(o.position.x, o.position.z) + hs;
 }
 // v12.1: ilk vurusta catlayan oyuncak kup: kucuk koyu catlak izi (kupun on yuzune yapisik ince cizgiler), ikinci vurusta kirilir
-let CATG = null;
-function catlakIz(c, p) {
+let CATG = null, CATA = null;
+// v12.70 (?cila3=1): agir tas/metal blok catlagi: koyu yarik + acik kenar (koyu tasta da okunur), dallanan
+function catAgir() {
+  if (CATA) return CATA;
+  const t = canvasTex(128, 128, (x) => { x.lineCap = 'round'; x.lineJoin = 'round'; const yol = [[[64, 64], [40, 36], [22, 30], [10, 14]], [[64, 64], [92, 44], [104, 22]], [[92, 44], [118, 50]], [[64, 64], [72, 96], [58, 118]], [[72, 96], [96, 110]], [[64, 64], [30, 76], [12, 70]]];
+    for (const [st, lw, dx] of [['rgba(255,245,225,.75)', 8, 2], ['rgba(20,12,8,.95)', 5, 0]]) { x.strokeStyle = st; x.lineWidth = lw; for (const L of yol) { x.beginPath(); L.forEach(([a, b], i) => (i ? x.lineTo(a + dx, b + dx) : x.moveTo(a + dx, b + dx))); x.stroke(); } } });
+  return (CATA = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false }));
+}
+function catlakIz(c, p, bk) {
   if (!c || !c.mesh) return;
   if (!CATG) { const t = canvasTex(128, 128, (x, w, h) => { x.strokeStyle = 'rgba(30,18,10,.85)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 64); x.lineTo(30, 30); x.lineTo(18, 44); x.moveTo(64, 64); x.lineTo(100, 40); x.lineTo(112, 54); x.moveTo(64, 64); x.lineTo(70, 108); x.lineTo(54, 120); x.moveTo(64, 64); x.lineTo(24, 86); x.stroke(); }); CATG = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
   // v12.9c (Adem: 'top degdigi yeri degil baska kosesini catlatir'): iz, topun degdigi noktaya en yakin yuzde ve o noktada; eski: ?cat2=0
   const t = SEK.TUR[c.kind] || {}, hx = S * (t.w || 1) / 2, hy = S * (t.h || 1) / 2, hz = S * (t.d || 1) / 2, sc = c.mesh.scale, tut = new THREE.Group(); tut.scale.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
-  const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(S * 0.8, S * 0.8), CATG);
+  const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(S * 0.8 * (bk || 1), S * 0.8 * (bk || 1)), bk ? catAgir() : CATG);
   if (p && Q.get('cat2') !== '0') {
     c.mesh.updateMatrixWorld(true); const q = c.mesh.worldToLocal(p.clone()).multiply(sc), m = yap(), e = S * 0.005;
     const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, cl = (v, h) => Math.max(-h + S * 0.4, Math.min(h - S * 0.4, v)) || 0, sg = (v) => (v < 0 ? -1 : 1);
@@ -3188,6 +3219,11 @@ function piece(m, p, dir, sz, spd, life) {
   const out = m.position.clone().sub(p).normalize(), v = out.multiplyScalar(spd * (0.6 + Math.random() * 0.8)).addScaledVector(dir, spd * (0.4 + Math.random() * 0.6)); v.y += 2.5 + Math.random() * 4;
   const w = new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
   scene.add(m);
+  if (C3F) {   // v12.70: 0.6-0.9 sn, carpismasiz, kameraya dogru sinirli, kuculup saydamlasarak; bitince havuza
+    C3F.zSinir(v, m.position);
+    fx(m, C3F.omur(), (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(k); o.scale.setScalar(sz * Math.max(0.001, f)); C3F.opak(o, f); }, (o) => C3F.ver(o));
+    return;
+  }
   const st = {};
   fx(m, life, (o, k, dt) => {
     if (st.in) { softPiece(o, v, w, st, sz * 0.45, dt); o.scale.setScalar(sz * (k > 0.7 ? Math.max(0, (1 - k) / 0.3) : 1)); return; }
@@ -3202,9 +3238,9 @@ function shatter(p, col, dir, mat0, cnt, chunkMat) {
   const N = cnt || 14;
   // v3.21: (Adem: gercekci kirilma) beyaz halka parlamasi ve yildiz parıltilari kaldirildi; yalniz kirintilar ve ince toz
   // iri dokulu parcalar (blogun kendisi gibi gorunur)
-  if (chunkMat) for (let i = 0; i < 4; i++) piece(new THREE.Mesh(CHGEO, chunkMat), p, dir, S * (0.32 + Math.random() * 0.12), 6, 1.6 + Math.random() * 0.4);
+  if (chunkMat) for (let i = 0; i < 4; i++) piece(yeniParca(CHGEO, chunkMat), p, dir, S * (0.32 + Math.random() * 0.12), 6, 1.6 + Math.random() * 0.4);
   // renkli kirintilar
-  for (let i = 0; i < N; i++) piece(new THREE.Mesh(SHGEO[i % 4], mat), p, dir, S * (0.1 + Math.random() * 0.14), 8, 1.1 + Math.random() * 0.5);
+  for (let i = 0; i < N; i++) piece(yeniParca(SHGEO[i % 4], mat), p, dir, S * (0.1 + Math.random() * 0.14), 8, 1.1 + Math.random() * 0.5);
   for (let i = 0; i < 0; i++) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: STAR, color: i % 2 ? '#ffffff' : col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); scene.add(m);
     const v = new THREE.Vector3((Math.random() - 0.5) * 6, 2 + Math.random() * 4, (Math.random() - 0.5) * 6).addScaledVector(dir, 2); m.position.copy(p); const s0 = 0.35 + Math.random() * 0.3;
@@ -3229,7 +3265,7 @@ const SAGBUZ = Q.get('buz2') !== '0', INCE = Q.get('sivi') !== 'eski';
 function buzCatla(c, e) {
   const p = new THREE.Vector3().copy(c.body.position); if (e && e.contact) { const r = e.contact.bi === c.body ? e.contact.ri : e.contact.rj; p.x += r.x; p.y += r.y; p.z += r.z; }
   const m0 = MFX.mat('bk', { color: '#bfeaff', roughness: 0.15, emissive: '#2a7ad8', emissiveIntensity: 0.2, flatShading: true });
-  for (let i = 0; i < 5; i++) piece(new THREE.Mesh(MFX.kup, m0), p, new THREE.Vector3(0, 0, 1), S * (0.07 + Math.random() * 0.06), 4, 0.6 + Math.random() * 0.3);
+  for (let i = 0; i < 5; i++) piece(yeniParca(MFX.kup, m0), p, new THREE.Vector3(0, 0, 1), S * (0.07 + Math.random() * 0.06), 4, 0.6 + Math.random() * 0.3);
   for (let i = 0; i < 2; i++) { const m = spr('#f2fbff', false, 0.5), v = new THREE.Vector3((Math.random() - 0.5) * 1.5, 0.3 + Math.random() * 0.6, 0.6 + Math.random()); m.position.copy(p); const s0 = 0.4 + Math.random() * 0.3;
     fx(m, 0.55, (o, k, dt) => { o.position.addScaledVector(v, dt); o.scale.setScalar(s0 * (1 + k * 1.5)); o.material.opacity = 0.5 * (1 - k); }); }
   try { sfx('kir', 'buz'); } catch (er) {}
@@ -3240,9 +3276,9 @@ function malzemeFx(c, p, dir) {
     const v = new THREE.Vector3((Math.random() - 0.5) * 7, (ust || 2) + Math.random() * 4, (Math.random() - 0.5) * 7).addScaledVector(dir, 1.5), sc = s0 * (0.6 + Math.random() * 0.6);
     fx(m, 0.5 + Math.random() * 0.35, (o, k, dt) => { v.y -= 9 * dt; o.position.addScaledVector(v, dt); o.material.rotation += dt * 5; o.scale.setScalar(sc * (k < 0.25 ? k / 0.25 : 1 - (k - 0.25) / 0.75 * 0.7)); o.material.opacity = 1 - k * k; }); } };
   if (c.pati) { par(6, '#ffd65a', true, 0.45); par(3, '#ffffff', true, 0.3); return; }
-  if (/^(ks|pl)(Yakut|Elmas)$/.test(c.kind)) { par(9, renk, true, 0.55, 3); par(4, '#ffffff', true, 0.35, 3); for (let i = 0; i < 5; i++) piece(new THREE.Mesh(MFX.kristal, MFX.mat('m' + renk, { color: renk, emissive: renk, emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.2, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.08), 8, 1.2); return; }
-  if (ses === 'tahta') { for (let i = 0; i < 7; i++) piece(new THREE.Mesh(MFX.kiymik, MFX.mat('t' + renk, { color: renk, roughness: 0.75 })), p, dir, S * (0.22 + Math.random() * 0.18), 7, 1.3 + Math.random() * 0.4); return; }
-  if (ses === 'tas') { for (let i = 0; i < 6; i++) piece(new THREE.Mesh(MFX.moloz, MFX.mat('s' + renk, { color: renk, roughness: 0.95, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.12), 6, 1.4 + Math.random() * 0.5);
+  if (/^(ks|pl)(Yakut|Elmas)$/.test(c.kind)) { par(9, renk, true, 0.55, 3); par(4, '#ffffff', true, 0.35, 3); for (let i = 0; i < 5; i++) piece(yeniParca(MFX.kristal, MFX.mat('m' + renk, { color: renk, emissive: renk, emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.2, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.08), 8, 1.2); return; }
+  if (ses === 'tahta') { for (let i = 0; i < 7; i++) piece(yeniParca(MFX.kiymik, MFX.mat('t' + renk, { color: renk, roughness: 0.75 })), p, dir, S * (0.22 + Math.random() * 0.18), 7, 1.3 + Math.random() * 0.4); return; }
+  if (ses === 'tas') { for (let i = 0; i < 6; i++) piece(yeniParca(MFX.moloz, MFX.mat('s' + renk, { color: renk, roughness: 0.95, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.12), 6, 1.4 + Math.random() * 0.5);
     for (let i = 0; i < 4; i++) { const m = spr('#d8d4e4', false, 0.5), v = new THREE.Vector3((Math.random() - 0.5) * 2.6, 0.6 + Math.random() * 1.2, (Math.random() - 0.5) * 2.6); m.position.copy(p); const s0 = 0.8 + Math.random() * 0.5;
       fx(m, 1.0, (o, k, dt) => { o.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 2); o.scale.setScalar(s0 * (1 + k * 2.2)); o.material.opacity = 0.45 * (1 - k); }); } return; }
   // v6.8 (Adem 17 Kas, referans video: 'sise kirilinca icindeki sivi etrafa dagiliyor'): sise kirilinca sivisi parlak damlalar halinde
@@ -3251,7 +3287,7 @@ function malzemeFx(c, p, dir) {
     if (PAT) {   // v11.11: yogun boya patlamasi + az cam kirigi
       const bk = /^kvB/.test(c.kind) ? 2.4 : /^kvL/.test(c.kind) ? 1.7 : /^kvU/.test(c.kind) ? 1.35 : 1; PAT.boya(patOn(p, S), dir, (SEK.TUR[c.kind] && SEK.TUR[c.kind].renk2) || renk, bk, (c.h || S) / S);
       const camM = MFX.mat('cs2', { color: '#e8f8ff', transparent: true, opacity: 0.82, roughness: 0.02, metalness: 0.3, envMap: SENV, envMapIntensity: 2.6, emissive: '#bfe8ff', emissiveIntensity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-      for (let i = 0; i < (PARN > 90 ? 6 : 12); i++) piece(new THREE.Mesh(MFX.kirik, camM), patOn(p, S * 0.3), dir, S * (0.2 + Math.random() * 0.2), 8, 0.6 + Math.random() * 0.35);
+      for (let i = 0; i < (PARN > 90 ? 6 : 12); i++) piece(yeniParca(MFX.kirik, camM), patOn(p, S * 0.3), dir, S * (0.2 + Math.random() * 0.2), 8, 0.6 + Math.random() * 0.35);
       return;
     }
     const col = renk, mat = SIVIM[col] || (SIVIM[col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.08, metalness: 0, envMap: ENV, envMapIntensity: 1.1, emissive: col, emissiveIntensity: 0.4 })), geo = jarKit().blobGeo;
@@ -3265,7 +3301,7 @@ function malzemeFx(c, p, dir) {
       const camM = MFX.mat('cs2', { color: '#e8f8ff', transparent: true, opacity: 0.82, roughness: 0.02, metalness: 0.3, envMap: SENV, envMapIntensity: 2.6, emissive: '#bfe8ff', emissiveIntensity: 0.55, side: THREE.DoubleSide, depthWrite: false });
       const camR = MFX.mat('cr' + col, { color: col, transparent: true, opacity: 0.4, roughness: 0.02, metalness: 0.2, envMap: SENV, envMapIntensity: 2, side: THREE.DoubleSide, depthWrite: false });
       const nc = Math.round((PARN > 90 ? 12 : 22) * Math.min(1.6, bk));
-      for (let i = 0; i < nc; i++) piece(new THREE.Mesh(MFX.kirik, i % 4 === 3 ? camR : camM), p, dir, S * (0.2 + Math.random() * 0.18), 6.5, 0.6 + Math.random() * 0.35);
+      for (let i = 0; i < nc; i++) piece(yeniParca(MFX.kirik, i % 4 === 3 ? camR : camM), p, dir, S * (0.2 + Math.random() * 0.18), 6.5, 0.6 + Math.random() * 0.35);
       par(3, '#ffffff', true, 0.3); return;
     }
     const n = PARN > 90 ? 18 : 34;
@@ -3273,16 +3309,16 @@ function malzemeFx(c, p, dir) {
       const a = Math.random() * 6.283, h = 1.5 + Math.random() * 4.5, v = new THREE.Vector3(Math.cos(a) * h, 4 + Math.random() * 7, Math.sin(a) * h * 0.6).addScaledVector(dir, 0.8 + Math.random() * 1.2);
       damla(mat, geo, p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.5, (Math.random() - 0.5) * 0.4)), v, 0.7 + Math.random() * 0.8, col, i < 8 ? 0.22 + Math.random() * 0.14 : 0.1 + Math.random() * 0.1, false).gk = 0.5;   // sivi havada daha uzun kalir
     }
-    for (let i = 0; i < 7; i++) piece(new THREE.Mesh(MFX.kirik, MFX.mat('cs', { color: '#eef8ff', transparent: true, opacity: 0.5, roughness: 0.02, metalness: 0.1, envMapIntensity: 1.6, side: THREE.DoubleSide })), p, dir, S * (0.1 + Math.random() * 0.12), 9, SAGBUZ ? 0.4 + Math.random() * 0.25 : 0.9 + Math.random() * 0.4);   // v10.0: cam havada kirilip kaybolur (referans)
+    for (let i = 0; i < 7; i++) piece(yeniParca(MFX.kirik, MFX.mat('cs', { color: '#eef8ff', transparent: true, opacity: 0.5, roughness: 0.02, metalness: 0.1, envMapIntensity: 1.6, side: THREE.DoubleSide })), p, dir, S * (0.1 + Math.random() * 0.12), 9, SAGBUZ ? 0.4 + Math.random() * 0.25 : 0.9 + Math.random() * 0.4);   // v10.0: cam havada kirilip kaybolur (referans)
     par(5, '#ffffff', true, 0.35); par(4, col, true, 0.4); return;
   }
-  if (ses === 'cam') { for (let i = 0; i < 8; i++) piece(new THREE.Mesh(MFX.kirik, MFX.mat('c' + renk, { color: renk, transparent: true, opacity: 0.75, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.4, side: THREE.DoubleSide })), p, dir, S * (0.1 + Math.random() * 0.12), 9, 1.0 + Math.random() * 0.4); par(6, '#ffffff', true, 0.35); return; }
+  if (ses === 'cam') { for (let i = 0; i < 8; i++) piece(yeniParca(MFX.kirik, MFX.mat('c' + renk, { color: renk, transparent: true, opacity: 0.75, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.4, side: THREE.DoubleSide })), p, dir, S * (0.1 + Math.random() * 0.12), 9, 1.0 + Math.random() * 0.4); par(6, '#ffffff', true, 0.35); return; }
   if (ses === 'buz' && SAGBUZ) {   // v10.0: kati cisim: iri kup bloklar (agir, sekip duser) + birkac kucuk kirinti, az kiragi
     const mb = MFX.mat('bb', { color: '#7fd0ff', roughness: 0.12, emissive: '#1a6ad8', emissiveIntensity: 0.22, flatShading: true }), mk = MFX.mat('bk', { color: '#bfeaff', roughness: 0.15, emissive: '#2a7ad8', emissiveIntensity: 0.2, flatShading: true });
-    for (let i = 0; i < 6; i++) piece(new THREE.Mesh(MFX.kup, mb), p, dir, S * (0.26 + Math.random() * 0.14), 5, 1.5 + Math.random() * 0.5);
-    for (let i = 0; i < 6; i++) piece(new THREE.Mesh(MFX.kup, mk), p, dir, S * (0.08 + Math.random() * 0.07), 7, 1.0 + Math.random() * 0.4);
+    for (let i = 0; i < 6; i++) piece(yeniParca(MFX.kup, mb), p, dir, S * (0.26 + Math.random() * 0.14), 5, 1.5 + Math.random() * 0.5);
+    for (let i = 0; i < 6; i++) piece(yeniParca(MFX.kup, mk), p, dir, S * (0.08 + Math.random() * 0.07), 7, 1.0 + Math.random() * 0.4);
     par(2, '#e8fbff', false, 0.35); return; }
-  if (ses === 'buz') { for (let i = 0; i < 7; i++) piece(new THREE.Mesh(MFX.kristal, MFX.mat('b', { color: '#a8e4ff', transparent: true, opacity: 0.85, roughness: 0.05, emissive: '#1a6ad8', emissiveIntensity: 0.25, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.1), 8, 1.2 + Math.random() * 0.4); par(6, '#e8fbff', true, 0.4); }
+  if (ses === 'buz') { for (let i = 0; i < 7; i++) piece(yeniParca(MFX.kristal, MFX.mat('b', { color: '#a8e4ff', transparent: true, opacity: 0.85, roughness: 0.05, emissive: '#1a6ad8', emissiveIntensity: 0.25, flatShading: true })), p, dir, S * (0.1 + Math.random() * 0.1), 8, 1.2 + Math.random() * 0.4); par(6, '#e8fbff', true, 0.4); }
 }
 // v6.5: (Adem) dusen blok zeminde sekmez: fona gore kara gomulur (kar tozu), kuma oturur (kum sicramasi) ya da cimene/topraga
 // saplanir (toprak ve cimen parcalari). Fizikten cikar, yavasca batar, sonra zemine girip kaybolur.
@@ -3680,7 +3716,8 @@ function updateFuse(dt) {
 function explode(p, kd) {
   BOOMT = g ? g.t : 0;
   const RR = kd.boom * S;
-  mikroSars(0.35, 250); sokDalgasi(p, RR * 1.3);   // v10.44
+  mikroSars(0.35, C3F ? 150 : 250); sokDalgasi(p, RR * 1.3);   // v10.44
+  if (C3F) { shake = Math.max(shake, 0.21); c3Sok(p, RR * 1.6); } else   // v12.70: 0.15 sn yumusak sonumlu sarsinti + zeminde sok dalgasi
   shake = Math.min(0.9, shake + (kd.boom > 4 ? 0.8 : 0.55)); boomLight.position.copy(p); boomLight.intensity = kd.boom > 4 ? 90 : 60;
   if (PAT) PAT.ates(patOn(p), Math.min(RR, S * 2.8)); else { burst(p, '#ffb020', 30, 12); burst(p, '#ff4020', 20, 9); burst(p, '#5a4a40', 10, 6); } sfx('boom');
   if (KAL()) { hitstop(0.1); FP = Math.min(6, FP + 4); buzz([60, 36, 72, 36, 52], 0); }
@@ -3781,10 +3818,14 @@ const SSN = Q.get('ses') === 'eski' ? null : sesSinirKur(), ONEMLI = new Set(['k
 const KAYIT = {};
 function kayitCal(url, vol) { if (!AC) return; const p = KAYIT[url] || (KAYIT[url] = fetch(url).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => AC.decodeAudioData(ab, ok, no))).catch(() => null));
   p.then((b) => { if (!b) return; const src = AC.createBufferSource(), g0 = AC.createGain(); src.buffer = b; g0.gain.value = (vol || 0.9) * VS; src.connect(g0); g0.connect(out()); src.start(); }); }
+// v12.70 (?cila3=1): tekrar eden seslerde rastgele perde/seviye; cagiranin kendi rastgelesi yerine sabit merkez (RRS)
+const C3SV = new Set(['atis', 'vurus', 'tahta', 'tas', 'metal', 'cam', 'buz', 'dusme', 'patlama', 'yerkum', 'yerkar', 'yersu']);
+const RRS = (a, w) => (C3 ? a + w / 2 : a + Math.random() * w);
 function play(k, vol, rate) {
   const n = SFILES[k], f = n ? k + Math.floor(Math.random() * n) : k, b = BUF[f]; if (!b) return;
   const iz = SSN ? SSN.izin(k, AC.currentTime, ONEMLI.has(k)) : { kis: 1 }; if (!iz) return;
   const src = AC.createBufferSource(), g0 = AC.createGain(); src.buffer = b; src.playbackRate.value = (rate || (0.95 + Math.random() * 0.1)) * RS; g0.gain.value = vol * VS * iz.kis;
+  if (C3F && C3SV.has(k)) { const r = C3F.sesRast(); src.playbackRate.value = (rate || 1) * RS * r.r; g0.gain.value *= r.v; }   // v12.70: her tetiklemede perde 0.93-1.07, seviye 0.92-1.0
   src.connect(g0); g0.connect(out()); src.start(); if (SSN) SSN.kaydet(k, src, g0);
 }
 // v6.6: (Adem) kayitli kazanma sesi kotuydu: yerine yumusak zil/arp sesi (sinus + hafif oktav, yavas giris, uzun sonum).
@@ -3863,14 +3904,14 @@ function sfx(k, n) {
   if (GAP[key] && LAST[key] && now - LAST[key] < GAP[key]) return; LAST[key] = now;
   if (k === 'tik') { kabarcik(); return; }   // v4.8: tus sesi artik kabarcik (Adem'in secimi); GAP 0.2 sn ayni dokunusta iki kez calmasin
   voices = voices.filter((v) => v > now); if (voices.length >= 4 && k !== 'shoot' && k !== 'win' && k !== 'lose') return; voices.push(now + 0.15);
-  if (k === 'shoot') play('atis', 0.7, 0.97 + Math.random() * 0.06);
-  else if (k === 'yer') play('yer' + (n === 'su' || n === 'kar' ? n : 'kum'), 0.6, 0.95 + Math.random() * 0.1);
+  if (k === 'shoot') play('atis', 0.7, RRS(0.97, 0.06));
+  else if (k === 'yer') play('yer' + (n === 'su' || n === 'kar' ? n : 'kum'), 0.6, RRS(0.95, 0.1));
   else if (k === 'hit') play('vurus', 0.45, 0.9);
-  else if (k === 'kir' || k === 'shatter') play(key === 'metal' ? 'tas' : key, 0.55, 0.88 + Math.random() * 0.1);
+  else if (k === 'kir' || k === 'shatter') play(C3 && MATSND[n] === 'metal' ? 'metal' : key === 'metal' ? 'tas' : key, 0.55, RRS(0.88, 0.1));
   else if (k === 'cam') play('cam', 0.4);
   else if (k === 'metal') play('tas', 0.3, 0.8);
   else if (k === 'boom') play('patlama', 0.7, 0.9);
-  else if (k === 'thud') play('dusme', 0.3, 0.75 + Math.random() * 0.1);
+  else if (k === 'thud') play('dusme', 0.3, RRS(0.75, 0.1));
   else if (k === 'su') splashSnd(n ? 0.55 : 0.3);
   else if (k === 'slap') play('dusme', 0.5, 0.8);
   else if (k === 'bonus') chime([1318.5, 1760], 0.07, 0.16);
@@ -3891,6 +3932,7 @@ function hud(reset) {
   const hz = g.hedef != null; if (reset) { const tn = $('kc').previousSibling; if (tn && tn.nodeType === 3) tn.nodeValue = hz ? ' · Hazine ' : ' · Küp '; }
   setNum('kc', hz ? g.hedef : g.left, !reset); setNum('tc', g.shots, !reset);
   $('pb').style.width = Math.round(100 * (hz ? 1 - g.hedef / g.hedef0 : 1 - g.left / g.total)) + '%';
+  if (C3F && !K && !PILOTQ) C3F.yildizCubuk(g.shots, g.max, g.bonus);   // v12.70: 1-2-3 yildiz esikleri (win() ile ayni oranlar)
 }
 function praise(t, s, big) { return;   // v6.14: (Adem) Harika/Super/Efsane/BOOM yazilari istenmiyor
  const p = $('praise'); p.innerHTML = ''; void p.offsetWidth; p.innerHTML = '<div class="p' + (big ? ' big' : '') + '"><b>' + t + '</b>' + (s ? '<i>' + s + '</i>' : '') + '</div>'; }
@@ -3994,7 +4036,7 @@ function ayarDegis(k) {
 function oyna(L, sec) {
   { const ks = gerekliModel(L); if (!ks.every((k) => MHAZIR.has(k) || !MFILE[k])) { modelYukle(ks).then(() => oyna(L, sec)); return; } }   // v4.7: modeller inmeden bolum kurulmaz
   if (L !== LV || !g || g.state !== 'play' || g.armed) start(L);
-  else { CAMI = 0; STARTT = performance.now(); const nm = $('nm'); nm.classList.remove('on'); void nm.offsetWidth; if (BASYAZI) nm.classList.add('on'); $('hint').style.opacity = 1; if (TK.t && TK.gor) TK.t.oyna('selam', 1.4); }
+  else { CAMI = 0; STARTT = performance.now(); const nm = $('nm'); nm.classList.remove('on'); void nm.offsetWidth; if (BASYAZI) nm.classList.add('on'); $('hint').style.opacity = C3 && LV > 5 && !PILOTQ ? 0 : 1; if (C3) SONDOK = performance.now();   /* v12.70 (?cila3=1): el ipucu yalniz ilk 5 bolumde ya da 6 sn atis yapilmazsa */ if (TK.t && TK.gor) TK.t.oyna('selam', 1.4); }
   muzikBasla(); ggKur();
   let gec = 0;
   for (const t of GGT) { if (!sec || !sec.has(t.k) || !ggOde(t.k)) continue;
@@ -4174,8 +4216,8 @@ function ggAyril(e) {
   const yan = new THREE.Vector3(dh.z, 0, -dh.x);
   for (const sg of [1, -1]) { const y = yan.clone().multiplyScalar(sg), grp = rokMesh(0.75); grp.position.copy(p0); grp.lookAt(p0.clone().add(y)); GGA.push({ tur: 'yan', grp, p0, yon: y, dh, yol: 0, iz: 0 }); }
   hitFlash(p0); burst(p0, '#ffb020', 26, 10); burst(p0, '#ff4020', 14, 8);
-  mikroSars(0.35, 250); sokDalgasi(p0, 4.5 * S);   // v10.44
-  boomLight.position.copy(p0); boomLight.intensity = 70; sfx('boom'); shake = Math.min(0.7, shake + 0.4); buzz([60, 30, 50], 0); ggFlas('#fff1c8', 0.35);
+  mikroSars(0.35, C3F ? 150 : 250); sokDalgasi(p0, 4.5 * S);   // v10.44
+  boomLight.position.copy(p0); boomLight.intensity = 70; sfx('boom'); if (C3F) { shake = Math.max(shake, 0.21); c3Sok(p0, 5.5 * S); } else shake = Math.min(0.7, shake + 0.4); buzz([60, 30, 50], 0); ggFlas('#fff1c8', 0.35);
   wakeAll(); g.busy = Math.max(g.busy, 2.5);
 }
 function ggBomba(st, target) {
@@ -4577,7 +4619,7 @@ function frame(ts) {
   if (K) K.kare(dt);   // v6.19: seyir, sallanan hedef, batma
   if (g && ENG.length) engKare(g.t);
   if (g) { g.t += dt; spin(dt); slide(dt); if (FONYENI) temaKare(); if (FONYENI || DENGEVAR) denge(dt); world.step(1 / 120, dt * TS, 8); if (SIRK.mesh) SIRK.mesh.quaternion.set(platBody.quaternion.x, platBody.quaternion.y, platBody.quaternion.z, platBody.quaternion.w); updateFuse(dt); updateDebris(dt); syncMeshes(); updateBalls(dt); ggKare(dt); updateCubes(dt); if (PLT) PLT.kare(dt); /* PILOT */ if (KM.bomba) KM.bomba.emissiveIntensity = 0.45 + 0.4 * Math.sin(g.t * 8); }
-  if (!HIZLI) { updatePofi(dt); updateCannon(dt); updateTilki(dt); } updateParts(dt); updateFX(dt); if (!HIZLI) { updSea(dt); CDT += dt; if (++CN % 2 === 0 || !sahneBos()) { canliKare(CDT); CDT = 0; } }   /* v5.0: dogrulayicida yalniz fizik */   /* v6.29: fondaki kus/koyun katmani boştayken saniyede 30 kez */ if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 400);
+  if (!HIZLI) { updatePofi(dt); updateCannon(dt); updateTilki(dt); } updateParts(dt); updateFX(dt); if (C3F) { C3F.kare(dt); C3F.temasGolge(PLS, GY, !!(K || PLT || PILOTQ)); } if (!HIZLI) { updSea(dt); CDT += dt; if (++CN % 2 === 0 || !sahneBos()) { canliKare(CDT); CDT = 0; } }   /* v5.0: dogrulayicida yalniz fizik */   /* v6.29: fondaki kus/koyun katmani boştayken saniyede 30 kez */ if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 400);
   if (shake > 0) shake = Math.max(0, shake - dt * 1.4); if (cam.userData.base && !CAMI) { cam.position.copy(cam.userData.base); mikroUygula(dt); } ekranSars();
   rehberCiz();
   if (CAMI > 0 && cam.userData.base) { CAMI = Math.max(0, CAMI - dt); const k = CAMI / 1.6, a = 0.75 * k * k * (3 - 2 * k), b = cam.userData.base, dx = b.x - CTG.x, dz = b.z - CTG.z, c = Math.cos(a), sn = Math.sin(a); cam.position.set(CTG.x + dx * c + dz * sn, b.y + 2.2 * k * k, CTG.z - dx * sn + dz * c); cam.lookAt(CTG); if (CAMI === 0) { cam.position.copy(b); cam.lookAt(CTG); } }

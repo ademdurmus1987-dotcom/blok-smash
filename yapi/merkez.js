@@ -470,7 +470,7 @@ export function merkezKur(A) {
     const GAD = { roket: 'Roket', bomba: 'Bomba', yildirim: 'Yıldırım', top: '+5 Top' };
     pop(bas('Bölüm ' + L) + (ek ? '<div class="p-zor' + (Pl && Pl.etiket === 'cokzor' ? ' cz' : '') + (Pl && Pl.tip === 'altin' ? ' ay' : '') + '">' + ek + (od ? ' · +' + od + ' altın' : '') + '</div>' : '') + '<div class="p-ic bk"><h3>' + esc(A.bolumAdi(L) || '') + '</h3>' +
       '<div class="bk-yil">' + [0, 1, 2].map((i) => i < st ? IK.yildiz : IK.yildizBos).join('') + '</div>' +
-      '<div class="bk-hd"><i></i>' + (Pl ? A.EG.TUR[Pl.tip].hedef : 'Bütün küpleri platformdan düşür!') + '</div>' +
+      '<div class="bk-hd"><i></i>' + (Pl ? A.EG.TUR[Pl.tip].hedef : 'Tüm blokları platformdan düşür!') + '</div>' +
       '<div class="p-et">Güçlendirici seç</div><div class="ggk">' +
       A.GGT.map((t) => '<button class="gt gt-' + t.k + '" data-k="' + t.k + '"><span class="hl"></span><i>' + t.ic + '</i>' + (s[t.k] > 0 ? '<span class="n">' + s[t.k] + '</span>' : '<span class="p"><em class="coin"></em>' + t.fiyat + '</span>') + '<span class="ok">✓</span><em class="ad">' + (GAD[t.k] || '') + '</em></button>').join('') +
       '</div><div class="p-altin"><i class="coin"></i><b id="p-al">' + (SV.altin || 0) + '</b></div></div><button class="m-btn" id="p-oyna">Oyna</button>', () => { if (!acik) ac(); });
@@ -599,7 +599,7 @@ export function merkezKur(A) {
       KZA = true;   // v8.1: kazanma sahnesi acikken 3B oyun ve fizik durur (donma hissi)
       fxDur = kazanSahne(KZ, d, { sesAg: A.sesAg, ses: A.ses, buzz: A.buzz, tik, sarki: A.sarki ? () => A.sarki('kazan') : null, sarkiDur: A.sarkiDur, HEDEF: SANDIK_HEDEF, sn: SV.sn || 0,
         bitir: (r) => { fxDur = null; KZA = false; KZ.classList.add('cik'); setTimeout(() => { KZ.className = ''; KZ.innerHTML = ''; }, 340);
-          ac({ ucan: { x: r.left + r.width / 2, y: r.top + r.height / 2, n: Math.round(d.kaz / 8), eski: d.once, yeni: d.once + d.kaz } }); } });
+          ac({ anlik: true, ucan: { x: r.left + r.width / 2, y: r.top + r.height / 2, n: Math.round(d.kaz / 8), eski: d.once, yeni: d.once + d.kaz } }); } });
       return;
     }
     const sn = SV.sn || 0, onceSn = d.ilk ? sn - 1 : sn, dolu = sn >= SANDIK_HEDEF, kaldi = Math.max(0, SANDIK_HEDEF - sn);
@@ -621,7 +621,7 @@ export function merkezKur(A) {
     $('k-dv').onclick = () => {
       tik(); if (A.sarkiDur) A.sarkiDur(); const r = KZ.querySelector('.k-odul').getBoundingClientRect(); KZ.classList.add('cik');
       setTimeout(() => { KZ.className = ''; KZ.innerHTML = ''; if (fxDur) { fxDur(); fxDur = null; } }, 340);
-      ac({ ucan: { x: r.left + r.width / 2, y: r.top + r.height / 2, n: Math.round(d.kaz / 8), eski: d.once, yeni: d.once + d.kaz } });
+      ac({ anlik: true, ucan: { x: r.left + r.width / 2, y: r.top + r.height / 2, n: Math.round(d.kaz / 8), eski: d.once, yeni: d.once + d.kaz } });
     };
   }
 
@@ -668,7 +668,7 @@ export function merkezKur(A) {
   function anaVid(on) { const v = M.querySelector('.m-vid'); if (!v) return; if (on) { v.muted = true; const r = v.play(); if (r && r.catch) r.catch(() => {}); } else v.pause(); }
   function ac(o = {}) {
     anaVid(true);
-    durak = false; sekme('ana', true); if (ADK) ADK.goster(true); ciz(); if (o.sekme) { hOdak = o.odak || 0; setTimeout(() => sekme(o.sekme), 30); }   /* v5.0: final sahnesinden haritaya */ acik = true; M.classList.remove('cik'); M.classList.add('on', 'gir'); setTimeout(() => M.classList.remove('gir'), 450);
+    durak = false; sekme('ana', true); if (ADK) ADK.goster(true); ciz(); if (o.sekme) { hOdak = o.odak || 0; setTimeout(() => sekme(o.sekme), 30); }   /* v5.0: final sahnesinden haritaya */ acik = true; M.classList.remove('cik'); M.classList.add('on'); if (!o.anlik) { M.classList.add('gir'); setTimeout(() => M.classList.remove('gir'), 450); }   // v12.70: kazanma ekranindan donuste ana sayfa altta hazir, yalniz ustteki ekran solar (cift goruntu yok)
     tilkiKur().then((t) => { if (t) { t.boyut(); if (o.ucan) t.t.oyna('sevin', 2.2); else t.t.oyna('selam', 1.6); } });
     A.muzikBasla();
     sira.length = 0;   // v3.15: karsilama sarkisi artik acilis ekraninin kendisi (index.html); burada yalniz Foxi'ye dokununca
