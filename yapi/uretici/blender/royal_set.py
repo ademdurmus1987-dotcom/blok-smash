@@ -45,6 +45,35 @@ def ahsap_dugum(m, koyu=(0.16, 0.035, 0.004, 1), acik=(0.8, 0.27, 0.045, 1), olc
     e3 = e.new(0.75); e3.color = (acik[0] * 0.9, acik[1] * 0.86, acik[2] * 0.8, 1)
     nt.links.new(wv.outputs['Fac'], rp.inputs['Fac']); nt.links.new(rp.outputs['Color'], p.inputs['Base Color'])
 
+def duz_ahsap(m, acik, koyu, tahta=False, z0=-0.32, h=0.64 / 3, damar=0.16):
+    """v12.70 (Adem: 'dalgali/yamuk cizgiler olmasin'): duz ahsap. Hafif, dogal, yatay ince damar (gerilmis Noise, Wave yok).
+    tahta=True: paralel 3 tahta sirasi; her siranin ustunde ince parlaklik, altinda golge (kabartma hissi)."""
+    nt = m.node_tree; p = nt.nodes['Principled BSDF']; N = nt.nodes.new; L = nt.links.new
+    tc = N('ShaderNodeTexCoord'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.0, 2.0, 70.0)
+    L(tc.outputs['Object'], mp.inputs['Vector']); nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.4; nz.inputs['Detail'].default_value = 2.0
+    L(mp.outputs['Vector'], nz.inputs['Vector']); g = N('ShaderNodeMapRange'); g.inputs['From Min'].default_value = 0.35; g.inputs['From Max'].default_value = 0.65
+    L(nz.outputs['Fac'], g.inputs['Value']); gm = N('ShaderNodeMath'); gm.operation = 'MULTIPLY'; gm.inputs[1].default_value = damar; L(g.outputs['Result'], gm.inputs[0])
+    def karis(f, a, b):
+        x = N('ShaderNodeMix'); x.data_type = 'RGBA'
+        if isinstance(f, float): x.inputs[0].default_value = f
+        else: L(f, x.inputs[0])
+        for i, v in ((6, a), (7, b)):
+            if isinstance(v, tuple): x.inputs[i].default_value = v
+            else: L(v, x.inputs[i])
+        return x.outputs[2]
+    c = karis(gm.outputs[0], acik, koyu)
+    if tahta:
+        sp = N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'], sp.inputs[0])
+        a1 = N('ShaderNodeMath'); a1.operation = 'SUBTRACT'; a1.inputs[1].default_value = z0; L(sp.outputs['Z'], a1.inputs[0])
+        a2 = N('ShaderNodeMath'); a2.operation = 'DIVIDE'; a2.inputs[1].default_value = h; L(a1.outputs[0], a2.inputs[0])
+        t = N('ShaderNodeMath'); t.operation = 'FRACT'; L(a2.outputs[0], t.inputs[0])
+        hi = N('ShaderNodeMapRange'); hi.interpolation_type = 'SMOOTHSTEP'; hi.inputs['From Min'].default_value = 0.8; hi.inputs['From Max'].default_value = 0.97; L(t.outputs[0], hi.inputs['Value'])
+        sh = N('ShaderNodeMapRange'); sh.interpolation_type = 'SMOOTHSTEP'; sh.inputs['From Min'].default_value = 0.16; sh.inputs['From Max'].default_value = 0.02; L(t.outputs[0], sh.inputs['Value'])
+        h2 = N('ShaderNodeMath'); h2.operation = 'MULTIPLY'; h2.inputs[1].default_value = 0.55; L(hi.outputs['Result'], h2.inputs[0])
+        s2 = N('ShaderNodeMath'); s2.operation = 'MULTIPLY'; s2.inputs[1].default_value = 0.6; L(sh.outputs['Result'], s2.inputs[0])
+        c = karis(h2.outputs[0], c, (1.0, 0.78, 0.5, 1)); c = karis(s2.outputs[0], c, (0.1, 0.035, 0.008, 1))
+    L(c, p.inputs['Base Color'])
+
 def buz_dugum(m):
     """canli turkuaz-mavi dikey gecis + capraz ic kirilma seritleri"""
     nt = m.node_tree; p = nt.nodes['Principled BSDF']
@@ -197,15 +226,23 @@ def kavanoz():
 def sandik():
     temizle()
     o = kutu_cerceveli(1.0, 1.0, 1.0, cer=0.13, derin=0.05, pah=0.05, seg=3)
-    m = malzeme('ahsap', (0.8, 0.45, 0.15, 1), 0.5, 0.3, 0.25); ahsap_dugum(m, olcek=3.2, yon='Z'); o.data.materials.append(m)
+    # v12.70 (Adem): dalgali damar (Wave) yerine duz ahsap: temiz duz cerceve + panelde paralel 3 tahta sirasi (ust parlak, alt golge). Eski: SANDIK_ESKI=1
+    ESKI = os.environ.get('SANDIK_ESKI') == '1'
+    m = malzeme('ahsap', (0.8, 0.45, 0.15, 1), 0.5, 0.3, 0.25)
+    if ESKI: ahsap_dugum(m, olcek=3.2, yon='Z')
+    else: duz_ahsap(m, (0.78, 0.36, 0.1, 1), (0.42, 0.15, 0.03, 1), damar=0.12)
+    o.data.materials.append(m)
     # ic panel (geri cekik on/arka yuz) koyu ahsap: uzaktan cerceve okunsun
-    mi = malzeme('ahsap_ic', (0.5, 0.25, 0.08, 1), 0.55, 0.25, 0.3); ahsap_dugum(mi, koyu=(0.09, 0.02, 0.002, 1), acik=(0.42, 0.12, 0.02, 1), olcek=3.2, yon='Z'); o.data.materials.append(mi)
+    mi = malzeme('ahsap_ic', (0.5, 0.25, 0.08, 1), 0.55, 0.25, 0.3)
+    if ESKI: ahsap_dugum(mi, koyu=(0.09, 0.02, 0.002, 1), acik=(0.42, 0.12, 0.02, 1), olcek=3.2, yon='Z')
+    else: duz_ahsap(mi, (0.5, 0.17, 0.035, 1), (0.22, 0.06, 0.012, 1), tahta=True, damar=0.18)
+    o.data.materials.append(mi)
     for f in o.data.polygons:
         if abs(f.normal.y) > 0.9 and abs(f.center.y) < 0.5 - 0.025: f.material_index = 1
     # ic panelde yatay tahta oluklari (gomulu) on ve arka
     for yon in (-1, 1):
-        for z in (-0.12, 0.12):
-            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.66, 0.06, 0.022), verts=bm.verts)
+        for z in ((-0.12, 0.12) if ESKI else (-0.32 + 0.64 / 3, 0.32 - 0.64 / 3)):   # v12.70: esit 3 sira, oluk panel boyunca
+            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.66 if ESKI else 0.64, 0.06, 0.022), verts=bm.verts)
             bmesh.ops.translate(bm, verts=bm.verts, vec=(0, yon * (0.5 - 0.05), z)); k = obj_bm('oluk', bm)
             b = k.modifiers.new('p', 'BEVEL'); b.width = 0.006; b.segments = 2; uygula(k); boolean_fark(o, k)
     bitir(o); pisir(o, 'sandik', 1024, ao_guc=0.85); disa(o, 'sandik')
