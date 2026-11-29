@@ -4,7 +4,7 @@
 //  - vurus: 0.08 sn beyaz parlama + olcek darbesi (1 -> 1.06 -> 1), agir tas/metal blokta asamali catlak (3 can: %66 ve %33 alti)
 //  - ses: perde 0.93-1.07, seviye 0.92-1.0 rastgele; 0.4 sn icinde art arda kirilmada kombo perdesi (+0.04, en cok 1.35)
 //  - HUD: top sayacinin yaninda 1-2-3 yildiz esikli kompakt cubuk; sahne: atmosfer katmani, platform temas golgesi, fon kenar dolgusu
-export const C3 = /[?&]cila3=1/.test(location.search);
+export const C3 = !/[?&]cila3=0/.test(location.search);   // v12.72: VARSAYILAN (Adem onayladi), eski hal ?cila3=0
 if (C3) document.documentElement.classList.add('cila3');
 
 export function cila3Kur({ THREE, scene, cam, S }) {

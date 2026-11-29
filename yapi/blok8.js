@@ -4,7 +4,7 @@
 // Renkli plastik (kup, kavanoz): dokunun GRI kismi blok rengiyle boyanir, krem kisim (pati, kapak) oldugu gibi kalir. Ahsap, varil, buz: dokunun kendisi.
 // Olcu: tur eski modelin kutusuna eksen eksen oturur (fizik, ad, kirilma ayni).
 const TAHTAESKI = /[?&]tahta=eski/.test(location.search);   // v12.70 (Adem): sandik duz 3 tahta sirasi; eski dalgali damar ?tahta=eski
-const C3P = /[?&]cila3=1/.test(location.search);   // v12.70 deneme: kupte pati yok (pati yalniz hedef bloklarda)
+const C3P = !/[?&]cila3=0/.test(location.search);   // v12.72 varsayilan, eski ?cila3=0   // v12.70 deneme: kupte pati yok (pati yalniz hedef bloklarda)
 export const BLOK8 = !/[?&]b8=0/.test(location.search);   // v12.68 VARSAYILAN (Adem: 'cok iyi oturdu'), eski ?b8=0
 // v12.68 TEMAS KARARTMASI (ucuz, golge haritasi gerektirmez): blokun alt %22'si model yuksekligine gore koyulasir (ust bloga / platforma oturma hissi),
 // ust kenarda cok hafif aciklik. Model uzayinda hesaplanir; InstancedMesh ile ek cizim yok. Kapatma: ?temas=0

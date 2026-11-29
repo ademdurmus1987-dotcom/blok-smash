@@ -380,3 +380,9 @@ Adem'in 6 maddelik 'casual mobil standardi' istegi. Gorunus/his degisiklikleri a
 - Atilan top gorunusu %25 iri (oyun.js TOPOLC 1.25, mesh olcegi); fizik yaricapi BR 0.47 ayni. Eski ?topolc=1.
 - Ahsap sandik (Royal sandik.glb) yeniden uretildi: dalgali Wave damar yerine temiz duz cerceve + panelde esit, paralel 3 tahta sirasi (ust ince parlaklik, alt golge, oluklar panel boyunca), cok hafif duz damar. royal_set.py duz_ahsap(); eski model sandik_eski.glb, ?tahta=eski (uretim: SANDIK_ESKI=1).
 - Acilis tabelasi (simge/tabela.webp, video ustunde HTML resim; videoya gomulu degil) %15 kucuk ve yukarida (ust ~%1-28): son karede Pako ve Foxi'nin sapkalarini kapatmiyor. index.html #load.logo5.tbk, eski ?tabela=eski.
+
+## v12.72 (29 Kas 2026): cila3 VARSAYILAN (Adem onayladi), eski hal ?cila3=0
+- cila3.js / blok6.js / blok8.js bayragi tersine: yildiz esik cubugu, 5. bolumden sonra el ipucu kurali, kirik parca 0.6-0.9 sn solma, catlaklar, ses cesitliligi, patisiz bloklar, isikli engeller ana URL'de.
+- Doner kapi (198. bolum, engel4.js kapi3): ahsap cerceve (kiris, dikme, demir koseler), sirayla tahta kapi (dikey tahta + percinli demir kusak) ve hafif siskin yelken (kanvas dokusu, dikis, kirmizi serit) panelleri, metal orta direk + altin halkalar ve tepe. Fizik kutulari ayni. Eski gorunum ?cila3=0.
+- Yukleme: yukleme karti (yukkart.js) ve acilis resmi img.decode() bitene kadar cubuk/isilti gizli (display:none); zaman asimi yok (video acilista loadeddata + 3 sn).
+- Zafer ekrani Foxi 12 px daha yukari (menu3.css kal3 bottom: 100% + 24px).

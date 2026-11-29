@@ -39,6 +39,46 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
     const kan = []; for (const z of [1, -1]) { const w = new THREE.Group(); w.position.set(0.05, 0.28, z * 0.42); g.add(w); const a = ekle(w, geo('kanat', () => new THREE.SphereGeometry(0.6, 18, 12)), mavi, -0.1, 0, z * 0.5); a.scale.set(0.8, 0.14, 1.15); const b = ekle(w, geo('kanat', null), sari, -0.35, -0.02, z * 0.75); b.scale.set(0.6, 0.12, 0.85); w.userData.z = z; kan.push(w); }
     g.userData.kan = kan; return g;
   }
+  // ---------- v12.72 (Adem): dondurulen kapi, gurzle ayni 3B dil: ahsap cerceve, dokulu yelken / tahta kapi panelleri, metal orta direk ----------
+  const tuval = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  let K3 = null;
+  function kapiMat() {
+    if (K3) return K3; let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const fiz = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ envMap: ENV || null, envMapIntensity: 0.35 }, o)); m.toneMapped = false; m.userData.yeni = 1; return m; };
+    const ahsap = tuval(256, 64, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8a4a1c'); g.addColorStop(0.5, '#6e3814'); g.addColorStop(1, '#55290d'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      x.strokeStyle = 'rgba(40,16,4,.35)'; x.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const y = 4 + rnd() * (H - 8); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + (rnd() - 0.5) * 2); x.stroke(); }
+      x.fillStyle = 'rgba(255,220,170,.18)'; x.fillRect(0, 0, W, 3); });
+    const tahta = tuval(256, 256, (x, W, H) => { for (let i = 0; i < 4; i++) { const X = i * W / 4, g = x.createLinearGradient(X, 0, X + W / 4, 0), t = 0.9 + rnd() * 0.15; g.addColorStop(0, `rgb(${150 * t | 0},${82 * t | 0},${36 * t | 0})`); g.addColorStop(0.5, `rgb(${178 * t | 0},${100 * t | 0},${46 * t | 0})`); g.addColorStop(1, `rgb(${138 * t | 0},${74 * t | 0},${32 * t | 0})`); x.fillStyle = g; x.fillRect(X, 0, W / 4, H);
+        x.strokeStyle = 'rgba(60,26,8,.25)'; x.lineWidth = 1.2; for (let j = 0; j < 4; j++) { const xx = X + 8 + rnd() * (W / 4 - 16); x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx + (rnd() - 0.5) * 3, H); x.stroke(); }
+        x.fillStyle = 'rgba(30,12,2,.55)'; x.fillRect(X, 0, 3, H); x.fillStyle = 'rgba(255,215,160,.25)'; x.fillRect(X + 3, 0, 2, H); }
+      for (const y of [H * 0.2, H * 0.74]) { x.fillStyle = '#2c2f38'; x.fillRect(0, y, W, 26); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(0, y, W, 3); x.fillStyle = '#9aa2b4'; for (let u = 16; u < W; u += 32) { x.beginPath(); x.arc(u, y + 13, 4.5, 0, 6.283); x.fill(); } } });
+    const yelken = tuval(256, 256, (x, W, H) => { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#efe2c4'); g.addColorStop(0.5, '#fbf1da'); g.addColorStop(1, '#e8d8b6'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < 0.5 ? 'rgba(120,90,50,.07)' : 'rgba(255,255,255,.12)'; x.fillRect(rnd() * W, rnd() * H, 2, 2); }
+      x.strokeStyle = 'rgba(140,105,60,.35)'; x.lineWidth = 2; for (const y of [H / 3, 2 * H / 3]) { x.setLineDash([6, 5]); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); } x.setLineDash([]);
+      x.fillStyle = '#c62a2a'; x.fillRect(0, H * 0.43, W, H * 0.14); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, H * 0.43, W, 3); });
+    return (K3 = { cer: fiz({ map: ahsap, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.3 }), tahta: fiz({ map: tahta, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.3 }),
+      yelken: fiz({ map: yelken, roughness: 0.85, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#fff3d6') }),
+      demir: fiz({ color: '#3a3f4c', metalness: 0.85, roughness: 0.32, envMapIntensity: 0.9 }), altin: fiz({ color: '#ffc41c', metalness: 0.7, roughness: 0.28, envMapIntensity: 0.8 }) });
+  }
+  function kapi3(E, grp, body, o) {
+    const h = E.h = Math.max(3.4, Math.min(5.2, o.TOPY * 0.7)), w = Math.max(1.9, Math.min(2.6, o.R * 0.38)), M3 = kapiMat(), cx = w / 2 + 0.14;
+    E.don = new THREE.Group(); grp.add(E.don);
+    ekle(E.don, new THREE.CylinderGeometry(0.2, 0.2, h + 0.7, 20), M3.demir, 0, 0, 0);   // metal orta direk
+    for (const y of [-h / 2 - 0.05, 0, h / 2 + 0.05]) ekle(E.don, new THREE.TorusGeometry(0.22, 0.06, 8, 20), M3.altin, 0, y, 0, Math.PI / 2, 0, 0);
+    ekle(E.don, new THREE.ConeGeometry(0.26, 0.4, 16), M3.altin, 0, h / 2 + 0.55, 0); ekle(E.don, kure(0.12), M3.altin, 0, h / 2 + 0.8, 0);
+    const yelkenGeo = (() => { const g = new THREE.PlaneGeometry(w - 0.3, h - 0.34, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (w - 0.3) + 0.5, v = p.getY(i) / (h - 0.34) + 0.5; p.setZ(i, 0.16 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)); } g.computeVertexNormals(); return g; })();
+    for (let i = 0; i < 4; i++) {
+      const k = new THREE.Group(); k.rotation.y = i * Math.PI / 2; E.don.add(k);
+      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, new THREE.BoxGeometry(w, 0.22, 0.26), M3.cer, cx, y, 0);   // ust / alt kiris
+      ekle(k, new THREE.BoxGeometry(0.22, h, 0.28), M3.cer, w + 0.06, 0, 0);   // dis dikme (fizik kutusunun icinde)
+      ekle(k, new THREE.BoxGeometry(0.14, h, 0.22), M3.cer, 0.26, 0, 0);   // ic dikme
+      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, new THREE.BoxGeometry(0.3, 0.3, 0.32), M3.demir, w + 0.06, y, 0);   // demir kose
+      if (i % 2) { const s = ekle(k, yelkenGeo, M3.yelken, cx, 0, 0); s.castShadow = true; }   // yelken panel (hafif siskin, cift yuz)
+      else ekle(k, new THREE.BoxGeometry(w - 0.3, h - 0.34, 0.12), M3.tahta, cx, 0, 0);   // tahta kapi + demir kusak
+    }
+    const q = new CANNON.Quaternion(); for (const a of [0, Math.PI / 2]) { q.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), a); body.addShape(new CANNON.Box(new CANNON.Vec3(w + 0.15, h / 2, 0.1)), new CANNON.Vec3(0, 0, 0), q.clone()); }   // fizik eskisiyle ayni
+    E.w = (0.9 + 0.5 * o.d) * o.hiz; E.y0 = Math.max(h / 2 + 0.3, o.yc);
+  }
   const K = {
     cark(E, grp, body, o) {
       const R = E.r = Math.max(2.4, Math.min(3.9, o.R * 0.72, o.TOPY * 0.52)), ah = mat('#fb9a2e', 'tahta'), kr = mat('#f7e6c4', 'tahta'), ko = mat('#b9692a', 'tahta'), al = mat('#ffc41c', 'kutu'), ki = mat('#ee2234', 'kutu');
@@ -79,6 +119,7 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
       grp.scale.setScalar(1.6); kutu(body, 2.4, 1.5, 0.6, 0, 0.45); if (C2) { E.gol = golge(); E.gol.scale.set(3.4, 2.2, 1); grp.add(E.gol); } E.ax = Math.max(1.5, o.R * 0.7); E.w = (0.8 + 0.4 * o.d) * o.hiz; E.y0 = 1.2;
     },
     donerkapi(E, grp, body, o) {
+      if (C2) return kapi3(E, grp, body, o);
       const h = E.h = Math.max(3.4, Math.min(5.2, o.TOPY * 0.7)), w = Math.max(1.9, Math.min(2.6, o.R * 0.38)), ah = mat('#fb9a2e', 'tahta'), ko = mat('#b9692a', 'tahta'), al = mat('#ffc41c', 'kutu'), tb = mat('#0f9fb4', 'kutu');
       E.don = new THREE.Group(); grp.add(E.don); ekle(E.don, geo('mil', () => new THREE.CylinderGeometry(0.16, 0.16, h + 0.6, 14)), al, 0, 0, 0);
       for (let i = 0; i < 4; i++) { const k = new THREE.Group(); k.rotation.y = i * Math.PI / 2; E.don.add(k); ekle(k, new THREE.BoxGeometry(w, h, 0.16), i % 2 ? ah : tb, w / 2 + 0.12, 0, 0); ekle(k, new THREE.BoxGeometry(0.14, h + 0.1, 0.22), ko, w + 0.1, 0, 0); for (const y of [-h / 3, h / 3]) ekle(k, new THREE.BoxGeometry(w, 0.12, 0.2), ko, w / 2 + 0.12, y, 0); }

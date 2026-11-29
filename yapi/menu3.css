@@ -103,7 +103,7 @@ html.kal3 #mkazan .k2-bas{order:1;width:min(97vw,420px);filter:drop-shadow(0 0 1
 /* Foxi ortada, levhanin arkasinda ayakta */
 html.kal3 #mkazan .k2-levha{order:2;position:relative;z-index:6;margin-top:min(32vw,126px);margin-bottom:-34px;padding:6px 30px 8px;border-radius:14px;background:linear-gradient(180deg,#e2463c,#b01c2c);border:3px solid #ffe6a8;box-shadow:0 0 0 3px #6a0c18,0 6px 0 3px #6a0c18,0 12px 14px rgba(0,0,0,.45),inset 0 3px 0 rgba(255,255,255,.35)}
 html.kal3 #mkazan .k2-panel{padding-top:30px;border:4px solid #ffcf4a;background:var(--percin),var(--tahta);box-shadow:0 0 0 3px #3a1a06,0 8px 0 3px #2a1004,0 0 34px rgba(255,200,80,.35),0 20px 30px rgba(0,0,0,.5),inset 0 3px 0 rgba(255,230,180,.35)}
-html.kal3 #mkazan .k2-panel .k2-tilki{left:50%;width:min(32vw,126px);margin-left:calc(min(32vw,126px) / -2);bottom:calc(100% + 12px);z-index:7}   /* v12.70: Foxi kirmizi bolum levhasinin ustunde (ayaklari levhanin arkasinda kalmasin; ziplarken/egilirken de) */
+html.kal3 #mkazan .k2-panel .k2-tilki{left:50%;width:min(32vw,126px);margin-left:calc(min(32vw,126px) / -2);bottom:calc(100% + 24px);z-index:7}   /* v12.70: Foxi kirmizi bolum levhasinin ustunde (ayaklari levhanin arkasinda kalmasin; ziplarken/egilirken de) */
 html.kal3 #mkazan .k2-panel .k2-tilki img{filter:drop-shadow(0 0 18px rgba(255,214,120,.55)) drop-shadow(0 8px 6px rgba(0,0,0,.5))}
 html.kal3 #mkazan .k2-ust{padding:2px 0;border-radius:18px;background:radial-gradient(60% 120% at 50% 50%,rgba(255,214,110,.4),transparent 75%)}
 html.kal3 #mkazan .k2-satir div{background:linear-gradient(180deg,#fff8e6,#ffe6b8);border:2.5px solid #c8904a;color:#6a3a14;text-shadow:none}
