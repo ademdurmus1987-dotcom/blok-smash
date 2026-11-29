@@ -3,7 +3,7 @@
 // ust kenarda ince parlak cizgi). Renk ve motif bizim: turkuaz kristal, tahta sandik, renkli boyali kup + krem tilki patisi (mor-altin ve tac yok).
 // Geometri: BoxGeometry kose pahi (tek dilim) ; doku: tek atlas (sol: on/arka yuz amblemli, sag: diger yuzler duz), kodla boyanir, tur basina bir kez.
 import { BLOK7, blok7Kur } from './blok7.js?v=1';
-import { temasEkle } from './blok8.js?v=21';   // v12.68 temas karartmasi
+import { temasEkle } from './blok8.js?v=22';   // v12.68 temas karartmasi
 export const BLOK6 = new URLSearchParams(location.search).get('blok6') !== '0';   // v12.13: VARSAYILAN (Adem onayladi 24 Kas), eski gorunum ?blok6=0
 // v12.65 (Adem 26 Kas, yapay zeka ile iyilestirilmis ekran goruntusu: 'kalite farkina bak'): CILA2 VARSAYILAN, eski ?cila2=0.
 // Renkli bloklarda leke yok (puruzsuz plastik), daha kalin pah, vernik + studyo yansimasi (SENV: ust kenarda beyaz parlama).

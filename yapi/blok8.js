@@ -4,6 +4,7 @@
 // Renkli plastik (kup, kavanoz): dokunun GRI kismi blok rengiyle boyanir, krem kisim (pati, kapak) oldugu gibi kalir. Ahsap, varil, buz: dokunun kendisi.
 // Olcu: tur eski modelin kutusuna eksen eksen oturur (fizik, ad, kirilma ayni).
 const TAHTAESKI = /[?&]tahta=eski/.test(location.search);   // v12.70 (Adem): sandik duz 3 tahta sirasi; eski dalgali damar ?tahta=eski
+const R2B = /[?&]r2=1/.test(location.search);   // v12.75 deneme: buz fresnel + yari saydam
 const C3P = !/[?&]cila3=0/.test(location.search);   // v12.72 varsayilan, eski ?cila3=0   // v12.70 deneme: kupte pati yok (pati yalniz hedef bloklarda)
 export const BLOK8 = !/[?&]b8=0/.test(location.search);   // v12.68 VARSAYILAN (Adem: 'cok iyi oturdu'), eski ?b8=0
 // v12.68 TEMAS KARARTMASI (ucuz, golge haritasi gerektirmez): blokun alt %22'si model yuksekligine gore koyulasir (ust bloga / platforma oturma hissi),
@@ -79,6 +80,12 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (dosya === 'yildiz') m.color.setScalar(1.3);   // v12.69: pisirilmis AO yildizi eskisinden soluk gosteriyordu   // v12.69: Royal tas eski tastan koyu duruyordu
     if (!boya && kaynak.roughness < 0.16) {   // v12.69 buz: blok6 kristal ile ayni dil: ton eslemesiz (acik mavi kremlesmez), dokudan hafif ic isik (buz icten parlar)
       m.toneMapped = false; m.emissive = new THREE.Color('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = 0.32;
+      if (R2B) {   // v12.75 deneme ?r2=1: yari saydam, cok parlak buz; kenarlarda (fresnel) icten mavi-beyaz isik
+        m.transparent = true; m.opacity = 0.86; m.roughness = 0.06; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.3;
+        const once = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n float fr2 = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.2 ); totalEmissiveRadiance += vec3( 0.55, 0.88, 1.0 ) * fr2 * 0.75;'); };
+        const k0 = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; m.customProgramCacheKey = () => k0 + '|buzr2';
+      }
     }
     m.userData.yeni = 1; return m;
   }

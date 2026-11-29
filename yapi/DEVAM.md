@@ -397,3 +397,15 @@ Adem'in 6 maddelik 'casual mobil standardi' istegi. Gorunus/his degisiklikleri a
   Olcum: 38, 50, 602 -> 2-3 sise eklendi, baslangicta dusen yok. 302 ve 1002'de eklenmedi (uygun duz tepe yok ya da veri bolumu).
 - Ucan dostlar (oyun.js CANLI): papagan ve martiya top degerse top kaybolur, tuy patlamasi + cigilik, 0.75 sn sonra kaybetme karti 'DOSTU VURDUN!' (+3 top devam yine var). Ilk gorunuste yeni kart 'Papagan Dostumuz' / 'Marti Dostlarimiz'. Eski hal (engel gibi seker) ?canli=0.
 - Not: pilot.js kur() icindeki for dongusunde fonksiyon bildirimleri var (blok kapsamli); yeni yardimci fonksiyonlar kur()'dan once tanimlanmali.
+
+## v12.75 deneme ?r2=1 (30 Kas 2026): render/sunum kalitesi (Adem: Smash Kingdom / Royal Match)
+Zaten vardi (degismedi): sRGB + ton esleme (Adem v9.5'te ACES'i sari soldugu icin istemedi; ACES ?ton=aces, pozlama 1.12), PMREM studyo yansimasi (SENV),
+3 isik (gunes + PCFSoft golge 1024, Hemisphere, arka/kenar isigi), Royal pahli bloklar + temas karartmasi + birlesim cizgisi, namlu alevi + duman (fx/patlama.js),
+gercek golge haritasi (GOLGEZ) + platform temas golgesi (cila3), donen platform bolumleri (v6.5), Royal tasta yuvarlak girinti.
+?r2=1 ile yeni:
+- Temas kivilcimi: topun ilk degdigi noktada 0.12 sn altin-beyaz 4 kollu yildiz (havuz 6 sprite, depthTest kapali).
+- Enkaz: kirilan blok Voronoi/Blender parcasi yerine blok renginde 9-14 kucuk yuvarlak kup + 4 damla, 0.5 sn'de kuculup solar (paylasimli geometri, renk basina tek malzeme, havuz). Sivili kavanoz ayni kaldi.
+- Bolum acilisi: bloklar alttan uste sirayla, 3.2 birim yukaridan 0.35 sn'de kucuk sicramayla iner + yumusak tikirti (yalniz gorunus, govdeler yerinde uyur). Yukleme/yeni blok/hikaye karti ya da ana sayfa kapanana kadar bekler.
+- Buz (blok8): yari saydam (0.86), cok parlak (rough 0.06, clearcoat 1), kenarda fresnel mavi-beyaz ic isik.
+Test: 25 (tekli) ve 23 (ciftli platform), 11 (buz): hata yok, dalga 33 blokta ~1 sn. Masaustu 60 fps, 119 cizim. Telefonda olculmedi.
+Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar denemede yeniden olmadi (test sirasinda kart DOM'u elle silinmisti).
