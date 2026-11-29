@@ -962,8 +962,8 @@ Object.assign(YFON, {
 const FON3 = Q.get('fon3') !== '0';
 // v12.64 (Adem 26 Kas): kale (kum/cim), magara limani, orman koyu (Higgsfield). Koy resminde ust gokyuzu kirpildi, alttaki cim aynalanarak uzatildi. Eski 4 kumsal: ?fon4=0
 const KUMSAL = [['kumsal_altin', '#f5cf8c', 0.513, 'Altın Kumsal'], ['kale_kum', '#f8dc96', 0.335, 'Kale Koyu'], ['kumsal_koy', '#fee087', 0.545, 'Korsan Koyu'], ['kale_cim', '#6cc23a', 0.335, 'Kale Çayırı', 'cim'],
-  ['kumsal_palmiye', '#fee599', 0.638, 'Palmiye Plajı'], ['magara_koy', '#f3cf8e', 0.405, 'Mağara Limanı'], ['kumsal_lagun', '#f6eddb', 0.529, 'Lagün'], ['koy_orman', '#86cc3c', 0, 'Orman Köyü', 'cim']].filter((k) => Q.get('fon4') !== '0' || k[0].startsWith('kumsal'));
-const KUFUK = KUMSAL.map((k) => ({ kumsal_altin: 0.456, kumsal_koy: 0.491, kumsal_palmiye: 0.581, kumsal_lagun: 0.472, kale_kum: 0.255, kale_cim: 0.25, magara_koy: 0.32 })[k[0]] || 0);   // resimde denizin basladigi yukseklik
+  ['kumsal_palmiye', '#fee599', 0.638, 'Palmiye Plajı'], ['magara_koy', '#f3cf8e', 0.405, 'Mağara Limanı'], ['kumsal_lagun', '#f6eddb', 0.529, 'Lagün'], ['koy_orman', '#86cc3c', 0, 'Orman Köyü', 'cim'], ['teras_mermer', '#f6d9a8', 0, 'Mermer Teras']].filter((k) => Q.get('fon4') !== '0' || k[0].startsWith('kumsal'));
+const KUFUK = KUMSAL.map((k) => ({ teras_mermer: 0.215, kumsal_altin: 0.456, kumsal_koy: 0.491, kumsal_palmiye: 0.581, kumsal_lagun: 0.472, kale_kum: 0.255, kale_cim: 0.25, magara_koy: 0.32 })[k[0]] || 0);   // resimde denizin basladigi yukseklik
 for (const [r, tb, sy, ad, zem] of KUMSAL) YFON[r] = Object.assign({ f: 'y_plaj', tb, r, cy: 0.72, pn: 'platform_4', toz: zem === 'cim' ? '#c8e8a0' : '#fbe6bc', ad, zem: zem || 'kum' }, sy ? { sy } : {});
 for (const k in YFON) Object.assign(YFON[k], { yeni: 1, dirt: ['200,170,120', '180,150,100', '150,120,80'] });
 // v10.23 (Adem 20 Kas: 'fonun her yeri su efekti var, cisim karaya dusuyor ama suya batiyor'; 'ucurumdan dusen kup havada kalip yok oluyor'):
@@ -2474,7 +2474,7 @@ function denge(dt) {
     for (const c of cubes) { if (c.pi !== n || c.gone || c.out) continue; const b = c.body; rot(b.position, 1); rot(b.velocity, 0); b.quaternion = QEG.mult(b.quaternion); b.aabbNeedsUpdate = true; }
   }
 }
-function syncMeshes() { for (const c of cubes) { if (c.landed === true) continue; c.mesh.position.copy(c.body.position); c.mesh.quaternion.copy(c.body.quaternion); } if (R2) dropUygula(); }
+function syncMeshes() { for (const c of cubes) { if (c.landed === true) continue; c.mesh.position.copy(c.body.position); c.mesh.quaternion.copy(c.body.quaternion); } if (INIS) dropUygula(); }
 function wakeAll(p) {   // v8.7: buyuk pilot yapilarda (120+ parca) her vurusta butun parcalari uyandirmak seri atista oyunu yavaslatiyordu:
   // yalniz vurulan yerin 7 birim yatay cevresi (o sutunun ustundekiler dahil) uyanir; uzaktakiler hareket eden parcaya degince kendiliginden uyanir
   if (p && ((PLT && cubes.length > 120) || (FIZ2 && cubes.length > 30))) { for (const c of cubes) if (!c.out && Math.hypot(c.body.position.x - p.x, c.body.position.z - p.z) < 7) c.body.wakeUp(); return; }
@@ -2773,6 +2773,7 @@ const DUZ = PILOTQ && Q.get('duz') !== '0';   // v9.0: ana oyundaki sekil boluml
 world.addEventListener('preStep', () => { for (const b of balls) if (b.duz && !b.hit && b.t < 1.1) b.body.force.y -= b.body.mass * world.gravity.y; });   /* iskalayan top 1.1 sn sonra duser */   // v8.7: duz atis (yercekimi carpmaya kadar dengelenir)
 function shoot(target) {
   if (!g || g.state !== 'play') return false;
+  if (DROP.t0 >= 0 && !DROP.bekle) return false;   // v12.76: bloklar inerken atis yok (yaklasik 1.5 sn)
   if (g.kuyruk && g.kuyruk.length) return ggAtis(target);
   if (g.shots <= 0) return false;
   const now = g.t; if (g.lastShot && now - g.lastShot < (GUC ? 0.14 : 0.22)) return false;   // v6.0: daha seri
@@ -2893,22 +2894,31 @@ function r2Kivilcim(p) {
   const f = { o, life: 0.12, max: 0.12, keep: 1, upd: (q, k) => { const e = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7; q.scale.setScalar(S * (0.5 + 1.3 * Math.min(1, k / 0.3))); q.material.opacity = Math.max(0, e); q.material.rotation = r0 + k * 0.6; }, son: (q) => { q.visible = false; } };
   FX.push(f);
 }
-// v12.75 (?r2=1): bolum acilisi: bloklar alttan uste sirayla, yukaridan 0.35 sn'de yumusak sicrayarak iner (yalniz gorunus; fizik govdeleri yerinde, uyur)
-const DROP = { t0: -1, n: 0, ses: 0 };
-function dropBasla() { if (!R2 || K || TEST) return; const L = cubes.filter((c) => !c.out && c.mesh); L.sort((a, b) => a.body.position.y - b.body.position.y || a.body.position.x - b.body.position.x);
-  const N = L.length, top = Math.min(0.75, 0.012 * N + 0.2); L.forEach((c, i) => { c.dd = N > 1 ? top * i / (N - 1) : 0; c.dk = 0; }); DROP.t0 = performance.now() / 1000; DROP.bekle = 1; DROP.n = N; DROP.ses = 0; }
+// v12.76 (Adem 30 Kas, rakip videosu: 'butun cisimler platforma sirayla tek tek insin, toplu degil, seri'): VARSAYILAN, kapatma ?inis=0.
+// Bloklar alttan uste (ayni sirada soldan saga) TEK TEK, ekranin ustunden yercekimi gibi hizlanarak duser; her biri inince kisa ezilme + tikirti.
+// Iki blok arasi 0.025-0.07 sn (bolum basina toplam ~1.5 sn). Yalniz gorunus: fizik govdeleri yerinde uyur. Kart/menu acikken bekler.
+const INIS = Q.get('inis') !== '0';
+const DROP = { t0: -1, n: 0, ses: 0, bekle: 0 };
+function dropBasla() { if (!INIS || K || TEST) return; const L = cubes.filter((c) => !c.out && c.mesh); if (!L.length) return;
+  L.sort((a, b) => (a.body.position.y - b.body.position.y) || (a.body.position.x - b.body.position.x) || (a.body.position.z - b.body.position.z));
+  const N = L.length, ara = Math.max(0.025, Math.min(0.07, 1.4 / N)); L.forEach((c, i) => { c.dd = i * ara; c.dk = 0; c.dn = i; });
+  DROP.t0 = performance.now() / 1000; DROP.bekle = 1; DROP.n = N; DROP.ses = 0; DROP.H = Math.max(9, (TOPY || 6) * 1.6 + 8); }
+const DUS = 0.32;   // bir blogun dusus suresi (sn)
 function dropUygula() {
-  if (DROP.t0 < 0) return;
-  if (DROP.bekle) {   // yukleme karti, yeni blok/engel karti, hikaye ya da ana sayfa acikken bekler (oyuncu inisi gorsun); bloklar yukarida bekler
-    const ort = $('ykart') || $('ysn') || $('modal').classList.contains('on') || (M && M.durdur()) || document.getElementById('hkart');
-    if (ort && performance.now() / 1000 - DROP.t0 < 120) { for (const c of cubes) if (c.dd != null && !c.out && !c.gone) c.mesh.position.y += 3.2; return; }
+  if (DROP.t0 < 0) return; const H = DROP.H;
+  if (DROP.bekle) {   // yukleme karti, yeni blok/engel karti, hikaye ya da ana sayfa acikken bloklar ekran disinda bekler
+    const ort = $('ykart') || $('ysn') || $('hkart') || $('modal').classList.contains('on') || (M && M.durdur());
+    if (ort && performance.now() / 1000 - DROP.t0 < 120) { for (const c of cubes) if (c.dd != null && !c.out && !c.gone) c.mesh.position.y += H; return; }
     DROP.bekle = 0; DROP.t0 = performance.now() / 1000;
   }
   const t = performance.now() / 1000 - DROP.t0; let bitti = true;
-  for (const c of cubes) { if (c.dd == null || c.out || c.gone) continue; const k = (t - c.dd) / 0.35;
-    if (k >= 1) { if (!c.dk) { c.dk = 1; if (AC && !SV.sessiz && performance.now() - DROP.ses > 45) { DROP.ses = performance.now(); out(); const tt = AC.currentTime; tone('sine', 900 + Math.random() * 300, 500, tt, 0.05, 0.035); } } continue; }   // yumusak tikirti
-    bitti = false; const kk = Math.max(0, k), e = kk < 0.75 ? 1 - (kk / 0.75) ** 2 : -0.06 * Math.sin(Math.PI * (kk - 0.75) / 0.25);   // dus + kucuk sicrama
-    c.mesh.position.y += e * 3.2; if (kk === 0) c.mesh.position.y += 0; }
+  for (const c of cubes) {
+    if (c.dd == null || c.out || c.gone) continue; const k = (t - c.dd) / DUS;
+    if (k < 0) { c.mesh.position.y += H; bitti = false; continue; }   // sirasi gelmedi: yukarida (ekran disi)
+    if (k < 1) { c.mesh.position.y += H * (1 - k * k); bitti = false; continue; }   // yercekimi gibi hizlanarak duser
+    if (!c.dk) { c.dk = 1; if (AC && !SV.sessiz && performance.now() - DROP.ses > 22) { DROP.ses = performance.now(); out(); const tt = AC.currentTime, f = 620 + 380 * c.dn / Math.max(1, DROP.n - 1); tone('sine', f, f * 0.55, tt, 0.045, 0.04); } }   // tikirti (sira ilerledikce hafif tizlesir)
+    const e = (t - c.dd - DUS) / 0.12; if (e < 1) { bitti = false; const q = Math.sin(Math.PI * e) * 0.07; c.mesh.position.y -= q * 0.6; }   // inince kisa cokme
+  }
   if (bitti) { DROP.t0 = -1; for (const c of cubes) c.dd = null; }
 }
 // ---------------- v3.21: (Adem) gercekci kirilma ----------------

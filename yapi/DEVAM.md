@@ -409,3 +409,9 @@ gercek golge haritasi (GOLGEZ) + platform temas golgesi (cila3), donen platform 
 - Buz (blok8): yari saydam (0.86), cok parlak (rough 0.06, clearcoat 1), kenarda fresnel mavi-beyaz ic isik.
 Test: 25 (tekli) ve 23 (ciftli platform), 11 (buz): hata yok, dalga 33 blokta ~1 sn. Masaustu 60 fps, 119 cizim. Telefonda olculmedi.
 Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar denemede yeniden olmadi (test sirasinda kart DOM'u elle silinmisti).
+
+## v12.76 (30 Kas 2026): Mermer Teras fonu + tek tek inis VARSAYILAN
+- Adem'in resmi fon/yeni/teras_mermer.webp (900x1600): KUMSAL sirasinin 9. fonu 'Mermer Teras' (deniz korkulugun arkasinda: su bolgesi yok, zemin kum tozu). Deneme ?fonsec=9.
+- Bolum acilisi (Adem'in rakip videosu, Smash Kingdom 50. seviye: bloklar ekranin ustunden yagar, alttan uste dizilir): bloklar TEK TEK, alttan uste / soldan saga,
+  ekranin ustunden hizlanarak duser (0.32 sn), inince kisa cokme + tizlesen tikirti; iki blok arasi 0.025-0.07 sn (toplam ~1.5 sn). Kart/menu kapanana kadar bekler, inis surerken atis yok. VARSAYILAN, kapatma ?inis=0.
+  Olcum: 25. bolum 44 blok, 23. bolum (iki platform) 33 blok ~1.7 sn; bitince gorunus = fizik (fark 0).
