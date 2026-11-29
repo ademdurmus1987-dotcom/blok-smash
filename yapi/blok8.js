@@ -25,7 +25,8 @@ export function temasEkle(m, hy, ad, hx) {
 const METAL = !/[?&]metal=0/.test(location.search);   // v12.69
 const LODQ = !/[?&]lod=0/.test(location.search);   // v12.69, kapatma ?lod=0
 const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas, TNT, yildiz, kalas, direk, kirmizi varil); kapatma ?b8yeni=0
-const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik', 'varil'].concat(YENI ? ['tas1', 'tas2', 'tas3', 'tas4', 'tnt', 'yildiz', 'kalas1', 'kalas2', 'kalas3', 'direk', 'varilK'] : []);
+const SISE8 = !/[?&]sise=eski/.test(location.search);   // v12.74 (Adem): kendi oraninda sise seti (sise1 kucuk, sise2 orta, sise3 uzun, damacana), eski ?sise=eski
+const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik', 'varil'].concat(SISE8 ? ['sise1', 'sise2', 'sise3', 'damacana'] : []).concat(YENI ? ['tas1', 'tas2', 'tas3', 'tas4', 'tnt', 'yildiz', 'kalas1', 'kalas2', 'kalas3', 'direk', 'varilK'] : []);
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
@@ -39,6 +40,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   function dosyaOf(k, kutu) {
     let m = /^oy([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup1', 1];
     m = /^uz([1-4])([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup' + m[1], 1];
+    if (SISE8) { if (/^ksSise[MYB]$/.test(k)) return ['sise1', 1]; if (/^kvU[A-Z]$/.test(k)) return ['sise2', 1]; if (/^kvL[A-Z]$/.test(k)) return ['sise3', 1]; if (/^kvB[A-Z]$/.test(k)) return ['damacana', 1]; }
     if (/^(kj[A-Z]|kvU[A-Z]|kvB[A-Z]|ksSise[MYB])$/.test(k)) return ['kav1', 1];
     if (!/[?&]b8buz=0/.test(location.search) && k === 'ksBuz') return ['buz1', 0];   // v12.69: gri cikma nedeni ornek.js program anahtari idi (duzeltildi); Royal buz varsayilan, eski kristal ?b8buz=0
     if (!/[?&]b8buz=0/.test(location.search) && k === 'ksBuz3') return ['buz3', 0];
@@ -92,7 +94,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (LODQ) {
       const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv; let en = -1, u0 = 0, v0 = 0;
       for (let i = 0; i < n.count; i++) { const sk = n.getX(i) - Math.abs(p.getY(i)) / boy.y; if (sk > en) { en = sk; u0 = uv.getX(i); v0 = uv.getY(i); } }
-      lod = d[0] === 'kav1' || d[0] === 'varil' ? new THREE.CylinderGeometry(boy.x / 2 * 0.97, boy.x / 2 * 0.97, boy.y * 0.98, 12, 1) : new THREE.BoxGeometry(boy.x * 0.98, boy.y * 0.98, boy.z * 0.98);
+      lod = d[0] === 'kav1' || d[0] === 'varil' || /^sise|^damacana/.test(d[0]) ? new THREE.CylinderGeometry(boy.x / 2 * 0.97, boy.x / 2 * 0.97, boy.y * 0.98, 12, 1) : new THREE.BoxGeometry(boy.x * 0.98, boy.y * 0.98, boy.z * 0.98);
       const lu = lod.attributes.uv; for (let i = 0; i < lu.count; i++) lu.setXY(i, u0, v0); lod.computeBoundingBox(); lod.computeBoundingSphere();
     }
     return (HAZ[k] = { geo, lod, esik: 99999, mat, golgeKutu: 1, parca: new THREE.MeshStandardMaterial({ color: d[1] ? hex : d[0].startsWith('buz') ? '#3fd6f2' : '#c9742f', roughness: 0.5 }) });

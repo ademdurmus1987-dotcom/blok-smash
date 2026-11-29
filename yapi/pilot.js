@@ -221,6 +221,27 @@ export function pilotKur(A, ana) {
     A.modal('<div class="rib r">Pilot ' + N + ' yok</div><p>Hazır pilotlar: ' + SIRA.join(', ') + '</p>' + SIRA.map((n) => '<button class="btn kck" data-p="' + n + '">Pilot ' + n + '</button>').join(''));
     for (const b of document.querySelectorAll('[data-p]')) b.onclick = () => { location.search = '?pilot=' + b.dataset.p; };
   }
+  // v12.74 (Adem: 'sise az, farkli boyda olsun'): 30. bolumden sonra her 4 bolumde bir (L % 4 === 2) yapinin duz ust yuzlerine farkli boyda siseler
+  // (kucuk sise, orta, uzun, genis yuzeyde damacana). Yapi ayni kalir; siseler ek parca. Yalniz egik olmayan kutu govdeli tepe parcalarinin ustune. Kapatma: ?siseek=0
+  function siseEk(B, adaKat) {
+    const L = A.LV || 0, T = A.SEK.TUR; if (A.Q.get('siseek') === '0' || L < 30 || L % 4 !== 2) return [];
+    let r = (L * 7919) % 2147483647 || 1; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const RENK = ['M', 'Y', 'B', 'K', 'T', 'P'].filter((c) => T['kvU' + c] && T['kvL' + c]), rk = () => RENK[Math.floor(rnd() * RENK.length)] || 'M';
+    const kutu = (p) => { const t = T[tur(p.t)]; return t && !t.sekil && !p.rx && !p.rz && !((p.ry || 0) % 90) ? t : null; };   // silindir/kemer degil, egik degil
+    const bilgi = B.parca.map((p) => { const t = T[tur(p.t)]; if (!t) return null; const [aid, ki] = String(p.p || (B.ada[0].id + '.0')).split('.'), kat = A.PLS[adaKat[aid] && adaKat[aid][+ki || 0]];
+      const y0 = p.y != null ? p.y : kat ? (kat.ust != null ? kat.ust : kat.cy) : 0, dik = Math.abs((p.ry || 0) % 180) === 90; return { p, t, y0, y1: y0 + t.h * S, hx: (dik ? t.d : t.w) * S / 2, hz: (dik ? t.w : t.d) * S / 2 }; });
+    const tepeler = bilgi.filter((q) => q && kutu(q.p) && !bilgi.some((o) => o && o !== q && o.y0 > q.y1 - 0.2 && o.y0 < q.y1 + 0.3 && Math.abs(o.p.x - q.p.x) < q.hx + o.hx - 0.1 && Math.abs(o.p.z - q.p.z) < q.hz + o.hz - 0.1));
+    if (!tepeler.length) return [];
+    tepeler.sort((a, b) => b.y1 - a.y1 || a.p.x - b.p.x);
+    const ek = [], n = Math.min(5, Math.max(2, Math.round(tepeler.length / 3))), adim = Math.max(1, Math.floor(tepeler.length / n));
+    for (let i = 0; i < tepeler.length && ek.length < n; i += adim) {
+      const q = tepeler[i], genis = q.hx >= S * 0.95 && q.hz >= S * 0.95, z = rnd();
+      const t = genis && z < 0.3 ? 'kvB' + rk() : z < 0.45 ? 'ksSise' + ['M', 'Y', 'B'][Math.floor(rnd() * 3)] : z < 0.8 ? 'kvU' + rk() : 'kvL' + rk();
+      if (!T[t]) continue;
+      ek.push({ t, x: q.p.x, z: q.p.z, y: q.y1, p: q.p.p, id: 'sise' + ek.length });
+    }
+    return ek;
+  }
   function kur(n, Ya) {
     if (ana) { ayarla(n); const V = DOSV[dosyaOf(n)]; B = V && V.bolumler && V.bolumler[n] || null; Y = Ya || BOS; A.world.solver.iterations = 14; }
     KUYRUK.length = 0; PATLAYAN.length = 0; KATLAR = []; CERCEVE = null;
@@ -289,7 +310,8 @@ export function pilotKur(A, ana) {
     }
     // parcalar
     let tepe = 0, rmax = 0;
-    for (const p of B.parca) {
+    const PARCA = ana ? B.parca.concat(siseEk(B, adaKat)) : B.parca;   // v12.74: secili bolumlerde yapinin ustune siseler
+    for (const p of PARCA) {
       const [aid, ki] = String(p.p || (B.ada[0].id + '.0')).split('.'), pi = adaKat[aid][+ki || 0], kat = A.PLS[pi];
       const t = A.SEK.TUR[p.t]; if (!t) { console.warn('pilot: bilinmeyen tur', p.t); continue; }
       const y0 = p.y != null ? p.y : (kat.ust != null ? kat.ust : kat.cy), q = new CANNON.Quaternion(); q.setFromEuler((p.rx || 0) * D2R, (p.ry || 0) * D2R, (p.rz || 0) * D2R, 'YXZ');

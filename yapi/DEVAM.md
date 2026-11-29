@@ -390,3 +390,10 @@ Adem'in 6 maddelik 'casual mobil standardi' istegi. Gorunus/his degisiklikleri a
 ## v12.73 (30 Kas 2026): zafer ekrani Foxi ayak alti titremesi
 - karakter/tilki_sevinc_anim.webp (61 kare): bazi karelerde ayak altinda yesil perde / golge artigi (yesilimsi koyu yari saydam pikseller) cikip kayboluyordu; Foxi levhanin ustune alininca gorunur oldu.
   Temizlik: yesil tasma giderildi, alt %25'te yari saydam yesilimsi / koyu soluk artik silindi, alpha < 24 kirintilar silindi. Kare suresi ve dongu ayni (son->ilk gecis zaten puruzsuz). Eski dosya tilki_sevinc_anim_eski.webp.
+
+## v12.74 (30 Kas 2026): sise seti, siseli yapilar, ucan dost kurali (Adem)
+- Sise seti (Blender, royal_set.py sise(): kendi oraninda tornalanmis govde, mantar tapa, cam parlamasi; damacanada hasir + halat): model/royal/sise1 (ksSise 1x1), sise2 (kvU 1x2), sise3 (kvL 1x3), damacana (kvB 2x2). Eskiden hepsi kav1'in uzatilmisiydi (dar/bozuk). blok8.js SISE8, eski ?sise=eski. kj (kucuk kavanoz) kav1'de kaldi.
+- Siseli yapilar (pilot.js siseEk): 30. bolumden sonra L % 4 === 2 olan sekil bolumlerinde yapinin duz, egik olmayan tepe parcalarinin ustune 2-5 sise (kucuk/orta/uzun, genis yuzde damacana); bolume gore sabit (tohumlu). Yapi ayni, siseler ek parca. Kapatma ?siseek=0.
+  Olcum: 38, 50, 602 -> 2-3 sise eklendi, baslangicta dusen yok. 302 ve 1002'de eklenmedi (uygun duz tepe yok ya da veri bolumu).
+- Ucan dostlar (oyun.js CANLI): papagan ve martiya top degerse top kaybolur, tuy patlamasi + cigilik, 0.75 sn sonra kaybetme karti 'DOSTU VURDUN!' (+3 top devam yine var). Ilk gorunuste yeni kart 'Papagan Dostumuz' / 'Marti Dostlarimiz'. Eski hal (engel gibi seker) ?canli=0.
+- Not: pilot.js kur() icindeki for dongusunde fonksiyon bildirimleri var (blok kapsamli); yeni yardimci fonksiyonlar kur()'dan once tanimlanmali.

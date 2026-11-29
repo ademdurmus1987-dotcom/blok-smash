@@ -223,6 +223,40 @@ def kavanoz():
         if -0.24 < c.z < 0.16 and ((c.y < 0 and -0.31 < c.x < -0.17) or (c.y > 0 and 0.17 < c.x < 0.31)): f.material_index = 2   # iki yuzde (oyunda hangisi one gelirse)
     bitir(o); pisir(o, 'kav1'); disa(o, 'kav1')
 
+# ---------- v12.74 (Adem: 'sise az, uzun siseler dar ve guzel degil, farkli boyda olsun'): kendi oraninda uretilen sise seti ----------
+# Oyunda olcu kutusuna eksen eksen oturur; her sise o kutunun oraninda cizildigi icin uzatilmis / ince gorunmez.
+# govde GRI (oyun blok rengiyle boyar), mantar ve hasir renkli (boyanmaz), dikey cam parlamasi beyaz.
+SISE = {   # ad: (profil [(r, z)] alttan uste, mantar baslangici z, hasir ust siniri z ya da None)
+    'sise1': ([(0, -0.5), (0.3, -0.5), (0.37, -0.47), (0.4, -0.41), (0.41, -0.3), (0.41, -0.02), (0.38, 0.08), (0.3, 0.16), (0.2, 0.22), (0.16, 0.26),
+               (0.16, 0.35), (0.19, 0.37), (0.19, 0.4), (0.15, 0.41), (0.14, 0.41), (0.15, 0.5), (0, 0.5)], 0.405, None),
+    'sise2': ([(0, -1.0), (0.36, -1.0), (0.43, -0.97), (0.46, -0.9), (0.47, -0.75), (0.47, 0.2), (0.45, 0.33), (0.39, 0.45), (0.29, 0.54), (0.21, 0.6),
+               (0.19, 0.64), (0.19, 0.8), (0.23, 0.82), (0.23, 0.87), (0.17, 0.88), (0.16, 0.88), (0.18, 0.99), (0, 1.0)], 0.875, None),
+    'sise3': ([(0, -1.5), (0.36, -1.5), (0.43, -1.47), (0.46, -1.4), (0.47, -1.25), (0.47, 0.42), (0.45, 0.58), (0.38, 0.74), (0.27, 0.86), (0.2, 0.94),
+               (0.18, 1.0), (0.18, 1.28), (0.22, 1.3), (0.22, 1.36), (0.16, 1.37), (0.15, 1.37), (0.17, 1.49), (0, 1.5)], 1.365, None),
+    'damacana': ([(0, -1.0), (0.66, -1.0), (0.8, -0.95), (0.89, -0.82), (0.94, -0.6), (0.95, -0.35), (0.93, -0.1), (0.86, 0.15), (0.72, 0.36), (0.52, 0.52),
+                  (0.36, 0.6), (0.3, 0.66), (0.29, 0.8), (0.34, 0.82), (0.34, 0.88), (0.27, 0.89), (0.26, 0.89), (0.28, 0.99), (0, 1.0)], 0.885, -0.25),
+}
+def sise(ad):
+    temizle(); P, zm, zh = SISE[ad]; o = tornala(P, 40, ad)
+    govde = malzeme('govde', (0.8, 0.8, 0.8, 1), 0.16, 0.9, 0.06); mant = malzeme('mantar', (0.72, 0.48, 0.26, 1), 0.7, 0.1, 0.4)
+    pm = malzeme('parilti', (1, 1, 1, 1), 0.1, 1.0, 0.05); hs = malzeme('hasir', (0.86, 0.66, 0.36, 1), 0.75, 0.1, 0.4)
+    for m in (govde, mant, pm, hs): o.data.materials.append(m)
+    zmin, zmax = P[0][1], P[-1][1]; rmax = max(r for r, z in P); govde_ust = max(z for r, z in P if r >= rmax - 0.02)
+    for f in o.data.polygons:
+        c = f.center
+        if c.z > zm: f.material_index = 1
+        elif zh is not None and c.z < zh and abs(f.normal.z) < 0.9: f.material_index = 3
+        elif zmin + 0.12 < c.z < govde_ust - 0.05 and (zh is None or c.z > zh + 0.06):
+            k, k2 = rmax * 0.62, rmax * 0.32
+            if (c.y < 0 and -k < c.x < -k2) or (c.y > 0 and k2 < c.x < k): f.material_index = 2   # iki yanda dikey cam parlamasi
+    if zh is not None:   # hasirin ust ve alt kenarinda halat bilezik
+        ek = []
+        for z in (zh, zmin + 0.08):
+            r = max(rr for rr, zz in P if abs(zz - z) < 0.3) + 0.01
+            bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.035, major_segments=40, minor_segments=8, location=(0, 0, z)); t = bpy.context.active_object; t.data.materials.append(hs); ek.append(t)
+        katil(o, ek)
+    bitir(o); pisir(o, ad, 512); disa(o, ad)
+
 def sandik():
     temizle()
     o = kutu_cerceveli(1.0, 1.0, 1.0, cer=0.13, derin=0.05, pah=0.05, seg=3)
@@ -393,6 +427,7 @@ if __name__ == '__main__':
         if a.startswith('kup'): kup(int(a[3:]))
         elif a.startswith('buz'): buz(int(a[3:]))
         elif a == 'kav1': kavanoz()
+        elif a in SISE: sise(a)
         elif a.startswith('tas'): tas(int(a[3:]))
         elif a.startswith('kalas'): kalas(int(a[5:]))
         elif a == 'varilK': varil('varilK', acik=(0.75, 0.05, 0.03, 1), koyu=(0.2, 0.01, 0.005, 1))

@@ -12,7 +12,7 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=71';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=72';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=8';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
 import { PLAT5, plat5Kur } from './plat5.js?v=8';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
@@ -30,7 +30,7 @@ import { ornekKur } from './ornek.js?v=4';
 import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek InstancedMesh
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
-import { merkezKur } from './merkez.js?v=61';
+import { merkezKur } from './merkez.js?v=62';
 import * as EG from './egri.js?v=7';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
 import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
@@ -58,7 +58,7 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=40') : null; let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=42') : null; let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
 const TOP4 = (Q.get('top4') === '1' || Q.get('yeni4') === '1' || TOP5) && TOP3 && !window.KORSAN;   // v12.3 deneme: arkadan okunan top arabasi; namlu agzi ekranin %76'sinda, araba tamamen gorunur
 const AYAK4 = Q.get('ayak4') !== '0' || Q.get('yeni4') === '1';   // v12.5 VARSAYILAN (Adem onayladi), eski iki ayak ?ayak4=0   // v12.3 deneme: tek kalin platform ayagi
@@ -1454,8 +1454,19 @@ function giyotinKare(E, t) {
   E.body2.position.set(E.x0, ya, E.z0); E.body2.velocity.set(0, va, 0); E.body2.aabbNeedsUpdate = true;
   E.grp.position.set(E.x0, 0, E.z0);
 }
+// v12.74 (Adem): ucan canlilar (papagan, marti) dostumuz: top degerse bolum kaybedilir. Vurmadan, aralarindan atilir. Eski hal (engel gibi seker): ?canli=0
+const CANLI = Q.get('canli') !== '0' && !K, CANLIT = new Set(['papagan', 'martilar']);
+function canliVurdu(E, b) {
+  const p = new THREE.Vector3().copy(b.body.position);
+  b.eng = 1; b.hit = true; b.body.collisionFilterMask = 0; b.body.velocity.set(0, 0, 0); b.t = 99; b.mesh.visible = false;
+  burst(p, '#ffffff', 22, 9); burst(p, E.t === 'papagan' ? '#ea1f31' : '#97a0b6', 14, 7); burst(p, '#ffc310', 8, 6); hitFlash(p);
+  if (AC) { out(); const t = AC.currentTime; tone('square', 1400, 700, t, 0.12, 0.05); tone('square', 1700, 900, t + 0.13, 0.14, 0.05); }   // cigilik
+  buzz([60, 40, 80], 0); shake = Math.max(shake, 0.3);
+  if (!g || g.state !== 'play') return; g.state = 'lose'; g.canli = 1; setTimeout(() => { if (g && g.state === 'lose' && g.canli) lose(); }, 750);
+}
 function engCarp(E, ev) {
   const b = balls.find((q) => q.body === ev.body); if (!b || b.eng || E.durum === 'acik' || E.durum === 'ac') return;
+  if (CANLI && CANLIT.has(E.t)) { canliVurdu(E, b); return; }
   if (E.k4 && E4.carp(E, b.body.position.y)) { sfx('kir', 'ahsap2'); buzz(25); return; }   // v12: balon patladi, top yoluna devam eder
   const p = new THREE.Vector3().copy(b.body.position);
   if (E.kir) {   // giyotin: top parcalanir, atis bosa gider
@@ -1473,11 +1484,12 @@ const ENGKART = { kapi2: ['Anahtarlı Kapı', '🔑', 'Önce altın anahtar küp
   kalkan: ['Sallanan Kalkan', '🛡️', 'Zincirli kalkan sarkaç gibi sallanır. Kenara gidince at!'],
   kayan: ['Kayan Duvar', '↔️', 'Duvar sağa sola kayar. Önünden çekilince at!'],
   capa: ['Gemi Çapası', '⚓', 'Dev çapa zincirden sallanır. Çarpan top yavaşlar, uzaklaşınca at!'],
-  kapi: ['Dev Kapı', '🚪', 'Kapı kalkar ve iner. Yukarıdayken altından at!'], ...ENG4KART };
+  kapi: ['Dev Kapı', '🚪', 'Kapı kalkar ve iner. Yukarıdayken altından at!'], ...ENG4KART,
+  papagan_dost: ['Papağan Dostumuz', '🦜', 'Dikkat, ona değme! Top papağana değerse bölümü kaybedersin. Uzaklaşınca at.'], martilar_dost: ['Martı Dostlarımız', '🕊️', 'Dikkat, onlara değme! Top bir martıya değerse bölümü kaybedersin. Aralarından at.'] };   // v12.74
 function yeniEngel() {
   if (K || TEST || Q.get('kart') === '0' || !g) return;
   if (!SV.gor) SV.gor = [];
-  const ek = (q) => (q.capa ? 'capa' : q.t), e = ENG.find((q) => ENGKART[ek(q)] && !SV.gor.includes('e_' + ek(q))); if (!e) return;
+  const ek = (q) => (q.capa ? 'capa' : CANLI && CANLIT.has(q.t) ? q.t + '_dost' : q.t), e = ENG.find((q) => ENGKART[ek(q)] && !SV.gor.includes('e_' + ek(q))); if (!e) return;
   const tk = ek(e), [ad, ic, ne] = ENGKART[tk]; SV.gor.push('e_' + tk); save();
   // v12.54: blok kartiyla ayni kart; ortada engelin oyundaki modeli doner (olmazsa simgesi)
   const g0 = g, ac = () => { if (g !== g0 || $('ysn')) return; const mz = $('merkez'), mp = $('mpop'), kz = $('mkazan');
@@ -3997,13 +4009,13 @@ function lose() {
   // v2.0: bolum basina bir kez bedava devam; sonrakiler altinla
   const bedava = !g.devam, yeter = (SV.altin || 0) >= DEVAM_FIYAT;
   if (PLAN && !g.devam) { if (!SV.kyb || SV.kyb.L !== LV) SV.kyb = { L: LV, n: 0 }; SV.kyb.n++; save(); }   // v8.0: Foxi yardimi icin kayip sayaci (devam edilen deneme bir kez sayilir)
-  if (M) { M.kaybet({ L: LV, kaldi: g.hedef != null ? g.hedef : g.left, hazine: g.hedef != null, bedava, fiyat: +DEVAM_FIYAT, yardim: PLAN ? EG.yardim(((SV.kyb && SV.kyb.L === LV && SV.kyb.n) || 0) + 1) : 0 }); return; }
+  if (M) { M.kaybet({ canli: !!g.canli, L: LV, kaldi: g.hedef != null ? g.hedef : g.left, hazine: g.hedef != null, bedava, fiyat: +DEVAM_FIYAT, yardim: PLAN ? EG.yardim(((SV.kyb && SV.kyb.L === LV && SV.kyb.n) || 0) + 1) : 0 }); return; }
   modal('<div class="rib r">Toplar bitti!</div><h2>' + g.left + ' blok kaldı</h2><p>' + (g.left <= 5 ? 'Çok az kalmıştı, tekrar dene!' : 'Alt sıraları hedefle, kule devrilsin!') + '</p>' +
     (bedava || yeter ? '<button class="btn o" id="rv">+3 Top ile Devam' + (bedava ? '' : ' <i class="coin"></i> ' + DEVAM_FIYAT) + '</button>' : '') +
     '<button class="btn" id="rt">Tekrar Dene</button><button class="btn o kck" id="hrt">Harita</button>');
   $('rt').onclick = () => { sfx('tik'); start(LV); };
   $('hrt').onclick = () => { sfx('tik'); start(LV); haritaAc(); };
-  if ($('rv')) $('rv').onclick = () => { if (!bedava) { if ((SV.altin || 0) < DEVAM_FIYAT) return; SV.altin -= DEVAM_FIYAT; save(); } sfx('tik'); g.devam = (g.devam || 0) + 1; g.shots += 3; g.state = 'play'; g.quiet = 0; closeModal(); hud(); ggHud(); tilkiDurum('oyun'); };
+  if ($('rv')) $('rv').onclick = () => { if (!bedava) { if ((SV.altin || 0) < DEVAM_FIYAT) return; SV.altin -= DEVAM_FIYAT; save(); } sfx('tik'); g.devam = (g.devam || 0) + 1; g.shots += 3; g.canli = 0; g.state = 'play'; g.quiet = 0; closeModal(); hud(); ggHud(); tilkiDurum('oyun'); };
 }
 // ================= v2.0: gunluk gorevler =================
 // Her gun 3 gorev (gune gore sabit secim). Ilerleme oyun icinde bellekte artar, bolum sonunda kaydedilir; odul gorev ekranindan alinir.
@@ -4049,7 +4061,7 @@ function oyna(L, sec) {
 function devamEt() {
   if (!g || g.state !== 'lose') return false;
   if (g.devam) { if ((SV.altin || 0) < DEVAM_FIYAT) return false; SV.altin -= DEVAM_FIYAT; save(); }
-  g.devam = (g.devam || 0) + 1; g.shots += 3; g.state = 'play'; g.quiet = 0; hud(); ggHud(); tilkiDurum('oyun'); return true;
+  g.devam = (g.devam || 0) + 1; g.shots += 3; g.canli = 0; g.state = 'play'; g.quiet = 0; hud(); ggHud(); tilkiDurum('oyun'); return true;
 }
 // bolumden vazgecme (tekrar dene, ana sayfa): seri biter, bu bolum artik 'ilk denemede' sayilmaz
 function pesEt() { if (g && (g.armed || g.state === 'lose')) { SV.dus = LV; ist().seri = 0; save(); } }
