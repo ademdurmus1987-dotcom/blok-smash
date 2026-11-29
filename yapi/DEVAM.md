@@ -386,3 +386,7 @@ Adem'in 6 maddelik 'casual mobil standardi' istegi. Gorunus/his degisiklikleri a
 - Doner kapi (198. bolum, engel4.js kapi3): ahsap cerceve (kiris, dikme, demir koseler), sirayla tahta kapi (dikey tahta + percinli demir kusak) ve hafif siskin yelken (kanvas dokusu, dikis, kirmizi serit) panelleri, metal orta direk + altin halkalar ve tepe. Fizik kutulari ayni. Eski gorunum ?cila3=0.
 - Yukleme: yukleme karti (yukkart.js) ve acilis resmi img.decode() bitene kadar cubuk/isilti gizli (display:none); zaman asimi yok (video acilista loadeddata + 3 sn).
 - Zafer ekrani Foxi 12 px daha yukari (menu3.css kal3 bottom: 100% + 24px).
+
+## v12.73 (30 Kas 2026): zafer ekrani Foxi ayak alti titremesi
+- karakter/tilki_sevinc_anim.webp (61 kare): bazi karelerde ayak altinda yesil perde / golge artigi (yesilimsi koyu yari saydam pikseller) cikip kayboluyordu; Foxi levhanin ustune alininca gorunur oldu.
+  Temizlik: yesil tasma giderildi, alt %25'te yari saydam yesilimsi / koyu soluk artik silindi, alpha < 24 kirintilar silindi. Kare suresi ve dongu ayni (son->ilk gecis zaten puruzsuz). Eski dosya tilki_sevinc_anim_eski.webp.

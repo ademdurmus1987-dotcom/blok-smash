@@ -6,7 +6,7 @@
 // oyun.js bu dosyayi merkezKur(A) ile baglar; A oyunun kayit, ses ve bolum islevlerini verir. Korsan modunda ve testte kurulmaz.
 import * as THREE from '../three.module.min.js';
 import { KARAKTERLER, AVATARLAR, profilOku, profilYaz, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
-import { kazanSahne, yazi, sevincSec } from './kazan2.js?v=14';
+import { kazanSahne, yazi, sevincSec } from './kazan2.js?v=15';
 import { DOST, DOSTLAR, TAKVIM, YARDIM, dostVar, dostSonraki } from './dost.js?v=23';   // v12.41 murettebat sayfasi, yardimlar
 import { YOLCULUK, yolculukOynat } from './yolculuk.js?v=3';   // v12.44 Tayfa sayfasinda 'Yolculugu izle'
 import { logoSVG } from './logo2.js?v=4';
@@ -385,7 +385,7 @@ export function merkezKur(A) {
     const k = kostumSec(SV); tilkiNo++; t3yuk = null; T3 = null;
     const eski = $('m-kc'), yeni = eski.cloneNode(false); eski.replaceWith(yeni); tilkiKur().then((t) => { if (t) t.boyut(); });
     const ia = new Image(); ia.onload = () => { UZANIM = ia.src; }; ia.src = k.id !== 'korsan' ? kostumResim(k.id, 'uzgun') : '../karakter/tilki_uzgun_anim.webp?v=2';
-    sevincSec(k.id !== 'korsan' ? kostumResim(k.id, 'sevinc') : '../karakter/tilki_sevinc_anim.webp?v=2');
+    sevincSec(k.id !== 'korsan' ? kostumResim(k.id, 'sevinc') : '../karakter/tilki_sevinc_anim.webp?v=3');
   }
   function gardirop() {
     const g = SV.gor || {}, sahip = g.s || [], sec = gorSec(SV), yl = yilTop(), al = SV.altin || 0;
