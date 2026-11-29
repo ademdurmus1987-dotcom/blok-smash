@@ -156,18 +156,6 @@ def pisir(o, ad, N=512, ao_guc=0.75, pati_isik=False):
     bpy.ops.object.bake(type='AO', use_clear=True)
     ao = np.array(img.pixels[:]).reshape(N, N, 4)[:, :, :1]
     son = renk.copy(); son[:, :, :3] = renk[:, :, :3] * (1 - ao_guc + ao_guc * ao)
-    if os.environ.get('KENAR') == '1':   # v12.77 (blender-texture-baking: curvature): dis bukey kenarlar (pah) acik bant -> oyunda kenar parlamasi
-        kr = []
-        for m in o.data.materials:
-            nt = m.node_tree; g = nt.nodes.new('ShaderNodeNewGeometry'); r = nt.nodes.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value = 0.5; r.inputs['From Max'].default_value = 0.62
-            e = nt.nodes.new('ShaderNodeEmission'); out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); eski = [l.from_socket for l in out.inputs['Surface'].links]
-            nt.links.new(g.outputs['Pointiness'], r.inputs['Value']); nt.links.new(r.outputs['Result'], e.inputs['Color']); nt.links.new(e.outputs['Emission'], out.inputs['Surface']); kr.append((nt, out, eski, (g, r, e)))
-        bpy.ops.object.bake(type='EMIT', use_clear=True)
-        kv = np.array(img.pixels[:]).reshape(N, N, 4)[:, :, :1]
-        for nt, out, eski, nd in kr:
-            for n in nd: nt.nodes.remove(n)
-            for so in eski: nt.links.new(so, out.inputs['Surface'])
-        son[:, :, :3] = son[:, :, :3] + (1 - son[:, :, :3]) * np.clip(kv, 0, 1) * float(os.environ.get('KENAR_GUC', '0.45'))
     beyaz = renk[:, :, :3].min(axis=2) > 0.97   # cam parlamasi AO almaz
     son[:, :, :3] = np.where(beyaz[:, :, None], 1.0, son[:, :, :3])
     if pati_isik:   # v12.67: krem (pati) pikselleri: AO yerine ust-onden gunes isigiyla pisirilmis gercek oyuk golgesi (ust ic kenar koyu, alt kenar parlak)

@@ -3,7 +3,6 @@
 // Modeller uretici/blender/royal_set.py -> model/royal/*.glb: yumusak pah, kademeli ic cerceve, gomulu 3B pati, pisirilmis renk + AO dokusu.
 // Renkli plastik (kup, kavanoz): dokunun GRI kismi blok rengiyle boyanir, krem kisim (pati, kapak) oldugu gibi kalir. Ahsap, varil, buz: dokunun kendisi.
 // Olcu: tur eski modelin kutusuna eksen eksen oturur (fizik, ad, kirilma ayni).
-const KENAR8 = /[?&]kenar=1/.test(location.search), KENARF = new Set(['kup1', 'sandik', 'tas1']);   // v12.77 deneme: blender-texture-baking ile pisirilmis kenar parlamasi (model/royal_kenar/)
 const TAHTAESKI = /[?&]tahta=eski/.test(location.search);   // v12.70 (Adem): sandik duz 3 tahta sirasi; eski dalgali damar ?tahta=eski
 const R2B = /[?&]r2=1/.test(location.search);   // v12.75 deneme: buz fresnel + yari saydam
 const C3P = !/[?&]cila3=0/.test(location.search);   // v12.72 varsayilan, eski ?cila3=0   // v12.70 deneme: kupte pati yok (pati yalniz hedef bloklarda)
@@ -32,7 +31,7 @@ const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik',
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
-    return Promise.all(DOSYA.map((f) => new Promise((ok) => new GLTFLoader().load((KENAR8 && KENARF.has(f) ? 'model/royal_kenar/' : 'model/royal/') + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9), (gl) => {
+    return Promise.all(DOSYA.map((f) => new Promise((ok) => new GLTFLoader().load('model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9), (gl) => {
       const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
       gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); gs.push(g); mats.push(o.material); } });
       const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (geo) { geo.computeBoundingBox(); M[f] = { geo, mat: mats[0] }; }

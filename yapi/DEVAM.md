@@ -416,9 +416,5 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
   ekranin ustunden hizlanarak duser (0.32 sn), inince kisa cokme + tizlesen tikirti; iki blok arasi 0.025-0.07 sn (toplam ~1.5 sn). Kart/menu kapanana kadar bekler, inis surerken atis yok. VARSAYILAN, kapatma ?inis=0.
   Olcum: 25. bolum 44 blok, 23. bolum (iki platform) 33 blok ~1.7 sn; bitince gorunus = fizik (fark 0).
 
-## v12.77 deneme ?kenar=1 (30 Kas 2026): EL4CTEO/blender-skills (MIT) 6 skill kuruldu + kenar parlamasi denemesi
-- .claude/skills/: blender-texture-baking, blender-hardsurface-modeling, blender-game-optimization, blender-export-pipelines, blender-asset-qa, blender-pbr-materials (Blender 5.3'te test edilmis; arjun988 paketiyle cakismasin diye yalniz bunlar).
-- blender-asset-qa ile Royal modeller: kup1, sandik, sise2, damacana, tas1 GECTI; kup3 KALDI (1 sifir alanli UV yuzu, 2 cift arka arkaya gizli yuz).
-- Kenar parlamasi (texture-baking 'curvature' fikri): royal_set.py pisir() KENAR=1 ile Cycles Pointiness (dis bukeylik) EMIT olarak pisirilir, renk+AO dokusunda dis kenarlar acilir (KENAR_GUC 0.45).
-  Uretilen: model/royal_kenar/{kup1, sandik, tas1}.glb; blok8.js ?kenar=1 bunlari yukler. Kiyas: uretici/rapor/kenar_kiyas.jpg.
-  Sonuc: tasta halka ve kenarlar belirgin; kupte fark az; sandik (az dilimli pah) butunuyle soluk -> varsayilan yapilmadi, Adem'in secimine sunuldu.
+## v12.77 (30 Kas 2026): EL4CTEO/blender-skills denemesi GERI ALINDI
+- 6 skill kurulup pisirilmis kenar parlamasi (?kenar=1: kup1, sandik, tas1) denendi; Adem: 'bizimkisi daha iyi, bu skiller bozdu'. Skill'ler, royal_kenar modelleri ve kod kaldirildi. Mevcut Royal set aynen kaldi.
