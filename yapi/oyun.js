@@ -12,12 +12,12 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=76';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=77';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=8';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
-import { PLAT5, plat5Kur } from './plat5.js?v=8';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
+import { PLAT5, plat5Kur } from './plat5.js?v=9';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
 import { TOP3, sekerMat, sekerDuz } from './seker.js?v=8';
-import { GOR, gorSec } from './gorunum.js?v=2';
+import { GOR, gorSec } from './gorunum.js?v=3';
 import { hikayeKart } from './hikaye.js?v=4';
 import { TANIT } from './tanit.js?v=2';
 import { ykGoster, ykKapat } from './yukkart.js?v=7';   // v12.57 bolum hazirlanirken hikaye karti   // v12.55 yeni blogun ilk bolumu yalniz o bloktan   // v12.42 hikaye kartlari (Rako, firtina)
@@ -30,7 +30,7 @@ import { ornekKur } from './ornek.js?v=4';
 import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek InstancedMesh
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
-import { merkezKur } from './merkez.js?v=63';
+import { merkezKur } from './merkez.js?v=64';
 import * as EG from './egri.js?v=7';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
 import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
@@ -2588,11 +2588,24 @@ function updateCannon(dt) {
 // v12.4 deneme (Adem: 'gorsel kalite ver referanslar gibi, blender dan'): Blender modeli (uretici/blender/top_arabasi5.py) yuklenince kod modelinin yerine gecer.
 // Malzeme adi = rol; parlak vernikli fizik malzemesi (clearcoat + ortam yansimasi). Olculer ve dugumler top4.js ile ayni (Namlu, TekerL, TekerR).
 const T5R = { govde: ['#f2452c', 0.42, 0, 0.8], namlu: ['#0f9fb4', 0.4, 0, 0.8], ahsap: ['#b9692a', 0.6, 0, 0.2], altin: ['#f3c66a', 0.3, 0.85, 0.3], krem: ['#fff0cf', 0.45, 0, 0.6], demir: ['#6a4a34', 0.5, 0.4, 0.2], ic: ['#120a06', 0.9, 0, 0], halat: ['#e9cf9b', 0.8, 0, 0] };
+// v12.79 PBR top (Adem 30 Kas): ayni geometri / dugum / olcu, Blender'da tek atlasa pisirilmis Normal + AO + Roughness + Metal (uretici/blender/pbr_top_ayak.py
+// -> model/top5/araba_pbr.glb). BaseColor notr detay: renk yine malzeme rengi (Gardirop calisir). Varsayilan renkte namlu govdesi koyu kirmizi-bordo
+// fircalanmis metal, tekerlek / kundak koyu ceviz. Eski top: ?toppbr=0
+const T5P = Q.get('toppbr') !== '0';
+if (T5P) { T5R.govde[0] = '#b01e2c'; T5R.ahsap[0] = '#6e4226'; }   // gorunum.js ARABA[0] ile ayni (TOPPBR)
+function t5Pbr(k, ad, r) {   // renk korumasi: BaseColor sRGB, digerleri dogrusal; yansima 0.42 (renk doygunlugu bozulmaz)
+  if (k.map) k.map.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
+  for (const t of [k.map, k.normalMap]) if (t) t.anisotropy = 8;
+  const cila = ad === 'govde' || ad === 'namlu' || ad === 'krem';
+  return new THREE.MeshPhysicalMaterial({ color: r[0], map: k.map, normalMap: k.normalMap, normalScale: k.normalScale ? k.normalScale.clone() : new THREE.Vector2(1, 1), aoMap: k.aoMap, aoMapIntensity: 1,
+    roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, roughness: 1, metalness: 1, clearcoat: cila ? 0.35 : 0, clearcoatRoughness: 0.22, envMap: ENV, envMapIntensity: 0.42 });
+}
 function top5Yukle(G0) {
-  new GLTFLoader().load('model/top5/araba.glb?v=1', (gl) => {
+  new GLTFLoader().load(T5P ? 'model/top5/araba_pbr.glb?v=1' : 'model/top5/araba.glb?v=1', (gl) => {
     if (!TC.gun || !G0.parent) return; const R5 = gl.scene, MM = {};
     R5.traverse((o) => { if (!o.isMesh) return; const ad = (o.material && o.material.name || '').replace(/\.\d+$/, ''), r = T5R[ad] || T5R.ahsap;
-      o.material = MM[ad] || (MM[ad] = Object.assign(new THREE.MeshPhysicalMaterial({ color: r[0], roughness: r[1], metalness: r[2], clearcoat: r[3], clearcoatRoughness: 0.18, envMap: ENV, envMapIntensity: 0.5 }), { userData: T5R[ad] && ad !== 'demir' && ad !== 'ic' && ad !== 'halat' ? { rol: ad } : {} }));
+      o.material = MM[ad] || (MM[ad] = Object.assign(T5P && o.material.normalMap ? t5Pbr(o.material, ad, r) : new THREE.MeshPhysicalMaterial({ color: r[0], roughness: r[1], metalness: r[2], clearcoat: r[3], clearcoatRoughness: 0.18, envMap: ENV, envMapIntensity: 0.5 }), { userData: T5R[ad] && ad !== 'demir' && ad !== 'ic' && ad !== 'halat' ? { rol: ad } : {} }));
       o.castShadow = o.receiveShadow = true; });
     const N = R5.getObjectByName('Namlu'), tek = ['TekerL', 'TekerR'].map((k) => R5.getObjectByName(k)).filter(Boolean); if (!N) return;
     N.rotation.x = TC.nb.el; const kor = new THREE.Mesh(new THREE.CircleGeometry(0.41, 28), new THREE.MeshBasicMaterial({ color: '#ff8a2a', transparent: true, opacity: 0 })); kor.position.z = TC.nb.uc + 0.005; N.add(kor);

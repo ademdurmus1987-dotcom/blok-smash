@@ -32,7 +32,11 @@ const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik',
 // Her modelde 512'lik BaseColor (sRGB) + Normal + ORM (AO / Roughness / Metal; dogrusal) dokusu; olcu, pivot ve fizik Royal ile ayni.
 // Royal modeller yerinde kalir: hepsini kapatma ?pbr=0, tek tek kapatma ?pbr=-sandik,-buz,-tas (or. ?pbr=-buz yalniz buzu eskiye dondurur).
 const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
-const PBR = PBRQ !== '0' ? ['sandik', 'buz1', 'buz3', 'tas1', 'tas2', 'tas3', 'tas4'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, ''))) : [];
+// v12.79: TNT (-tnt) ve butun buz turleri ayni kristal buzla: kare / uzun turkuaz kristal (oyL, uz2-4L) ve piramit tepesindeki kristal kup (oyA)
+//   eskiden blok6 'kristal' kodla boyaniyordu; simdi buz1..buz4 (blok6 ile ayni olcu yuvarlamasi). Yalniz bunlar eskiye: ?pbr=-kristal
+const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, ''))) : [];
+const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
+for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
@@ -67,6 +71,10 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {
+    if (KRISTAL) {   // v12.79: kristal (turkuaz buz) kupler ve uzun bloklar PBR buz modeliyle; olcu blok6 kristaliyle ayni ('yar')
+      if (/^oy[AL]$/.test(k)) return ['buz1', 0, 'yar'];
+      const b = /^uz([1-4])L$/.exec(k); if (b) return ['buz' + b[1], 0, 'yar'];
+    }
     let m = /^oy([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup1', 1];
     m = /^uz([1-4])([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup' + m[1], 1];
     if (SISE8) { if (/^ksSise[MYB]$/.test(k)) return ['sise1', 1]; if (/^kvU[A-Z]$/.test(k)) return ['sise2', 1]; if (/^kvL[A-Z]$/.test(k)) return ['sise3', 1]; if (/^kvB[A-Z]$/.test(k)) return ['damacana', 1]; }

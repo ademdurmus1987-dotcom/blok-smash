@@ -9,8 +9,18 @@ export const PLAT5 = new URLSearchParams(location.search).get('plat5') !== '0' &
 const R5 = { deniz: ['#0f9fb4', 0.35, 0, 0.8], ahsap: ['#c9742f', 0.5, 0, 0.35], altin: ['#f3c66a', 0.3, 0.85, 0.3], halat: ['#e9cf9b', 0.8, 0, 0], koyu: ['#06566e', 0.45, 0, 0.5],
   mercan: ['#e8503a', 0.35, 0, 0.8], tahta: ['#b9692a', 0.55, 0, 0.4],
   guv0: ['#e2a658', 0.55, 0, 0.3], guv1: ['#d9994a', 0.55, 0, 0.3], guv2: ['#e8b066', 0.55, 0, 0.3], oluk: ['#6e4420', 0.8, 0, 0] };
+// v12.79 PBR (Adem 30 Kas): ayak Blender'da tek atlasa pisirildi (model/plat5/ayak_pbr.glb: Normal + AO + Roughness + Metal; renk R5'ten),
+// guverte tahtalari kasalarla ayni sicak cilali ahsap (doku/pbr/guverte_*: tahta boyunca dosenir, enine tek tahta, kenar AO'su pisirilmis),
+// kenar halati orgu dokusuyla (doku/pbr/halat_*). Tabla geometrisi, ust yuz y=0 ve fizik AYNI. Eski: ?ppbr=0
+const PPBR = new URLSearchParams(location.search).get('ppbr') !== '0';
 export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
   const MM = {};
+  const DK = {}, doku = (ad, k) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
+    t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; })());
+  // renk korumasi: BaseColor sRGB, Normal / AO / Roughness dogrusal; yansima 0.34-0.42
+  const pbrDoku = (ad, renk, opt) => { const o = doku(ad, 'orm'); return new THREE.MeshStandardMaterial(Object.assign({ color: renk, map: doku(ad, 'renk'), normalMap: doku(ad, 'normal'), aoMap: o, roughnessMap: o, roughness: 1, metalness: 0, envMap: ENV, envMapIntensity: 0.34 }, opt || {})); };
+  const pmat = (ad) => MM['p' + ad] || (MM['p' + ad] = ad === 'halat' ? pbrDoku('halat', R5.halat[0], { side: THREE.DoubleSide, envMapIntensity: 0.2 })
+    : pbrDoku('guverte', ['#ffffff', '#f6eadc', '#fff3e2'][+ad.slice(3) || 0]));   // guv0..2: tahtadan tahtaya cok hafif ton farki
   const mat = (ad) => MM[ad] || (MM[ad] = (() => { const r = R5[ad] || R5.ahsap; return new THREE.MeshPhysicalMaterial({ color: r[0], roughness: r[1], metalness: r[2], clearcoat: r[3], clearcoatRoughness: 0.2, envMap: ENV, envMapIntensity: 0.5, side: ad === 'halat' ? THREE.DoubleSide : THREE.FrontSide }); })());
   // ---------- sekil ----------
   // q.kos: (tek platformda) kup koselerinin |x|, |z| listesi; daire/elips buna gore butun kupleri icine alir
@@ -73,19 +83,19 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
   }
   // 3 iplikli burgulu halat: yol boyunca sarmal borular (tek geometri)
   function halat(P, y, rr, ri) {
-    const HE = /[?&]halat=eski/.test(location.search), Y = yol(P, HE ? 0.035 : 0.06), n = Y.length, sg = HE ? 6 : 5, pos = [], nor = [], idx = [];   // v12.69: genis platformda 45k -> ~22k ucgen (burgu ayni), eski ?halat=eski
-    let L = 0; const s = [0]; for (let i = 1; i < n; i++) { L += Math.hypot(Y[i][0] - Y[i - 1][0], Y[i][1] - Y[i - 1][1]); s.push(L); } L += Math.hypot(Y[0][0] - Y[n - 1][0], Y[0][1] - Y[n - 1][1]);
+    const HE = /[?&]halat=eski/.test(location.search), Y = yol(P, HE ? 0.035 : 0.06), n = Y.length, sg = HE ? 6 : 5, pos = [], nor = [], uv = [], idx = [];   // v12.69: genis platformda 45k -> ~22k ucgen (burgu ayni), eski ?halat=eski
+    let L = 0; const s = [0]; for (let i = 1; i < n; i++) { L += Math.hypot(Y[i][0] - Y[i - 1][0], Y[i][1] - Y[i - 1][1]); s.push(L); } L += Math.hypot(Y[0][0] - Y[n - 1][0], Y[0][1] - Y[n - 1][1]); s.push(L);
     const tur = Math.max(6, Math.round(L / 0.32));   // tam sayi tur: halat kapaninca dikis yok
     for (let k = 0; k < 3; k++) {
       const b0 = pos.length / 3;
-      for (let i = 0; i < n; i++) {
-        const a = Y[(i + n - 1) % n], c = Y[(i + 1) % n], tx = c[0] - a[0], tz = c[1] - a[1], tl = Math.hypot(tx, tz) || 1, nx = tz / tl, nz = -tx / tl;   // disari normal
-        const b = s[i] / L * tur * 6.2832 + k * 2.0944, cx = Y[i][0] + nx * rr * Math.cos(b), cy = y + rr * Math.sin(b), cz = Y[i][1] + nz * rr * Math.cos(b);
-        for (let j = 0; j < sg; j++) { const u = j / sg * 6.2832, ux = nx * Math.cos(u), uy = Math.sin(u), uz = nz * Math.cos(u); pos.push(cx + ux * ri, cy + uy * ri, cz + uz * ri); nor.push(ux, uy, uz); }
+      for (let i = 0; i <= n; i++) {   // v12.79: kapanis halkasi ve cevre dikisi ayri kose (UV dikissiz); konum ve normal ayni
+        const ii = i % n, a = Y[(ii + n - 1) % n], c = Y[(ii + 1) % n], tx = c[0] - a[0], tz = c[1] - a[1], tl = Math.hypot(tx, tz) || 1, nx = tz / tl, nz = -tx / tl;   // disari normal
+        const b = s[i] / L * tur * 6.2832 + k * 2.0944, cx = Y[ii][0] + nx * rr * Math.cos(b), cy = y + rr * Math.sin(b), cz = Y[ii][1] + nz * rr * Math.cos(b);
+        for (let j = 0; j <= sg; j++) { const u = j / sg * 6.2832, ux = nx * Math.cos(u), uy = Math.sin(u), uz = nz * Math.cos(u); pos.push(cx + ux * ri, cy + uy * ri, cz + uz * ri); nor.push(ux, uy, uz); uv.push(s[i] / 0.32, j / sg); }
       }
-      for (let i = 0; i < n; i++) for (let j = 0; j < sg; j++) { const a = b0 + i * sg + j, b = b0 + ((i + 1) % n) * sg + j, c = b0 + ((i + 1) % n) * sg + (j + 1) % sg, d = b0 + i * sg + (j + 1) % sg; idx.push(a, d, b, b, d, c); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < sg; j++) { const a = b0 + i * (sg + 1) + j, b = b0 + (i + 1) * (sg + 1) + j, c = b0 + (i + 1) * (sg + 1) + j + 1, d = b0 + i * (sg + 1) + j + 1; idx.push(a, d, b, b, d, c); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
   }
   // yandan bakista (oyun kamerasi neredeyse yatay) sekil ailesi yan yuzden okunsun: yuvarlaklar turkuaz yumusak kenar, kare tahta kaplama, koseliler mercan keskin pah
   function tabla(P0, th, ad) {
@@ -102,9 +112,12 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
     }
     // guverte: z yonunde kalaslar (ayri pahli tahtalar, aralari oluk)
     const H = pKaydir(P, -0.16), zs = H.map((p) => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), nk = Math.max(2, Math.round((z1 - z0) / 0.62)), w = (z1 - z0) / nk;
-    for (let k = 0; k < nk; k++) { const Qk = kes(kes(H, z0 + k * w + 0.03, 1), z0 + (k + 1) * w - 0.03, -1); if (Qk.length > 2) M(ext(Qk, -0.08, 0, 0.025), 'guv' + ((k * 5 + 1) % 3), false); }
+    for (let k = 0; k < nk; k++) { const za = z0 + k * w + 0.03, zb = z0 + (k + 1) * w - 0.03, Qk = kes(kes(H, za, 1), zb, -1); if (Qk.length <= 2) continue;
+      const g = ext(Qk, -0.08, 0, 0.025), ad = 'guv' + ((k * 5 + 1) % 3);
+      if (PPBR) { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2 + k * 0.37, (p.getZ(i) - za) / (zb - za)); uv.needsUpdate = true; }   // tahta boyunca dosenir; her tahta ayri yerden baslar
+      const me = M(g, ad, false); if (PPBR) me.material = pmat(ad); }
     // ust kenarda halat, yanda altin bant + percinler
-    M(halat(pKaydir(P, 0.05), -0.07, 0.05, 0.06), 'halat', false);   // v12.68: halat golge cizmez (performans)
+    const hm = M(halat(pKaydir(P, 0.05), -0.07, 0.05, 0.06), 'halat', false); if (PPBR) hm.material = pmat('halat');   // v12.68: halat golge cizmez (performans)
     const yb = -th * 0.62; if (st !== 'deniz') M(ext(pKaydir(P, 0.035), yb - 0.06, yb + 0.06, 0.02, pKaydir(P, -0.12)), 'altin');
     const Y = yol(pKaydir(P, 0.05), 0.05), adim = Math.max(1, Math.round(1.5 / 0.05)), pr = []; for (let i = 0; i < Y.length; i += adim) pr.push(Y[i]);
     const ri = new THREE.InstancedMesh(new THREE.SphereGeometry(st === 'mercan' ? 0.1 : 0.075, 12, 8), mat('altin'), pr.length), o = new THREE.Object3D();
@@ -115,8 +128,12 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
   let GLB = null, AHATA = ''; const BEK = [];
   const doldur = (g, ad) => { const k = GLB.getObjectByName(ad); if (!k) return; const c = k.clone(true); c.position.set(0, 0, 0); c.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = m.receiveShadow = true; } }); g.add(c); };
   // v12.69: ayak2.glb = ayni model, yalniz 12 halat parcasi Decimate %40 (46k -> 18k ucgen; uretici/blender/ayak_halat_hafif.py). Eski: ?halat=eski
-  new GLTFLoader().load(/[?&]halat=eski/.test(location.search) ? 'model/plat5/ayak.glb?v=1' : 'model/plat5/ayak2.glb?v=1', (gl) => {
-    gl.scene.traverse((m) => { if (m.isMesh) m.material = mat((m.material && m.material.name || '').replace(/\.\d+$/, '')); });
+  const AYM = {}, ayakMat = (ad, k) => AYM[ad] || (AYM[ad] = (() => {   // v12.79: ayni rol renkleri; pirinc 0.28 / 0.75 parlak, ahsap mat 0.6, turkuaz boya 0.45 (ORM'de)
+    if (k.map) k.map.colorSpace = THREE.SRGBColorSpace; for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
+    const r = R5[ad] || R5.ahsap; return new THREE.MeshPhysicalMaterial({ color: r[0], map: k.map, normalMap: k.normalMap, normalScale: k.normalScale ? k.normalScale.clone() : new THREE.Vector2(1, 1), aoMap: k.aoMap, aoMapIntensity: ad === 'ahsap' ? 0.45 : 0.7, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap,
+      roughness: 1, metalness: 1, clearcoat: ad === 'deniz' || ad === 'koyu' ? 0.4 : 0, clearcoatRoughness: 0.2, envMap: ENV, envMapIntensity: 0.4, side: ad === 'halat' ? THREE.DoubleSide : THREE.FrontSide }); })());
+  new GLTFLoader().load(/[?&]halat=eski/.test(location.search) ? 'model/plat5/ayak.glb?v=1' : PPBR ? 'model/plat5/ayak_pbr.glb?v=1' : 'model/plat5/ayak2.glb?v=1', (gl) => {
+    gl.scene.traverse((m) => { if (!m.isMesh) return; const ad = (m.material && m.material.name || '').replace(/\.\d+$/, ''); m.material = PPBR && m.material && m.material.normalMap ? ayakMat(ad, m.material) : mat(ad); });
     GLB = gl.scene; for (const [g, ad] of BEK.splice(0)) doldur(g, ad);
   }, undefined, (e) => { AHATA = String(e && e.message || e).slice(0, 120); console.warn('plat5: ayak modeli yuklenemedi', e); });
   const parca = (ad) => { const g = new THREE.Group(); if (GLB) doldur(g, ad); else BEK.push([g, ad]); return g; };

@@ -429,3 +429,15 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
 - Geri donus: hepsi `?pbr=0`; tek tek `?pbr=-sandik`, `?pbr=-buz`, `?pbr=-tas` (virgulle birlesir). Royal modeller silinmedi.
 - Test 390x844: bolum 156 (kasa + tas3), 159 (kasa + tas + buz), 166 (tas2/3/4 + kasa). Cizim cagrisi ayni (145), ucgen ~3 bin az. Karsilastirma: `uretici/rapor/pbr_156_159.jpg`.
 - Not: istenen blender-hardsurface-modeling / pbr-materials / texture-baking / export-pipelines / asset-qa skill'leri repoda kurulu degil (v12.77'de kaldirildi); kurallari betikte dogrudan uygulandi.
+
+## v12.79 (30 Kas 2026): PBR ikinci tur — TNT, top arabasi, platform ayagi + tabla, butun buzlar
+- v12.78 (kasa, buz, tas) Adem onayiyla main'e alindi (varsayilan).
+- TNT: `pbr_bloklar.py tnt` -> `model/pbr/tnt.glb` (kasayla ayni govde, koyu kirmizi boyali ahsap 0.60, koyu metal kosebent 0.50 / 0.35, kabartmali krem plaka + 3B kalin "TNT"; UV'de on yuze 2 kat alan). Geri: `?pbr=-tnt`.
+- Buz tutarliligi: blok6 'kristal' ile cizilen oyA (piramit tepesi), oyL ve uz2L/uz3L/uz4L artik PBR buz (buz1..buz4, blok6 ile ayni olcu yuvarlamasi). Geri: `?pbr=-kristal` (hepsi `?pbr=-buz`).
+- Top arabasi ve ayak: `uretici/blender/pbr_top_ayak.py` mevcut GLB'yi ice aktarir; geometri / dugum adlari / pivot / olcu AYNI (betik dogrular: kutu farki 0).
+  Butun parcalar tek atlasa (1024) pisirilir: notr BaseColor (renk kodda: Gardirop calisir), Normal (fircalanmis metal, halat lifi, ahsap damari), ORM (parcalar arasi temas AO'su).
+  `model/top5/araba_pbr.glb` (namlu govdesi 0.35 / 0.35, pirinc 0.28 / 0.75; varsayilan renk koyu kirmizi-bordo #b01e2c, ceviz #6e4226; gorunum.js ARABA[0]). Geri: `?toppbr=0`.
+  `model/plat5/ayak_pbr.glb` (Y ve K takimlari AO'da ayri pisirilir; ahsap AO yogunlugu 0.45). Geri: `?ppbr=0`.
+- Tabla (kodla kurulur, sekli bolume gore degisir): guverte tahtalari `doku/pbr/guverte_*` (tahta boyunca dosenir, enine tek tahta, kenar AO'su komsu tahtalarla pisirilmis), kenar halati dikissiz UV + `doku/pbr/halat_*`. Ust yuz y=0, fizik ayni. Geri: `?ppbr=0`.
+- Not: Cycles DIFFUSE renk pisirmesi metal yuzeyi metallikle karartir; yeni betiklerde renk metal 0 iken pisirilir. Onayli v12.78 modelleri (kasa / tas / buz) degistirilmedi (`metal_renk=False`).
+- Test 390x844: bolum 156 ve 199 once/sonra (uretici/rapor/pbr2_156_199.jpg), 159 buz. Cizim cagrisi 145 -> 147 (156), 181 -> 182 (199).

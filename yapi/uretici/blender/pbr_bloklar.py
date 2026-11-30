@@ -153,16 +153,39 @@ def resim(ad, veri):
     img = bpy.data.images.new(ad, N, N, alpha=False, float_buffer=False, is_data=veri)
     img.colorspace_settings.name = 'Non-Color' if veri else 'sRGB'; return img
 
-def uv_ac(o):
+def uv_ac(o, oncelik=None):
+    """oncelik: (eksen, kat) -> normali o eksende baskin olan UV adalari kat kadar buyutulur (or. TNT on yuzu: yazi keskin)"""
     sec(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.012, scale_to_bounds=False)
+    if oncelik:
+        bpy.ops.object.mode_set(mode='OBJECT'); bm = bmesh.new(); bm.from_mesh(o.data); uv = bm.loops.layers.uv.active; bm.faces.ensure_lookup_table()
+        ata = list(range(len(bm.faces)))
+        def kok(i):
+            while ata[i] != i: ata[i] = ata[ata[i]]; i = ata[i]
+            return i
+        for e in bm.edges:   # ayni UV'yi paylasan komsu yuzler ayni adada
+            if len(e.link_faces) != 2: continue
+            f1, f2 = e.link_faces; ok = True
+            for v in e.verts:
+                a = [l[uv].uv for l in f1.loops if l.vert == v][0]; b = [l[uv].uv for l in f2.loops if l.vert == v][0]
+                if (a - b).length > 1e-5: ok = False
+            if ok: ata[kok(f1.index)] = kok(f2.index)
+        ada = {}
+        for f in bm.faces: ada.setdefault(kok(f.index), []).append(f)
+        ei, kat = oncelik
+        for fs in ada.values():
+            n = sum((f.normal * f.calc_area() for f in fs), Vector()); 
+            if n.length < 1e-6 or abs(n.normalized()[ei]) < 0.7: continue
+            ls = [l for f in fs for l in f.loops]; c = sum((l[uv].uv for l in ls), Vector((0, 0))) / len(ls)
+            for l in ls: l[uv].uv = c + (l[uv].uv - c) * kat
+        bm.to_mesh(o.data); bm.free(); sec(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(rotate=True, margin=0.008, shape_method='CONCAVE')   # uzun bloklarda bos alan kalmasin (512'de doku yogunlugu)
     bpy.ops.object.mode_set(mode='OBJECT')
 
-def pisir(dusuk, yuksek, ad, ao_renk=0.35, ao_mesafe=0.22, kafes=0.02, isin=0.09):
+def pisir(dusuk, yuksek, ad, ao_renk=0.35, ao_mesafe=0.22, kafes=0.02, isin=0.09, oncelik=None, metal_renk=False):
     """yuksek modeli dusuk modelin UV'sine pisir. Doner: (renk, normal, orm) numpy NxNx4"""
     sc = bpy.context.scene; b = sc.render.bake
-    uv_ac(dusuk)
+    uv_ac(dusuk, oncelik)
     gecici = bpy.data.materials.new('gecici'); gecici.use_nodes = True
     dusuk.data.materials.clear(); dusuk.data.materials.append(gecici)
     hedef = gecici.node_tree.nodes.new('ShaderNodeTexImage'); gecici.node_tree.nodes.active = hedef
@@ -174,7 +197,11 @@ def pisir(dusuk, yuksek, ad, ao_renk=0.35, ao_mesafe=0.22, kafes=0.02, isin=0.09
         sec(dusuk, yuksek); bpy.ops.object.bake(type=tip, use_clear=True, **kw)
         return np.array(img.pixels[:]).reshape(N, N, 4).copy()
     b.use_pass_direct = False; b.use_pass_indirect = False; b.use_pass_color = True
+    if metal_renk:   # v12.79: renk metal 0 iken pisirilir (Cycles diffuse rengi metallikle carpar). Onayli v12.78 modelleri (kasa, tas, buz) eski hal: False
+        for m in yuksek.data.materials: p = m.node_tree.nodes['Principled BSDF']; p['_metal'] = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0.0
     renk = kos('DIFFUSE', False, pass_filter={'COLOR'})
+    if metal_renk:
+        for m in yuksek.data.materials: p = m.node_tree.nodes['Principled BSDF']; p.inputs['Metallic'].default_value = p['_metal']
     sc.cycles.samples = 8; nor = kos('NORMAL', True, normal_space='TANGENT')
     rou = kos('ROUGHNESS', True)
     # metal: her yuksek malzemede metal degerini emisyona bagla, EMIT pisir
@@ -281,6 +308,79 @@ def sandik():
     son_malzeme(dusuk, 'sandik', renk, nor, orm); disa(dusuk, 'sandik')
 
 # =========================================================================================
+# 1b) TNT SANDIGI: yeni kasayla ayni govde (pah, 6 yuzde geri cekik panel, 3 duz tahta, kosebent + percin) ama koyu kirmizi
+#     boyali ahsap (0.60); on ve arkada kabartmali krem plaka + gercek 3B "TNT" harfleri; kosebent metal 0.50 / 0.35.
+#     UV'de on/arka yuze 2 kat alan: yazi 512'de keskin kalir.
+# =========================================================================================
+def yazi(metin, boy, kalin, ad='yazi'):
+    cu = bpy.data.curves.new(ad, 'FONT'); cu.body = metin; cu.size = boy; cu.extrude = kalin; cu.bevel_depth = 0.0045; cu.bevel_resolution = 1   # bevel harfi disa dogru kalinlastirir (okunurluk)
+    cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = 1.06
+    o = bpy.data.objects.new(ad, cu); bpy.context.collection.objects.link(o); sec(o); bpy.ops.object.convert(target='MESH'); return o
+
+def tnt():
+    temizle(); PAH, CER, DER = 0.075, 0.09, 0.05   # cerceve kasadan biraz ince: panel (ve plaka) buyuk, yazi oyunda okunur
+    bm = pahli_kutu(1, 1, 1, PAH, 3)
+    panel_ic(bm, [(1, -1), (1, 1), (0, -1), (0, 1), (2, 1), (2, -1)], CER, DER)
+    dusuk = obj_bm('tnt', bm); yumusat(dusuk)
+    yuk = kopya(dusuk, 'tnt_yuksek')
+    def boya(ad, acik, koyu, rough, lif_ekseni):   # boyali ahsap: lif hafif okunur (boya altinda), renk canli kirmizi
+        M = Mat(ad, acik, rough)
+        o = [36.0, 36.0, 36.0]; o['XYZ'.index(lif_ekseni)] = 1.4
+        lif = M.noise(tuple(o), 2.2, 2.0, 0.55); lifk = M.esle(lif, 0.32, 0.68)
+        ton = M.noise((1, 1, 1), 5.0, 1.0)
+        c = M.mix(M.math('MULTIPLY', lifk, 0.35), acik, koyu)
+        c = M.mix(M.esle(ton, 0.35, 0.65, 0.0, 0.14), c, koyu)
+        M.set('Base Color', c); M.bump(lifk, 0.12, 0.003); return M
+    cer_m = boya('cerceve', '#d42f22', '#a01c14', 0.6, 'Z')
+    tah_x = boya('tahta_x', '#c0271c', '#8c1912', 0.6, 'X')
+    tah_y = boya('tahta_y', '#c0271c', '#8c1912', 0.6, 'Y')
+    oluk = Mat('oluk', '#3a0905', 0.85)
+    demir = Mat('demir', '#4a5059', 0.35, 0.5)      # koyu metal kosebent
+    dn = demir.noise((1, 1, 1), 40, 2); demir.set('Base Color', demir.mix(demir.esle(dn, 0.4, 0.6, 0, 0.3), '#555c66', '#363b43'))
+    plaka = Mat('plaka', '#fbf1db', 0.45)            # krem plaka
+    pn = plaka.noise((1, 1, 1), 30, 2); plaka.set('Base Color', plaka.mix(plaka.esle(pn, 0.4, 0.6, 0, 0.12), '#f8ecd2', '#d9c7a0'))
+    harf = Mat('harf', '#d0141c', 0.4)                # yazi: koyu kirmizi, okunakli
+    yuk.data.materials.clear()
+    for M in (cer_m, tah_x, tah_y, oluk, demir, plaka, harf): yuk.data.materials.append(M.m)
+    for f in yuk.data.polygons:
+        n, c = f.normal, f.center; ei = max(range(3), key=lambda i: abs(n[i]))
+        panel = abs(n[ei]) > 0.99 and abs(c[ei]) < 0.5 - DER * 0.5
+        f.material_index = 0 if not panel else 2 if ei == 0 else 1
+    ic = 0.5 - PAH - CER - DER * 0.5
+    for ei, yon in [(1, -1), (1, 1), (0, -1), (0, 1), (2, 1), (2, -1)]:
+        for t in (-1, 1):
+            m = [0.0, 0.0, 0.0]; s = [1.0, 1.0, 1.0]; m[ei] = yon * (0.5 - DER); s[ei] = 0.05
+            dik = 2 if ei != 2 else 1; boy = 0 if ei != 0 else 1
+            m[dik] = t * (2 * ic) / 6; s[dik] = 0.024; s[boy] = 2 * ic + 0.02
+            boolean(yuk, kutu_kesici(tuple(m), tuple(s), 0.004), malz=oluk.m)
+    parca = []
+    for ei, yon in [(1, -1), (1, 1), (0, -1), (0, 1)]:
+        a = 0 if ei == 1 else 1
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                k = 0.5 - PAH - 0.012; L = 0.15; T = 0.05; Y = 0.5 + 0.006
+                for (u, v, su, sv) in ((sx * (k - L / 2), sz * (k - T / 2), L, T), (sx * (k - T / 2), sz * (k - L / 2), T, L)):
+                    m = [0, 0, 0]; s = [0, 0, 0]; m[ei] = yon * (Y - 0.01); s[ei] = 0.02; m[a] = u; s[a] = su; m[2] = v; s[2] = sv
+                    q = kutu_kesici(tuple(m), tuple(s), 0.006, 'kosebent'); q.data.materials.append(demir.m); parca.append(q)
+                for (u, v) in ((sx * (k - 0.025), sz * (k - 0.025)), (sx * (k - 0.11), sz * (k - 0.025)), (sx * (k - 0.025), sz * (k - 0.11))):
+                    m = [0, 0, 0]; m[ei] = yon * Y; m[a] = u; m[2] = v
+                    q = kubbe(tuple(m), 0.014, 0.009, (ei, yon), 'percin'); q.data.materials.append(demir.m); parca.append(q)
+    # on / arka: krem plaka (panelden 0.016 kabarik, pahli) + uzerinde 0.008 kabarik TNT harfleri; plakanin 4 kosesinde percin
+    PY = 0.5 - DER   # panel yuzu
+    for yon in (-1, 1):
+        q = kutu_kesici((0, yon * (PY + 0.008 - 0.01), 0), (0.62, 0.036, 0.34), 0.01, 'plaka'); q.data.materials.append(plaka.m); parca.append(q)
+        t = yazi('TNT', 0.3, 0.006); t.rotation_euler = (math.pi / 2, 0, 0 if yon < 0 else math.pi); t.location = (0, yon * (PY + 0.016 + 0.002), -0.004)
+        sec(t); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); t.data.materials.clear(); t.data.materials.append(harf.m); parca.append(t)
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                q = kubbe((sx * 0.278, yon * (PY + 0.016), sz * 0.135), 0.011, 0.007, (1, yon), 'ppercin'); q.data.materials.append(demir.m); parca.append(q)
+    for q in parca: boolean(yuk, q, op='UNION')
+    yumusat(yuk, False)
+    renk, nor, orm = pisir(dusuk, yuk, 'tnt', ao_renk=0.45, ao_mesafe=0.2, kafes=0.035, isin=0.09, oncelik=(1, 2.0), metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True)
+    son_malzeme(dusuk, 'tnt', renk, nor, orm); disa(dusuk, 'tnt')
+
+# =========================================================================================
 # 2) BUZ: kalin pahli parlak kristal kup; yuzeyde buz kesimi (Voronoi yuzey + ince kirik cizgileri) normal dokusu;
 #    icte canli turkuaz-mavi derinlik (alttan koyu mavi, uste acik turkuaz), pahlarda beyaz-acik mavi parlama
 # =========================================================================================
@@ -358,8 +458,9 @@ def tas(n):
     son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
 
 if __name__ == '__main__':
-    ne = ARGS[1:] or ['sandik', 'buz1', 'buz3', 'tas1', 'tas2', 'tas3', 'tas4']
+    ne = ARGS[1:] or ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4']
     for a in ne:
         if a == 'sandik': sandik()
+        elif a == 'tnt': tnt()
         elif a.startswith('buz'): buz(int(a[3:]))
         elif a.startswith('tas'): tas(int(a[3:]))

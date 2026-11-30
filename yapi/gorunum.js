@@ -14,6 +14,8 @@ export const ARABA = [
   { id: 't6', ad: 'Volkan', f: 18000, y: 320, r: { govde: '#3a2a26', namlu: '#ff4a1a', ahsap: '#5a2e1e', altin: '#ffb23c', krem: '#ffd9a8' } },
   { id: 't7', ad: 'Güneş Tilkisi', f: 30000, y: 500, r: { govde: '#ffb300', namlu: '#e2541a', ahsap: '#4e3426', altin: '#fff3d6', krem: '#fffaf0' } }
 ];
+// v12.79 PBR top (oyun.js T5P): varsayilan Korsan Tilki rengi koyu kirmizi-bordo namlu govdesi + koyu ceviz ahsap. Eski: ?toppbr=0
+if (!/[?&]toppbr=0/.test(location.search)) Object.assign(ARABA[0].r, { govde: '#b01e2c', ahsap: '#6e4226' });
 export const GULLE = [
   { id: 'g0', ad: 'Mor Gülle', f: 0, y: 0, c: '#8a34f0' },
   { id: 'g1', ad: 'Demir Gülle', f: 800, y: 0, c: '#4a5560' },
