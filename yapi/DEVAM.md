@@ -451,3 +451,12 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
 - Yildiz kutusu: amber pahli cerceve, kabarik krem-altin yildiz (0.30, metal 0.06-0.08).
 - Geri: `?pbr=-kup`, `-kalas`, `-varil`, `-yildiz` (hepsi birlikte v12.79 gorunumu).
 - Test 390x844: 156, 199, 159 once/sonra (uretici/rapor/pbr3_156_199_159.jpg). Cizim cagrisi ayni, ucgen 159'da 165k -> 103k.
+
+## v12.81 (30 Kas 2026): PBR son paket — sise / kavanoz, tabla yan seridi, engeller, gulle
+- Sise (sise1..3, damacana) ve kavanoz (kav1): `pbr_bloklar.py`; profil ve olcu Royal ile ayni. Notr cam + beyaz dikey parlama, mantar / hasir / pirinc kapak dokulu, kapak-cam AO.
+  blok8.js camMat: Royal boyama kurali + Normal / AO / Roughness, vernik; renk x1.5, AO 0.6 (olculdu). Geri: `?pbr=-sise`.
+- Tabla yan seridi: `doku/pbr/yan_*` (ust halka ve guverte cikintisinin AO'su pisirilmis), pirinc bant / percin `doku/pbr/pirinc_*` (0.75 / 0.28). Geri: `?ppbr=0`.
+- Engeller: capa (eski geometri aynen; dovme demir 0.65 / 0.35 + pirinc), zincir baklasi, gulle -> `model/engel3/<ad>_pbr.glb`. Gulle notr, renk Gardirop'tan; olcek 1.25 ayni.
+  engel4 (yengec, doner kapi, cark, ahtapot ...): dosenebilir PBR dokular (`doku/pbr/boya|ahsap|demir|pirinc|yelken`), ton eslemeli isik, kapida pahli kutular, parcalar arasi golge. Geri: `?epbr=0`.
+- Duzeltme: camMat'te yorum satiri `return m`'i yutmustu (siseler beyaz). Duzeltildi.
+- Test 390x844: 152, 156, 159, 198, 199 once/sonra (uretici/rapor/pbr4_son_paket.jpg). Gulle oyunda kamera gecisi yuzunden cekilemedi; malzeme oyunda dogrulandi, yakin plan ayri cizildi.

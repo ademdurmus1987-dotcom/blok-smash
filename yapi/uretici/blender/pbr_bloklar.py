@@ -591,6 +591,130 @@ def yildiz():
     renk, nor, orm = pisir(dusuk, yuk, 'yildiz', ao_renk=0.3, ao_mesafe=0.15, kafes=0.02, isin=0.06, oncelik=(1, 1.6), metal_renk=True)
     bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'yildiz', renk, nor, orm); disa(dusuk, 'yildiz')
 
+# =========================================================================================
+# v12.81 SON PAKET: sise (sise1..3, damacana) ve kavanoz (kav1). Profiller royal_set.py ile AYNI (olcu kutusu ayni).
+# Cam govde NOTR gri (oyun blok rengiyle boyar; Royal boyama kurali: gri -> renk, renkli piksel (mantar, hasir, pirinc kapak) oldugu gibi,
+# beyaz piksel (dikey cam parlamasi) beyaz kalir). Cam 0.12-0.16 puruz; kapak-cam birlesimine AO; mantar / pirinc kapak dokulu.
+# =========================================================================================
+SISE = {
+    'sise1': ([(0, -0.5), (0.3, -0.5), (0.37, -0.47), (0.4, -0.41), (0.41, -0.3), (0.41, -0.02), (0.38, 0.08), (0.3, 0.16), (0.2, 0.22), (0.16, 0.26),
+               (0.16, 0.35), (0.19, 0.37), (0.19, 0.4), (0.15, 0.41), (0.14, 0.41), (0.15, 0.5), (0, 0.5)], 0.405, None),
+    'sise2': ([(0, -1.0), (0.36, -1.0), (0.43, -0.97), (0.46, -0.9), (0.47, -0.75), (0.47, 0.2), (0.45, 0.33), (0.39, 0.45), (0.29, 0.54), (0.21, 0.6),
+               (0.19, 0.64), (0.19, 0.8), (0.23, 0.82), (0.23, 0.87), (0.17, 0.88), (0.16, 0.88), (0.18, 0.99), (0, 1.0)], 0.875, None),
+    'sise3': ([(0, -1.5), (0.36, -1.5), (0.43, -1.47), (0.46, -1.4), (0.47, -1.25), (0.47, 0.42), (0.45, 0.58), (0.38, 0.74), (0.27, 0.86), (0.2, 0.94),
+               (0.18, 1.0), (0.18, 1.28), (0.22, 1.3), (0.22, 1.36), (0.16, 1.37), (0.15, 1.37), (0.17, 1.49), (0, 1.5)], 1.365, None),
+    'damacana': ([(0, -1.0), (0.66, -1.0), (0.8, -0.95), (0.89, -0.82), (0.94, -0.6), (0.95, -0.35), (0.93, -0.1), (0.86, 0.15), (0.72, 0.36), (0.52, 0.52),
+                  (0.36, 0.6), (0.3, 0.66), (0.29, 0.8), (0.34, 0.82), (0.34, 0.88), (0.27, 0.89), (0.26, 0.89), (0.28, 0.99), (0, 1.0)], 0.885, -0.25),
+}
+def cam_mat(ad='cam'):
+    M = Mat(ad, '#cccccc', 0.14); n = M.noise((1, 1, 1), 8, 2); M.set('Base Color', M.mix(M.esle(n, 0.3, 0.7, 0, 0.08), '#cfcfcf', '#bdbdbd')); M.bump(n, 0.03, 0.002); return M
+def parilti_mat(): return Mat('parilti', '#ffffff', 0.1)   # dikey cam parlamasi: beyaz (boyanmaz)
+def mantar_mat():
+    M = Mat('mantar', '#b87a42', 0.75); n = M.noise((1, 1, 1), 90, 3); M.set('Base Color', M.mix(M.esle(n, 0.3, 0.7), '#c08048', '#8a5428')); M.bump(n, 0.4, 0.002); return M
+def hasir_mat():
+    M = Mat('hasir', '#dba85c', 0.75); w = M.n('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'DIAGONAL'; w.inputs['Scale'].default_value = 30
+    M.L(M.vek((1, 1, 1)), w.inputs['Vector']); M.set('Base Color', M.mix(M.esle(w.outputs['Fac'], 0.2, 0.9), '#e2b46a', '#a8783a')); M.bump(w.outputs['Fac'], 0.5, 0.004); return M
+def pirinc_kapak():   # fircalanmis pirinc kapak (renkli: boyanmaz), tirtikli kenar normal'de
+    M = Mat('kapak', '#d9a441', 0.3, 0.75); f = M.noise((80.0, 80.0, 1.5), 3.0, 3.0)
+    M.set('Base Color', M.mix(M.esle(f, 0.3, 0.7, 0, 0.25), '#e0ad4c', '#b9862e'))
+    w = M.n('ShaderNodeTexWave'); w.wave_type = 'BANDS'; w.bands_direction = 'X'; w.inputs['Scale'].default_value = 40; M.L(M.tc.outputs['Object'], w.inputs['Vector'])
+    h = M.math('ADD', M.math('MULTIPLY', w.outputs['Fac'], 0.6), M.math('MULTIPLY', f, 0.4)); M.bump(h, 0.35, 0.003); return M
+
+def sise_pbr(ad):
+    temizle(); P, zm, zh = SISE[ad]
+    dusuk = tornala(P, 40, ad); HS = hasir_mat()
+    if zh is not None:   # hasir bilezikleri DUSUK modelde gercek geometri (royal ile ayni olcu kutusu: +-0.995)
+        ek = []; zmin0 = P[0][1]
+        for z in (zh, zmin0 + 0.08):
+            r = max(rr for rr, zz in P if abs(zz - z) < 0.3) + 0.01
+            bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.035, major_segments=48, minor_segments=8, location=(0, 0, z)); ek.append(bpy.context.active_object)
+        katil(dusuk, ek)
+    yumusat(dusuk); yuk = kopya(dusuk, ad + '_yuksek')
+    C, PR, MA = cam_mat(), parilti_mat(), mantar_mat()
+    yuk.data.materials.clear(); [yuk.data.materials.append(M.m) for M in (C, MA, PR, HS)]
+    zmin = P[0][1]; rmax = max(r for r, z in P); govde_ust = max(z for r, z in P if r >= rmax - 0.02)
+    for f in yuk.data.polygons:   # royal ile ayni bolge kurali
+        c = f.center; f.material_index = 0; rr = math.hypot(c.x, c.y)
+        if c.z > zm: f.material_index = 1
+        elif zh is not None and ((c.z < zh and abs(f.normal.z) < 0.9) or rr > rmax + 0.005): f.material_index = 3
+        elif zmin + 0.12 < c.z < govde_ust - 0.05 and (zh is None or c.z > zh + 0.06):
+            k, k2 = rmax * 0.62, rmax * 0.32
+            if (c.y < 0 and -k < c.x < -k2) or (c.y > 0 and k2 < c.x < k): f.material_index = 2
+    renk, nor, orm = pisir(dusuk, yuk, ad, ao_renk=0.35, ao_mesafe=0.12, kafes=0.02, isin=0.05, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
+
+def kav_pbr():
+    temizle()
+    P = [(0.0, -0.5), (0.36, -0.5), (0.42, -0.47), (0.45, -0.42), (0.46, -0.3), (0.46, 0.18), (0.44, 0.25), (0.38, 0.29), (0.36, 0.3),
+         (0.36, 0.31), (0.41, 0.32), (0.43, 0.34), (0.43, 0.45), (0.41, 0.48), (0.36, 0.5), (0.0, 0.5)]   # royal kavanoz profili
+    dusuk = tornala(P, 40, 'kav1'); yumusat(dusuk); yuk = kopya(dusuk, 'kav1_yuksek')
+    C, K, PR = cam_mat(), pirinc_kapak(), parilti_mat()
+    yuk.data.materials.clear(); [yuk.data.materials.append(M.m) for M in (C, K, PR)]
+    for f in yuk.data.polygons:
+        c = f.center; f.material_index = 1 if c.z > 0.305 else 0
+        if -0.24 < c.z < 0.16 and ((c.y < 0 and -0.31 < c.x < -0.17) or (c.y > 0 and 0.17 < c.x < 0.31)): f.material_index = 2
+    yumusat(yuk, False)
+    renk, nor, orm = pisir(dusuk, yuk, 'kav1', ao_renk=0.4, ao_mesafe=0.1, kafes=0.02, isin=0.05, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'kav1', renk, nor, orm); disa(dusuk, 'kav1')
+
+# =========================================================================================
+# v12.81 engeller: capa (dovme demir + pirinc), zincir baklasi, gulle. Olcu kutusu eski engel3 modelleriyle BIREBIR (kutuya_oturt).
+# =========================================================================================
+def kutuya_oturt(o, mn, mx):   # glTF (x, y=yukari, z) kutusu -> Blender (x, -z, y); nesneyi eksen eksen o kutuya olcekle / tasi
+    bb = [o.matrix_world @ Vector(c) for c in o.bound_box]; a = [min(v[i] for v in bb) for i in range(3)]; b = [max(v[i] for v in bb) for i in range(3)]
+    hmn = (mn[0], -mx[2], mn[1]); hmx = (mx[0], -mn[2], mx[1])
+    s_ = [(hmx[i] - hmn[i]) / (b[i] - a[i]) for i in range(3)]
+    for v in o.data.vertices: v.co = Vector(((v.co[i] - a[i]) * s_[i] + hmn[i] for i in range(3)))
+    o.data.update()
+
+def demir_mat(ad='demir'):   # koyu dovme demir 0.65 / 0.35
+    M = Mat(ad, '#7a828f', 0.35, 0.65); f = M.noise((1, 1, 1), 22, 4)   # oyunun dusuk yansimasinda (0.45) okunur koyu celik
+    M.set('Base Color', M.mix(M.esle(f, 0.3, 0.7, 0, 0.35), '#848c99', '#5c636e')); M.bump(f, 0.3, 0.004); return M
+def pirinc_mat(ad='pirinc'):  # parlak pirinc 0.75 / 0.28
+    M = Mat(ad, '#d9a441', 0.28, 0.75); f = M.noise((1, 1, 1), 60, 2)
+    M.set('Base Color', M.mix(M.esle(f, 0.35, 0.65, 0, 0.25), '#e5b452', '#c08a2c')); M.bump(f, 0.08, 0.002); return M
+
+def capa():
+    """eski capanin (model/engel3/capa.glb) geometrisi AYNEN: tasarim, olcu, pivot ayni. Kose rengi G=1 -> pirinc (ust halka + capraz bar), G=0 -> dovme demir."""
+    temizle(); D, P_ = demir_mat(), pirinc_mat()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'model', 'engel3', 'capa.glb'))
+    o = [x for x in bpy.context.scene.objects if x.type == 'MESH'][0]; me = o.data; ca = me.color_attributes[0]
+    sec(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    me.materials.clear(); me.materials.append(D.m); me.materials.append(P_.m)
+    for f in me.polygons: f.material_index = 1 if ca.data[f.loop_indices[0]].color[1] > 0.5 else 0
+    me.color_attributes.remove(ca); yumusat(o); yuk = kopya(o, 'capa_yuksek')
+    renk, nor, orm = pisir(o, yuk, 'capa', ao_renk=0.35, ao_mesafe=0.2, kafes=0.02, isin=0.05, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(o, 'capa', renk, nor, orm); disa(o, 'capa')
+
+def halka():
+    temizle(); D = demir_mat()
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.05, major_segments=20, minor_segments=10, rotation=(math.pi / 2, 0, 0)); o = bpy.context.active_object
+    sec(o); bpy.ops.object.transform_apply(rotation=True); o.data.materials.append(D.m)
+    kutuya_oturt(o, (-0.191, -0.266, -0.06), (0.191, 0.266, 0.06)); yumusat(o); yuk = kopya(o, 'halka_yuksek')
+    renk, nor, orm = pisir(o, yuk, 'halka', ao_renk=0.35, ao_mesafe=0.08, kafes=0.01, isin=0.03, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(o, 'halka', renk, nor, orm); disa(o, 'halka')
+
+def gulle():
+    """notr metal gulle (oyun Gardirop gulle rengiyle boyar): ekvatorda kabarik bant + 8 percin, kutuplarda gomulu yildiz deseni; 0.5 / 0.3"""
+    temizle()
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=1.0); o = bpy.context.active_object
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.985, minor_radius=0.06, major_segments=48, minor_segments=10); b = bpy.context.active_object
+    G = Mat('govde', '#d8d8d8', 0.3, 0.5); n = G.noise((1, 1, 1), 18, 4); G.set('Base Color', G.mix(G.esle(n, 0.3, 0.7, 0, 0.12), '#dcdcdc', '#c4c4c4')); G.bump(n, 0.15, 0.004)
+    B = Mat('bant', '#ffffff', 0.22, 0.7)
+    o.data.materials.append(G.m); b.data.materials.append(B.m); dusuk = katil(o, [b]); kutuya_oturt(dusuk, (-1.041, -1.0, -1.041), (1.041, 1.0, 1.041)); yumusat(dusuk)
+    yuk = kopya(dusuk, 'gulle_yuksek')
+    for k in range(8):   # bant uzerinde percin
+        a = k / 8 * 2 * math.pi; q = kubbe((math.cos(a) * 1.09, math.sin(a) * 1.09, 0), 0.035, 0.02, (0, 1), 'percin'); q.rotation_euler = (0, 0, a); sec(q); bpy.ops.object.transform_apply(rotation=True)
+        q.data.materials.append(B.m); boolean(yuk, q, op='UNION')
+    for yz in (-1, 1):   # kutuplarda gomulu yildiz (desen)
+        bm = bmesh.new(); vs = [bm.verts.new(((0.42 if i % 2 == 0 else 0.19) * math.cos(math.pi / 2 + i * math.pi / 5), (0.42 if i % 2 == 0 else 0.19) * math.sin(math.pi / 2 + i * math.pi / 5), 0)) for i in range(10)]
+        f = bm.faces.new(vs); r = bmesh.ops.extrude_face_region(bm, geom=[f]); ev = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
+        bmesh.ops.translate(bm, verts=ev, vec=(0, 0, 0.3)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, yz * 0.86 - (0.15 if yz > 0 else 0.15)))
+        k = obj_bm('yildiz', bm); boolean(yuk, k, malz=B.m)
+    yumusat(yuk, False)
+    renk, nor, orm = pisir(dusuk, yuk, 'gulle', ao_renk=0.35, ao_mesafe=0.12, kafes=0.03, isin=0.08, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'gulle', renk, nor, orm); disa(dusuk, 'gulle')
+
 if __name__ == '__main__':
     ne = ARGS[1:] or ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4']
     for a in ne:
@@ -602,4 +726,7 @@ if __name__ == '__main__':
         elif a == 'varil': varil()
         elif a == 'varilK': varil('varilK', kirmizi=True)
         elif a == 'yildiz': yildiz()
+        elif a in SISE: sise_pbr(a)
+        elif a == 'kav1': kav_pbr()
+        elif a in ('capa', 'halka', 'gulle'): globals()[a]()
         elif a.startswith('tas'): tas(int(a[3:]))

@@ -12,10 +12,10 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=78';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
-import { ENG3, engel3Kur } from './engel3.js?v=8';   // v11.1: boyali engeller ve top (eski ?eng3=0)
+import { blok3bKur } from './blok3b.js?v=79';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { ENG3, engel3Kur } from './engel3.js?v=9';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
-import { PLAT5, plat5Kur } from './plat5.js?v=9';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
+import { PLAT5, plat5Kur } from './plat5.js?v=10';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
 import { TOP3, sekerMat, sekerDuz } from './seker.js?v=8';
 import { GOR, gorSec } from './gorunum.js?v=3';
 import { hikayeKart } from './hikaye.js?v=4';
@@ -36,7 +36,7 @@ import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
 import { patlamaKur } from './fx/patlama.js?v=4';
-import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=5';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
+import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=6';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
 import { C3, cila3Kur } from './cila3.js?v=2';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
@@ -1539,8 +1539,8 @@ function capaMesh() {
   m(new THREE.SphereGeometry(0.2, 14, 10), dem, 0, -2.0, 0);
   return g;
 }
-const E3 = engel3Kur({ THREE, GLTFLoader, roundBox });   // v11.1
-const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
+const E3 = engel3Kur({ THREE, GLTFLoader, roundBox, ENV });   // v11.1
+const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, roundBox, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
 E3.hazir.then(() => { for (const k of ['kol', 'uc', 'gobek', 'duvar']) if (E3.G[k]) PERV[k] = E3.G[k]; });
 function pervParca(k) { const m = new THREE.Mesh(PERV[k].geometry, PERV[k].material); m.castShadow = true; return m; }
 function engKur(L, Y) {
@@ -2838,9 +2838,9 @@ function gulleBoya(geo, hex) {
     c[i * a.itemSize] = Math.min(1, r + ek); c[i * a.itemSize + 1] = Math.min(1, gg + ek); c[i * a.itemSize + 2] = Math.min(1, b + ek); }
   g.setAttribute('color', new THREE.BufferAttribute(c, a.itemSize)); return g;
 }
-function topMat() { if (ENG3 && E3.G.top) return (TOPM = E3.G.top.material); return (TOPM = MOD.top.mat); }   // v6.4: (Adem) topun kendi rengi, ek parlama yok
+function topMat() { if (ENG3 && E3.G.top) { if (E3.G.top.pbr) E3.G.top.material.color.set(GOR && SV ? gorSec(SV).gulle.c : '#8a34f0'); return (TOPM = E3.G.top.material); } return (TOPM = MOD.top.mat); }   // v12.81 PBR gulle: renk Gardirop'tan (malzeme rengi)   // v6.4: (Adem) topun kendi rengi, ek parlama yok
 function topGeo() {
-  if (ENG3 && E3.G.top) return TOPG || (TOPG = (GOR && GULID && GULID !== 'g0' ? gulleBoya(E3.G.top.geometry, gorSec(SV).gulle.c) : E3.G.top.geometry.clone()).scale(BR / 1.03, BR / 1.03, BR / 1.03));   // v11.1   // v12.2 gulle rengi
+  if (ENG3 && E3.G.top) return TOPG || (TOPG = (GOR && GULID && GULID !== 'g0' && !E3.G.top.pbr ? gulleBoya(E3.G.top.geometry, gorSec(SV).gulle.c) : E3.G.top.geometry.clone()).scale(BR / 1.03, BR / 1.03, BR / 1.03));   // v11.1   // v12.2 gulle rengi
   if (TOPG || !MOD.top) return TOPG;
   const g = MOD.top.geo.clone(), b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
   g.translate(-c.x, -c.y, -c.z); g.scale(2 * BR / z.x, 2 * BR / z.y, 2 * BR / z.z); g.computeBoundingSphere(); return (TOPG = g);

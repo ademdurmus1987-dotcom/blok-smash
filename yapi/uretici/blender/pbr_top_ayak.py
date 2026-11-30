@@ -227,11 +227,13 @@ def doseme_pisir(sc, t, m, N, ao_mesafe):
         sec([t], t); b = sc.render.bake; b.use_selected_to_active = False; b.margin = 2; b.margin_type = 'EXTEND'
         bpy.ops.object.bake(type=tip, use_clear=True, **kw); return np.array(img.pixels[:]).reshape(N, N, 4).copy()
     b = sc.render.bake; b.use_pass_direct = False; b.use_pass_indirect = False; b.use_pass_color = True
-    renk = kos('DIFFUSE', False, pass_filter={'COLOR'}); sc.cycles.samples = 4; nor = kos('NORMAL', True, normal_space='TANGENT'); rou = kos('ROUGHNESS', True)
+    p = m.node_tree.nodes['Principled BSDF']; metal = p.inputs['Metallic'].default_value; p.inputs['Metallic'].default_value = 0.0   # renk metal 0 iken (Cycles diffuse rengi metallikle carpar)
+    renk = kos('DIFFUSE', False, pass_filter={'COLOR'}); p.inputs['Metallic'].default_value = metal
+    sc.cycles.samples = 4; nor = kos('NORMAL', True, normal_space='TANGENT'); rou = kos('ROUGHNESS', True)
     if ao_mesafe > 0: sc.cycles.samples = 96; sc.world.light_settings.distance = ao_mesafe; ao = np.clip(kos('AO', True)[:, :, 0], 0, 1)
     else: ao = np.ones((N, N))
     son = renk.copy(); son[:, :, :3] = renk[:, :, :3] * (0.55 + 0.45 * ao[:, :, None])
-    orm = np.ones((N, N, 4)); orm[:, :, 0] = ao; orm[:, :, 1] = rou[:, :, 0]; orm[:, :, 2] = 0
+    orm = np.ones((N, N, 4)); orm[:, :, 0] = ao; orm[:, :, 1] = rou[:, :, 0]; orm[:, :, 2] = metal
     return son, nor, orm
 
 def kaydet(son, nor, orm, ad):
@@ -242,6 +244,61 @@ def kaydet(son, nor, orm, ad):
         bpy.context.scene.render.image_settings.quality = 90; img.save()
     print('PBR doku', ad, v.shape[:2], flush=True)
 
+# ---------------- v12.81 doseme setleri: engeller (boya, ahsap, demir, pirinc, yelken) ve tabla yan seridi ----------------
+def doseme(ad, kur, N=256, ao_mesafe=0.0, sahne_kur=None):
+    """1x1 duzlem (UV 0-1), 4B periyodik gurultuyle iki yonde dikissiz doku. kur(M) dugumleri kurar: M.per(ru, rv, scale, detail) periyodik gurultu."""
+    sc = sahne(); bpy.ops.mesh.primitive_plane_add(size=1.0); t = bpy.context.active_object
+    me = t.data
+    for l in me.loops: c = me.vertices[l.vertex_index].co; me.uv_layers.active.data[l.index].uv = (c.x + 0.5, c.y + 0.5)
+    m = bpy.data.materials.new(ad); m.use_nodes = True; nt = m.node_tree; p = nt.nodes['Principled BSDF']; N_ = lambda tp, **kw: dugum(nt, tp, **kw); L = nt.links.new
+    tc = N_('ShaderNodeTexCoord'); sp = N_('ShaderNodeSeparateXYZ'); L(tc.outputs['UV'], sp.inputs[0])
+    class K: pass
+    M = K(); M.p, M.N, M.L, M.sp = p, N_, L, sp
+    def per(ru, rv, scale, detail=2.0, w=0.0):
+        def daire(eks, r):
+            a = N_('ShaderNodeMath', operation='MULTIPLY'); a.inputs[1].default_value = 2 * math.pi; L(sp.outputs[eks], a.inputs[0])
+            c = N_('ShaderNodeMath', operation='COSINE'); L(a.outputs[0], c.inputs[0]); s_ = N_('ShaderNodeMath', operation='SINE'); L(a.outputs[0], s_.inputs[0])
+            out = []
+            for x in (c, s_): k = N_('ShaderNodeMath', operation='MULTIPLY'); k.inputs[1].default_value = r; L(x.outputs[0], k.inputs[0]); out.append(k.outputs[0])
+            return out
+        (a1, a2), (b1, b2) = daire('X', ru), daire('Y', rv)
+        v = N_('ShaderNodeCombineXYZ'); L(a1, v.inputs[0]); L(a2, v.inputs[1]); L(b1, v.inputs[2])
+        nz = N_('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = detail
+        L(v.outputs[0], nz.inputs['Vector']); L(b2, nz.inputs['W']); return nz.outputs['Fac']
+    def esle(v, a0, a1, b0=0.0, b1=1.0):
+        x = N_('ShaderNodeMapRange'); x.inputs['From Min'].default_value = a0; x.inputs['From Max'].default_value = a1; x.inputs['To Min'].default_value = b0; x.inputs['To Max'].default_value = b1; L(v, x.inputs['Value']); return x.outputs['Result']
+    def gri(v): c = N_('ShaderNodeCombineColor'); [L(v, c.inputs[i]) for i in range(3)]; L(c.outputs[0], p.inputs['Base Color'])
+    def bump(h, g, d): b = N_('ShaderNodeBump'); b.inputs['Strength'].default_value = g; b.inputs['Distance'].default_value = d; L(h, b.inputs['Height']); L(b.outputs['Normal'], p.inputs['Normal'])
+    M.per, M.esle, M.gri, M.bump = per, esle, gri, bump
+    kur(M); t.data.materials.append(m)
+    if sahne_kur: sahne_kur(t)
+    son, nor, orm = doseme_pisir(sc, t, m, N, ao_mesafe=ao_mesafe)
+    kaydet(son, nor, orm, ad)
+
+def d_boya(M):      # boyali / vernikli yuzey (engeller): notr, cok hafif portakal kabugu, 0.38
+    f = M.per(0.8, 0.8, 9.0, 3.0); M.gri(M.esle(f, 0.3, 0.7, 0.93, 1.0)); M.bump(f, 0.05, 0.004); M.p.inputs['Roughness'].default_value = 0.38
+def d_ahsap(M):     # notr ahsap lifi (u yonunde), boya rengiyle carpilir; kasa / guverte dili
+    f = M.per(0.25, 3.0, 4.0, 3.0); g = M.esle(f, 0.32, 0.68); M.gri(M.esle(g, 0, 1, 1.0, 0.68)); M.bump(g, 0.3, 0.004); M.p.inputs['Roughness'].default_value = 0.6
+def d_demir(M):     # dovme demir: koyu, cekic izi; metal ORM'de 0.65
+    f = M.per(0.8, 0.8, 7.0, 4.0); M.gri(M.esle(f, 0.3, 0.7, 0.8, 1.0)); M.bump(f, 0.35, 0.006); M.p.inputs['Roughness'].default_value = 0.35; M.p.inputs['Metallic'].default_value = 0.65
+def d_pirinc(M):    # pirinc: ince dovme, 0.28 / 0.75
+    f = M.per(0.8, 0.8, 14.0, 2.0); M.gri(M.esle(f, 0.3, 0.7, 0.9, 1.0)); M.bump(f, 0.1, 0.003); M.p.inputs['Roughness'].default_value = 0.28; M.p.inputs['Metallic'].default_value = 0.75
+def d_yelken(M):    # yelken bezi: atki-cozgu dokuma + lif
+    sx = M.N('ShaderNodeMath', operation='MULTIPLY'); sx.inputs[1].default_value = 48 * 2 * math.pi; M.L(M.sp.outputs['X'], sx.inputs[0]); a = M.N('ShaderNodeMath', operation='SINE'); M.L(sx.outputs[0], a.inputs[0])
+    sy = M.N('ShaderNodeMath', operation='MULTIPLY'); sy.inputs[1].default_value = 48 * 2 * math.pi; M.L(M.sp.outputs['Y'], sy.inputs[0]); b = M.N('ShaderNodeMath', operation='SINE'); M.L(sy.outputs[0], b.inputs[0])
+    h = M.N('ShaderNodeMath', operation='MULTIPLY'); M.L(a.outputs[0], h.inputs[0]); M.L(b.outputs[0], h.inputs[1])
+    f = M.per(0.6, 0.6, 12.0, 3.0); hh = M.N('ShaderNodeMath', operation='ADD'); M.L(h.outputs[0], hh.inputs[0]); k = M.N('ShaderNodeMath', operation='MULTIPLY'); k.inputs[1].default_value = 0.5; M.L(f, k.inputs[0]); M.L(k.outputs[0], hh.inputs[1])
+    M.gri(M.esle(hh.outputs[0], -1, 1.5, 0.88, 1.0)); M.bump(hh.outputs[0], 0.25, 0.002); M.p.inputs['Roughness'].default_value = 0.85
+def d_yan(M):       # tabla yan seridi: notr boya; v = yukseklik (0 alt, 1 ust); AO'yu ustteki halat + guverte cikintisi verir
+    f = M.per(0.8, 0.8, 9.0, 3.0); M.gri(M.esle(f, 0.3, 0.7, 0.93, 1.0)); M.bump(f, 0.05, 0.004); M.p.inputs['Roughness'].default_value = 0.42
+def yan_sahne(t):   # duzlem dik duvar olur (x boyu, z yukseklik); ustte disariya tasan halat ve guverte kenari, altta zemin
+    t.rotation_euler = (math.pi / 2, 0, 0); t.scale = (1, 1, 1); sec([t], t); bpy.ops.object.transform_apply(rotation=True)
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.11, depth=8, location=(0, -0.11, 0.56), rotation=(0, math.pi / 2, 0))   # halat (ust kenarda)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.3, 0.62)); g = bpy.context.active_object; g.scale = (8, 0.8, 0.08)   # guverte
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.5, -0.5)); z = bpy.context.active_object; z.scale = (8, 1.2, 0.02)   # alt
+    for o in bpy.context.scene.objects:
+        if o != t: o.visible_camera = False
+
 GECICI = os.environ.get('PBR_GECICI', '/tmp')
 DOKU = os.path.join(KOK, 'doku', 'pbr')
 if __name__ == '__main__':
@@ -250,3 +307,5 @@ if __name__ == '__main__':
         elif a == 'ayak': atlas_pisir(os.path.join(KOK, 'model/plat5/ayak2.glb'), os.path.join(KOK, 'model/plat5/ayak_pbr.glb'), ROL_AYAK, 1024, ao_mesafe=0.15, ao_renk=0.25)
         elif a == 'guverte': guverte()
         elif a == 'halat': halat_doku()
+        elif a in ('boya', 'ahsap', 'demir', 'pirinc', 'yelken'): doseme(a, globals()['d_' + a])
+        elif a == 'yan': doseme('yan', d_yan, 256, ao_mesafe=0.35, sahne_kur=yan_sahne)

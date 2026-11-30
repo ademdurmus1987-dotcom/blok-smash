@@ -36,8 +36,10 @@ const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
 //   eskiden blok6 'kristal' kodla boyaniyordu; simdi buz1..buz4 (blok6 ile ayni olcu yuvarlamasi). Yalniz bunlar eskiye: ?pbr=-kristal
 // v12.80 PAKET 1: patili kup / uzun blok (kup1..4; notr doku x blok rengi, lake 0.36), kalas (1..3), fici (varil, kirmizi varilK), yildiz kutusu.
 //   Tek tek eskiye: ?pbr=-kup, -kalas, -varil, -yildiz
-const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz']
-  .filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil'))) : [];
+// v12.81 SON PAKET: sise (sise1..3, damacana) ve kavanoz (kav1): notr cam (Royal boyama kurali: gri -> blok rengi, beyaz parlama beyaz, mantar / hasir /
+//   pirinc kapak oldugu gibi) + Normal + AO + Roughness (cam 0.12-0.16, vernik). Eskiye: ?pbr=-sise
+const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz',
+  'sise1', 'sise2', 'sise3', 'damacana', 'kav1'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
 for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
@@ -57,6 +59,13 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   }
   // v12.78 PBR malzemesi. Renk korumasi: BaseColor sRGB, Normal / AO / Roughness / Metal dogrusal (NoColorSpace). Yansima 0.30-0.45:
   // yalniz pahli kenarlarda temiz parlama, renk doygunlugu bozulmaz. Isik degerleri degismedi.
+  function camMat(k, dosya, hex) {   // v12.81: Royal boyama (gri -> renk) + PBR dokular; cam parlak, yansima 0.45
+    for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
+    const m = boyaliMat(k, hex, 1, dosya);
+    Object.assign(m, { normalMap: k.normalMap, normalScale: k.normalScale ? k.normalScale.clone() : new THREE.Vector2(1, 1), aoMap: k.aoMap, aoMapIntensity: 0.6, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap,
+      roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.45 });
+    m.color.multiplyScalar(1.5); m.userData.pbr = 1; m.needsUpdate = true; return m;   // x1.5 olculdu: eski cam parlakligi (yansima 0.45'i asmadan)
+  }
   function pbrMat(k, dosya, boya) {   // boya: blok rengi (patili kup: doku notr, renk malzemeden -> doygunluk korunur)
     const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya), kup = /^kup/.test(dosya);
     if (k.map) k.map.colorSpace = THREE.SRGBColorSpace;
@@ -136,7 +145,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (d[2] === 'yar') { const Sk = 1.55, yar = (v) => Math.max(0.5, Math.round(v / Sk * 2) / 2) * Sk; boy = new THREE.Vector3(yar(boy.x) * 0.994, yar(boy.y) * 0.992, yar(boy.z) * 0.992); }   // blok6.yap ile ayni olcu
     const geo = S.geo.clone(), b = S.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(boy.x / z.x, boy.y / z.y, boy.z / z.z); geo.computeBoundingBox(); geo.computeBoundingSphere();
-    const mat = temasEkle(S.pbr ? pbrMat(S.mat, d[0], d[1] ? hex : null) : boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
+    const mat = temasEkle(S.pbr ? (/^(sise|damacana|kav)/.test(d[0]) ? camMat(S.mat, d[0], hex) : pbrMat(S.mat, d[0], d[1] ? hex : null)) : boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
     // v12.69 LOD (ornek.js zaten destekliyor): onunde baska blok olan, yani gorunmeyen bloklar sade kutu / silindirle cizilir; UV govdenin yan yuzunden tek noktaya baglanir (renk ayni kalir)
     let lod = null;
     if (LODQ) {

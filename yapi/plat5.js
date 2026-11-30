@@ -21,7 +21,9 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
   const pbrDoku = (ad, renk, opt) => { const o = doku(ad, 'orm'); return new THREE.MeshStandardMaterial(Object.assign({ color: renk, map: doku(ad, 'renk'), normalMap: doku(ad, 'normal'), aoMap: o, roughnessMap: o, roughness: 1, metalness: 0, envMap: ENV, envMapIntensity: 0.34 }, opt || {})); };
   const pmat = (ad) => MM['p' + ad] || (MM['p' + ad] = ad === 'halat' ? pbrDoku('halat', R5.halat[0], { side: THREE.DoubleSide, envMapIntensity: 0.2 })
     : pbrDoku('guverte', ['#ffffff', '#f6eadc', '#fff3e2'][+ad.slice(3) || 0]));   // guv0..2: tahtadan tahtaya cok hafif ton farki
-  const mat = (ad) => MM[ad] || (MM[ad] = (() => { const r = R5[ad] || R5.ahsap; return new THREE.MeshPhysicalMaterial({ color: r[0], roughness: r[1], metalness: r[2], clearcoat: r[3], clearcoatRoughness: 0.2, envMap: ENV, envMapIntensity: 0.5, side: ad === 'halat' ? THREE.DoubleSide : THREE.FrontSide }); })());
+  const mat = (ad) => MM[ad] || (MM[ad] = (() => { const r = R5[ad] || R5.ahsap;
+    if (PPBR && ad === 'altin') { const o = doku('pirinc', 'orm'); return pbrDoku('pirinc', r[0], { metalnessMap: o, metalness: 1, envMapIntensity: 0.45 }); }   // v12.81: pirinc bant / percin 0.75 / 0.28 (+ AO)
+    return new THREE.MeshPhysicalMaterial({ color: r[0], roughness: r[1], metalness: r[2], clearcoat: r[3], clearcoatRoughness: 0.2, envMap: ENV, envMapIntensity: 0.5, side: ad === 'halat' ? THREE.DoubleSide : THREE.FrontSide }); })());
   // ---------- sekil ----------
   // q.kos: (tek platformda) kup koselerinin |x|, |z| listesi; daire/elips buna gore butun kupleri icine alir
   function rrect(r, rz, rho) {
@@ -105,7 +107,11 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
     const gv = ext(P, -th, -0.05, Math.min(bv, (th - 0.05) * 0.45)), nr = gv.attributes.normal, ix = [], A = [[], [], []];
     gv.setIndex(null); for (let t = 0; t < nr.count; t += 3) { const ny = (nr.getY(t) + nr.getY(t + 1) + nr.getY(t + 2)) / 3; A[ny > 0.9 ? 1 : ny < -0.9 ? 2 : 0].push(t, t + 1, t + 2); }
     ix.push(...A[0], ...A[1], ...A[2]); gv.setIndex(ix); gv.clearGroups(); gv.addGroup(0, A[0].length, 0); gv.addGroup(A[0].length, A[1].length, 1); gv.addGroup(A[0].length + A[1].length, A[2].length, 2);
-    M(gv, [st, 'oluk', 'koyu']);
+    const gvm = M(gv, [st, 'oluk', 'koyu']);
+    if (PPBR) {   // v12.81 yan serit: v = yukseklik (alt 0, ust 1; ustteki halat ve guverte cikintisinin AO'su pisirilmis), u = cevre boyunca dosenir
+      const p = gv.attributes.position, uv = gv.attributes.uv, y0 = -th, y1 = -0.05; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - p.getZ(i)) * 0.5, (p.getY(i) - y0) / (y1 - y0)); uv.needsUpdate = true;
+      gvm.material = [MM['y' + st] || (MM['y' + st] = pbrDoku('yan', R5[st][0], { envMapIntensity: 0.4 })), mat('oluk'), mat('koyu')];
+    }
     if (st === 'tahta') {   // kare: yan yuzde dikey tahta derzleri (ince koyu cubuklar)
       const Y = yol(pKaydir(P, 0.012), 0.05), adim = Math.max(1, Math.round(0.55 / 0.05)), d = []; for (let i = 0; i < Y.length; i += adim) d.push(Y[i]);
       const dz = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, th * 0.7, 0.035), mat('oluk'), d.length), o = new THREE.Object3D(); d.forEach(([x, z], i) => { o.position.set(x, -0.05 - th * 0.45, z); o.updateMatrix(); dz.setMatrixAt(i, o.matrix); }); G.add(dz);

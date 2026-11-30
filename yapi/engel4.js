@@ -19,14 +19,23 @@ export const ENG4KART = {
   yengec: ['Dev Yengeç', '🦀', 'Platformun önünde yan yan yürür, kıskaçlarını kaldırır. Alt sırayı korur!'],
   donerkapi: ['Döner Kapı', '🚪', 'Kanatlar dik eksende döner. Kanat yan dönünce at!'],
   martilar: ['Martı Sürüsü', '🕊️', 'Üç martı farklı yükseklikte uçar. Aralarından at!'] };
-export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
+// v12.81 PBR (Adem 30 Kas: 'duz / 2D gorunum gitsin'): engel4 engelleri (yengec, doner kapi, cark, ahtapot ...) ton eslemeli gercek isikta,
+//   Blender'da pisirilmis dosenebilir PBR dokularla (doku/pbr/: boya, ahsap, demir, pirinc, yelken; Normal + AO + Roughness, renk malzemeden).
+//   Doner kapinin kutulari pahli (roundBox), parcalar birbirine golge dusurur. Eski: ?epbr=0
+const EPBR = new URLSearchParams(location.search).get('epbr') !== '0';
+export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt, roundBox }) {
+  const DK = {}, doku = (ad, k, n) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
+    t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(n || 2, n || 2); t.anisotropy = 4; return t; })());
+  // renk korumasi: BaseColor sRGB, Normal / AO / Roughness dogrusal; yansima 0.40 (renk x1.12: ton eslemeli isikta eski canlilik)
+  const pbr = (hex, ad, o) => { const orm = doku(ad, 'orm'); const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: new THREE.Color(hex).multiplyScalar(1.12), map: doku(ad, 'renk'), normalMap: doku(ad, 'normal'),
+    aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1, clearcoat: ad === 'boya' ? 0.45 : 0.1, clearcoatRoughness: 0.2, envMap: ENV || null, envMapIntensity: 0.4 }, o || {})); m.userData.yeni = 1; return m; };
   // v12.70 (?cila3=1, C2 burada cila3 bayragi): duz boyali gorunum yerine bloklar ve top arabasiyla ayni isik dili: yumusak golgelenen, hafif vernikli 3B hacim
-  const isikli = (hex, sk) => { const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: sk === 'tahta' ? 0.62 : 0.42, clearcoat: sk === 'tahta' ? 0.15 : 0.55, clearcoatRoughness: 0.25, envMap: ENV || null, envMapIntensity: 0.35 }); m.toneMapped = false; m.userData.yeni = 1; return m; };
+  const isikli = (hex, sk) => { if (EPBR) return pbr(hex, sk === 'tahta' ? 'ahsap' : 'boya'); const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: sk === 'tahta' ? 0.62 : 0.42, clearcoat: sk === 'tahta' ? 0.15 : 0.55, clearcoatRoughness: 0.25, envMap: ENV || null, envMapIntensity: 0.35 }); m.toneMapped = false; m.userData.yeni = 1; return m; };
   const M = {}, mat = (hex, sk) => M[hex + sk] || (M[hex + sk] = C2 ? isikli(hex, sk) : sekerDuz(THREE, hex, sk));
   // yere oturan yumusak temas golgesi (yengec platformun onunde yurur)
   let GT = null; const golge = () => { if (!GT) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 62); g.addColorStop(0, 'rgba(20,10,4,.5)'); g.addColorStop(0.5, 'rgba(20,10,4,.25)'); g.addColorStop(1, 'rgba(20,10,4,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); GT = new THREE.CanvasTexture(c); GT.colorSpace = THREE.SRGBColorSpace; }
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: GT, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.userData.golge = 1; return m; };
-  const ekle = (g, geo, m, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; g.add(o); return o; };
+  const ekle = (g, geo, m, x, y, z, rx, ry, rz) => { const o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = true; o.receiveShadow = EPBR; g.add(o); return o; };   // v12.81: parcalar birbirine golge (hacim)
   const G = {}, geo = (k, f) => G[k] || (G[k] = f());
   const kure = (r) => geo('k' + r, () => new THREE.SphereGeometry(r, 24, 18));
   const kutu = (body, hx, hy, hz, x, y, rz) => { const q = new CANNON.Quaternion(); q.setFromAxisAngle(new CANNON.Vec3(0, 0, 1), rz || 0); body.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), new CANNON.Vec3(x || 0, y || 0, 0), q); };
@@ -44,7 +53,9 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
   let K3 = null;
   function kapiMat() {
     if (K3) return K3; let r = 7; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
-    const fiz = (o) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ envMap: ENV || null, envMapIntensity: 0.35 }, o)); m.toneMapped = false; m.userData.yeni = 1; return m; };
+    const fiz = (o, ad) => { const m = new THREE.MeshPhysicalMaterial(Object.assign({ envMap: ENV || null, envMapIntensity: 0.35 }, o)); m.userData.yeni = 1;
+      if (EPBR && ad) { const orm = doku(ad, 'orm', 3); Object.assign(m, { normalMap: doku(ad, 'normal', 3), aoMap: orm, roughnessMap: orm, roughness: 1, envMapIntensity: 0.4 }); if (ad === 'demir' || ad === 'pirinc') Object.assign(m, { metalnessMap: orm, metalness: 1 }); }
+      else m.toneMapped = false; return m; };
     const ahsap = tuval(256, 64, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8a4a1c'); g.addColorStop(0.5, '#6e3814'); g.addColorStop(1, '#55290d'); x.fillStyle = g; x.fillRect(0, 0, W, H);
       x.strokeStyle = 'rgba(40,16,4,.35)'; x.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const y = 4 + rnd() * (H - 8); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y + (rnd() - 0.5) * 2); x.stroke(); }
       x.fillStyle = 'rgba(255,220,170,.18)'; x.fillRect(0, 0, W, 3); });
@@ -56,11 +67,13 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
       for (let i = 0; i < 900; i++) { x.fillStyle = rnd() < 0.5 ? 'rgba(120,90,50,.07)' : 'rgba(255,255,255,.12)'; x.fillRect(rnd() * W, rnd() * H, 2, 2); }
       x.strokeStyle = 'rgba(140,105,60,.35)'; x.lineWidth = 2; for (const y of [H / 3, 2 * H / 3]) { x.setLineDash([6, 5]); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); } x.setLineDash([]);
       x.fillStyle = '#c62a2a'; x.fillRect(0, H * 0.43, W, H * 0.14); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(0, H * 0.43, W, 3); });
-    return (K3 = { cer: fiz({ map: ahsap, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.3 }), tahta: fiz({ map: tahta, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.3 }),
-      yelken: fiz({ map: yelken, roughness: 0.85, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#fff3d6') }),
-      demir: fiz({ color: '#3a3f4c', metalness: 0.85, roughness: 0.32, envMapIntensity: 0.9 }), altin: fiz({ color: '#ffc41c', metalness: 0.7, roughness: 0.28, envMapIntensity: 0.8 }) });
+    return (K3 = { cer: fiz({ map: ahsap, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.3 }, 'ahsap'), tahta: fiz({ map: tahta, roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.3 }, 'ahsap'),
+      yelken: fiz({ map: yelken, roughness: 0.85, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#fff3d6') }, 'yelken'),
+      demir: fiz(EPBR ? { color: '#4a505c', map: doku('demir', 'renk', 3) } : { color: '#3a3f4c', metalness: 0.85, roughness: 0.32, envMapIntensity: 0.9 }, 'demir'),
+      altin: fiz(EPBR ? { color: '#ffc41c', map: doku('pirinc', 'renk', 3) } : { color: '#ffc41c', metalness: 0.7, roughness: 0.28, envMapIntensity: 0.8 }, 'pirinc') });
   }
   function kapi3(E, grp, body, o) {
+    const BG = THREE.BoxGeometry, Kutu = (w, h, d) => (EPBR && roundBox ? roundBox(w, h, d, Math.min(0.05, w * 0.3, h * 0.3, d * 0.3), 3) : new BG(w, h, d));   // v12.81 pahli kutu
     const h = E.h = Math.max(3.4, Math.min(5.2, o.TOPY * 0.7)), w = Math.max(1.9, Math.min(2.6, o.R * 0.38)), M3 = kapiMat(), cx = w / 2 + 0.14;
     E.don = new THREE.Group(); grp.add(E.don);
     ekle(E.don, new THREE.CylinderGeometry(0.2, 0.2, h + 0.7, 20), M3.demir, 0, 0, 0);   // metal orta direk
@@ -69,12 +82,12 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt }) {
     const yelkenGeo = (() => { const g = new THREE.PlaneGeometry(w - 0.3, h - 0.34, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / (w - 0.3) + 0.5, v = p.getY(i) / (h - 0.34) + 0.5; p.setZ(i, 0.16 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)); } g.computeVertexNormals(); return g; })();
     for (let i = 0; i < 4; i++) {
       const k = new THREE.Group(); k.rotation.y = i * Math.PI / 2; E.don.add(k);
-      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, new THREE.BoxGeometry(w, 0.22, 0.26), M3.cer, cx, y, 0);   // ust / alt kiris
-      ekle(k, new THREE.BoxGeometry(0.22, h, 0.28), M3.cer, w + 0.06, 0, 0);   // dis dikme (fizik kutusunun icinde)
-      ekle(k, new THREE.BoxGeometry(0.14, h, 0.22), M3.cer, 0.26, 0, 0);   // ic dikme
-      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, new THREE.BoxGeometry(0.3, 0.3, 0.32), M3.demir, w + 0.06, y, 0);   // demir kose
+      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, Kutu(w, 0.22, 0.26), M3.cer, cx, y, 0);   // ust / alt kiris
+      ekle(k, Kutu(0.22, h, 0.28), M3.cer, w + 0.06, 0, 0);   // dis dikme (fizik kutusunun icinde)
+      ekle(k, Kutu(0.14, h, 0.22), M3.cer, 0.26, 0, 0);   // ic dikme
+      for (const y of [-h / 2 + 0.1, h / 2 - 0.1]) ekle(k, Kutu(0.3, 0.3, 0.32), M3.demir, w + 0.06, y, 0);   // demir kose
       if (i % 2) { const s = ekle(k, yelkenGeo, M3.yelken, cx, 0, 0); s.castShadow = true; }   // yelken panel (hafif siskin, cift yuz)
-      else ekle(k, new THREE.BoxGeometry(w - 0.3, h - 0.34, 0.12), M3.tahta, cx, 0, 0);   // tahta kapi + demir kusak
+      else ekle(k, Kutu(w - 0.3, h - 0.34, 0.12), M3.tahta, cx, 0, 0);   // tahta kapi + demir kusak
     }
     const q = new CANNON.Quaternion(); for (const a of [0, Math.PI / 2]) { q.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), a); body.addShape(new CANNON.Box(new CANNON.Vec3(w + 0.15, h / 2, 0.1)), new CANNON.Vec3(0, 0, 0), q.clone()); }   // fizik eskisiyle ayni
     E.w = (0.9 + 0.5 * o.d) * o.hiz; E.y0 = Math.max(h / 2 + 0.3, o.yc);
