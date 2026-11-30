@@ -34,7 +34,10 @@ const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik',
 const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
 // v12.79: TNT (-tnt) ve butun buz turleri ayni kristal buzla: kare / uzun turkuaz kristal (oyL, uz2-4L) ve piramit tepesindeki kristal kup (oyA)
 //   eskiden blok6 'kristal' kodla boyaniyordu; simdi buz1..buz4 (blok6 ile ayni olcu yuvarlamasi). Yalniz bunlar eskiye: ?pbr=-kristal
-const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, ''))) : [];
+// v12.80 PAKET 1: patili kup / uzun blok (kup1..4; notr doku x blok rengi, lake 0.36), kalas (1..3), fici (varil, kirmizi varilK), yildiz kutusu.
+//   Tek tek eskiye: ?pbr=-kup, -kalas, -varil, -yildiz
+const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz']
+  .filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil'))) : [];
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
 for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
@@ -54,8 +57,8 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   }
   // v12.78 PBR malzemesi. Renk korumasi: BaseColor sRGB, Normal / AO / Roughness / Metal dogrusal (NoColorSpace). Yansima 0.30-0.45:
   // yalniz pahli kenarlarda temiz parlama, renk doygunlugu bozulmaz. Isik degerleri degismedi.
-  function pbrMat(k, dosya) {
-    const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya);
+  function pbrMat(k, dosya, boya) {   // boya: blok rengi (patili kup: doku notr, renk malzemeden -> doygunluk korunur)
+    const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya), kup = /^kup/.test(dosya);
     if (k.map) k.map.colorSpace = THREE.SRGBColorSpace;
     for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
     for (const t of [k.map, k.normalMap, k.aoMap, k.roughnessMap]) if (t) t.anisotropy = 4;
@@ -67,7 +70,9 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
       m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\n float frP = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); totalEmissiveRadiance += vec3( 0.72, 0.92, 1.0 ) * frP * 0.7;'); };
       m.customProgramCacheKey = () => 'pbrbuz1';
-    } else m = new THREE.MeshStandardMaterial(ayar);
+    } else if (kup) {   // parlak lake / seramik oyuncak: puruz dokuda 0.32-0.40, ince vernik kenarda isigi temiz yakalar
+      m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { color: new THREE.Color(boya || '#ffffff').multiplyScalar(1.6), aoMapIntensity: 0.7, clearcoat: 0.5, clearcoatRoughness: 0.14, envMapIntensity: 0.45 }));   // x1.6 + AO 0.7: Royal boyamayla ayni parlaklik, yansima 0.45'i asmadan (olculdu) (renk solmaz)
+    } else m = new THREE.MeshStandardMaterial(Object.assign(ayar, /^yildiz/.test(dosya) ? { envMapIntensity: 0.42, color: new THREE.Color(1.12, 1.12, 1.12) } : {}));
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {
@@ -131,7 +136,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (d[2] === 'yar') { const Sk = 1.55, yar = (v) => Math.max(0.5, Math.round(v / Sk * 2) / 2) * Sk; boy = new THREE.Vector3(yar(boy.x) * 0.994, yar(boy.y) * 0.992, yar(boy.z) * 0.992); }   // blok6.yap ile ayni olcu
     const geo = S.geo.clone(), b = S.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(boy.x / z.x, boy.y / z.y, boy.z / z.z); geo.computeBoundingBox(); geo.computeBoundingSphere();
-    const mat = temasEkle(S.pbr ? pbrMat(S.mat, d[0]) : boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
+    const mat = temasEkle(S.pbr ? pbrMat(S.mat, d[0], d[1] ? hex : null) : boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
     // v12.69 LOD (ornek.js zaten destekliyor): onunde baska blok olan, yani gorunmeyen bloklar sade kutu / silindirle cizilir; UV govdenin yan yuzunden tek noktaya baglanir (renk ayni kalir)
     let lod = null;
     if (LODQ) {

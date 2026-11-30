@@ -457,10 +457,149 @@ def tas(n):
     bpy.data.objects.remove(yuk, do_unlink=True)
     son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
 
+# =========================================================================================
+# v12.80 PAKET 1: patili kup / uzun blok (kup1..4), kalas (1..3), fici (varil, varilK), yildiz kutusu
+# Ortak yardimcilar
+# =========================================================================================
+def ahsap_mat(ad, acik, koyu, rough, lif_ekseni, guc=0.18):
+    """kasayla AYNI duz ahsap (dalgasiz lif, tahtadan tahtaya hafif ton farki)"""
+    M = Mat(ad, acik, rough)
+    o = [36.0, 36.0, 36.0]; o['XYZ'.index(lif_ekseni)] = 1.4
+    lif = M.noise(tuple(o), 2.2, 2.0, 0.55); lifk = M.esle(lif, 0.32, 0.68); ton = M.noise((1, 1, 1), 5.0, 1.0)
+    c = M.mix(M.math('MULTIPLY', lifk, 0.55), acik, koyu); c = M.mix(M.esle(ton, 0.35, 0.65, 0.0, 0.18), c, koyu)
+    M.set('Base Color', c); M.bump(lifk, guc, 0.003); return M
+
+def celik_mat(ad, metal=0.5, rough=0.35):   # tas blokla uyumlu koyu celik
+    M = Mat(ad, '#5c636f', rough, metal); n = M.noise((1, 1, 1), 40, 2)
+    M.set('Base Color', M.mix(M.esle(n, 0.4, 0.6, 0, 0.3), '#6a727f', '#454b55')); return M
+
+def pati_kesici(cx, cz, s, yuzy, yon, derin=0.03):
+    """royal_set.py ile ayni pati (taban yastigi + 4 parmak), kenari pahli; yuzy: kesilecek yuz"""
+    parcalar = [(0, -0.06, 0.27, 0.22, 0), (-0.31, 0.15, 0.1, 0.13, -0.45), (-0.11, 0.31, 0.105, 0.135, -0.14), (0.11, 0.31, 0.105, 0.135, 0.14), (0.31, 0.15, 0.1, 0.13, 0.45)]
+    bm = bmesh.new()
+    for (ex, ez, rx, rz, a) in parcalar:
+        g = bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=1, radius2=1, depth=1); vs = g['verts']
+        bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, 'X'))
+        bmesh.ops.scale(bm, vec=(rx * s, derin + 0.06, rz * s), verts=vs)
+        bmesh.ops.rotate(bm, verts=vs, cent=(0, 0, 0), matrix=Matrix.Rotation(-a, 3, 'Y'))
+        bmesh.ops.translate(bm, verts=vs, vec=(cx + ex * s, yuzy + yon * (0.06 - derin) / 2, cz + ez * s))
+    o = obj_bm('pati', bm); b = o.modifiers.new('pah', 'BEVEL'); b.width = 0.007; b.segments = 2; b.limit_method = 'ANGLE'; uygula(o); return o
+
+def tornala(profil, seg=32, ad='torna'):
+    bm = bmesh.new(); vs = [bm.verts.new((r, 0, z)) for r, z in profil]; es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+    bmesh.ops.spin(bm, geom=vs + es, cent=(0, 0, 0), axis=(0, 0, 1), angle=math.radians(360), steps=seg, use_merge=True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return obj_bm(ad, bm)
+
+# ---------- 1) patili kup / uzun patili blok: NOTR albedo (oyun blok rengiyle carpar -> her renk ayni modelden, doygunluk korunur) ----------
+def kup(n):
+    temizle(); W = float(n); PAH, CER, DER = 0.09, 0.085, 0.035
+    bm = pahli_kutu(W, 1, 1, PAH, 3); panel_ic(bm, [(1, -1), (1, 1)], CER, DER)
+    dusuk = obj_bm('kup', bm); yumusat(dusuk); yuk = kopya(dusuk, 'kup_yuksek')
+    G = Mat('govde', '#f4f4f4', 0.36)            # lake / seramik: puruzsuz (0.36)
+    g = G.noise((1, 1, 1), 60, 2); G.set('Base Color', G.mix(G.esle(g, 0.35, 0.65, 0, 0.06), '#f6f6f6', '#dcdcdc'))
+    K = Mat('kenar', '#ffffff', 0.32)            # pahlar: biraz daha parlak, isigi temiz yakalar
+    P = Mat('pati', '#e2e2e2', 0.4)              # pati oyugu: govde renginde, hafif koyu (AO ile derinlik)
+    yuk.data.materials.clear(); [yuk.data.materials.append(M.m) for M in (G, K, P)]
+    for f in yuk.data.polygons: f.material_index = 1 if kenar_mi(f, 0.97) else 0
+    yer = {1: [(0, 0.62)], 2: [(0, 0.74)], 3: [(-1.0, 0.42), (0, 0.74), (1.0, 0.42)], 4: [(-1.45, 0.42), (0, 0.74), (1.45, 0.42)]}[n]   # royal ile ayni
+    for yon in (-1, 1):
+        for cx, sc in yer: boolean(yuk, pati_kesici(cx, -0.02 if sc > 0.5 else 0.0, sc, yon * (0.5 - DER), yon), malz=P.m)
+    yumusat(yuk, False)
+    ad = 'kup' + str(n)
+    renk, nor, orm = pisir(dusuk, yuk, ad, ao_renk=0.3, ao_mesafe=0.18, kafes=0.02, isin=0.08, oncelik=(1, 1.5), metal_renk=True)   # AO rengi az kararsin (canli renk)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
+
+# ---------- 2) kalas: kasayla ayni ahsap, duz paralel oluklar, koyu celik bantlar (0.50 / 0.35) + percin ----------
+def kalas(n):
+    """bantlar ve percinler DUSUK modelde gercek geometri: olcu kutusu Royal kalasla birebir (oyun modeli kutuya oturtur, gorunen boy ayni kalir)"""
+    temizle(); W = float(n); H = 0.5; PAH = 0.06
+    dusuk = obj_bm('kalas', pahli_kutu(W, H, 1.0, PAH, 3))
+    cer = ahsap_mat('cerceve', '#d98a36', '#9a5418', 0.45, 'X'); tah = ahsap_mat('tahta', '#c8742a', '#8a4413', 0.62, 'X')
+    oluk = Mat('oluk', '#3c1a06', 0.85); dm = celik_mat('demir', 0.5, 0.35)
+    for M in (cer, tah, oluk, dm): dusuk.data.materials.append(M.m)
+    for f in dusuk.data.polygons: f.material_index = 0 if kenar_mi(f, 0.97) else 1
+    ek, BX = [], [sx * (W / 2 - 0.16) for sx in (-1, 1)]
+    for x in BX:   # celik bant (her yuzu sarar, 0.008 kabarik, pahli) + on / arkada percin
+        q = kutu_kesici((x, 0, 0), (0.09, 1.0 + 0.016, H + 0.016), 0.008, 'bant'); q.data.materials.append(dm.m); ek.append(q)
+        for yon in (-1, 1):
+            for z in (-H * 0.25, H * 0.25):
+                q = kubbe((x, yon * 0.508, z), 0.022, 0.021, (1, yon), 'percin', 10); q.data.materials.append(dm.m); ek.append(q)
+    katil(dusuk, ek)
+    yumusat(dusuk); yuk = kopya(dusuk, 'kalas_yuksek')
+    # oluklar bantlarin ARASINDA: on / arka ortada bir oluk -> iki duz tahta; ust / alt iki oluk -> uc tahta
+    kenar = [-W / 2 + PAH + 0.02] + [v for x in BX for v in (x - 0.06, x + 0.06)] + [W / 2 - PAH - 0.02]
+    for a, b in zip(kenar[0::2], kenar[1::2]):
+        if b - a < 0.05: continue
+        c, L = (a + b) / 2, b - a
+        for yon in (-1, 1):
+            boolean(yuk, kutu_kesici((c, yon * 0.5, 0), (L, 0.05, 0.024), 0.004), malz=oluk.m)
+            for t in (-1, 1): boolean(yuk, kutu_kesici((c, t / 6, yon * H / 2), (L, 0.024, 0.05), 0.004), malz=oluk.m)
+    yumusat(yuk, False); ad = 'kalas' + str(n)
+    renk, nor, orm = pisir(dusuk, yuk, ad, ao_renk=0.45, ao_mesafe=0.15, kafes=0.02, isin=0.08, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
+
+# ---------- 3) fici: dikey citalar (16 oluk), iki celik cember (0.55 / 0.35) + percin, ust kapak ahsap ----------
+def varil(ad='varil', kirmizi=False):
+    temizle()
+    P = [(0.0, -0.5)] + [(0.33, -0.5)] + [(0.37 + 0.09 * math.sin(i / 12 * math.pi), -0.47 + i / 12 * 0.94) for i in range(13)] + [(0.33, 0.5), (0.0, 0.5)]   # royal ile ayni profil
+    dusuk = tornala(P, 32, ad); yumusat(dusuk); yuk = kopya(dusuk, ad + '_yuksek')
+    ac, ko = ('#c0271c', '#8c1912') if kirmizi else ('#c8742a', '#8a4413')
+    cita = ahsap_mat('cita', ac, ko, 0.6, 'Z'); kap = ahsap_mat('kapak', ac, ko, 0.62, 'X')
+    oluk = Mat('oluk', '#3a0905' if kirmizi else '#3c1a06', 0.85); dm = celik_mat('demir', 0.55, 0.35)
+    yuk.data.materials.clear(); [yuk.data.materials.append(M.m) for M in (cita, kap, oluk, dm)]
+    for f in yuk.data.polygons: f.material_index = 1 if abs(f.normal.z) > 0.9 else 0
+    for i in range(16):   # cita aralari: dar derin oluk
+        a = i / 16 * 2 * math.pi; bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, vec=(0.018, 0.06, 0.9), verts=bm.verts)   # kapaga kadar (kapagi kesince EXACT boolean kapak yuzunu siliyordu)
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0.47, 0)); bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(a, 3, 'Z'))
+        boolean(yuk, obj_bm('cita', bm), malz=oluk.m)
+    for t in (-1, 1):   # kapakta iki duz oluk (3 tahta)
+        boolean(yuk, kutu_kesici((0, t * 0.1, 0.5), (0.7, 0.022, 0.05), 0.004), malz=oluk.m)
+    for z in (-0.3, 0.3):   # celik cember (0.022 kabarik) + 8 percin
+        r = 0.37 + 0.09 * math.sin((z + 0.47) / 0.94 * math.pi)
+        c = tornala([(r - 0.01, z - 0.045), (r + 0.016, z - 0.04), (r + 0.02, z), (r + 0.016, z + 0.04), (r - 0.01, z + 0.045), (r - 0.03, z + 0.04), (r - 0.03, z - 0.04), (r - 0.01, z - 0.045)], 48, 'cember')   # KAPALI profil: acik serit EXACT birlesimde kapagi siliyordu
+        c.data.materials.append(dm.m); boolean(yuk, c, op='UNION')
+        for k in range(8):
+            a = (k + 0.5) / 8 * 2 * math.pi; q = kubbe((math.cos(a) * (r + 0.02), math.sin(a) * (r + 0.02), z), 0.016, 0.008, (0, 1), 'percin')
+            q.rotation_euler = (0, 0, a); q.location = (math.cos(a) * (r + 0.02), math.sin(a) * (r + 0.02), z)
+            sec(q); bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+            q.data.materials.append(dm.m); boolean(yuk, q, op='UNION')
+    yumusat(yuk, False)
+    renk, nor, orm = pisir(dusuk, yuk, ad, ao_renk=0.45, ao_mesafe=0.15, kafes=0.035, isin=0.07, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, ad, renk, nor, orm); disa(dusuk, ad)
+
+# ---------- 4) yildiz kutusu: amber pahli cerceve, ortada kabarik krem-altin yildiz (0.30, hafif metal) ----------
+def yildiz():
+    temizle(); PAH, CER, DER = 0.08, 0.07, 0.03
+    bm = pahli_kutu(1, 1, 1, PAH, 3); panel_ic(bm, [(1, -1), (1, 1)], CER, DER)
+    dusuk = obj_bm('yildiz', bm)
+    G = Mat('cerceve', '#ffb326', 0.30, 0.08); I = Mat('ic', '#f5a01e', 0.32, 0.06); Y = Mat('yildiz', '#fff2c8', 0.30, 0.06)   # hafif metal isilti (cok metal oyunda kararir)
+    gn = G.noise((1, 1, 1), 50, 2); G.set('Base Color', G.mix(G.esle(gn, 0.4, 0.6, 0, 0.15), '#ffb72e', '#f09c1c'))
+    for M in (G, I, Y): dusuk.data.materials.append(M.m)
+    for f in dusuk.data.polygons:
+        n, c = f.normal, f.center; f.material_index = 1 if abs(n.y) > 0.99 and abs(c.y) < 0.5 - DER * 0.5 else 0
+    ek = []
+    for yon in (-1, 1):   # royal ile ayni yildiz (geometri dusuk modelde: 0.05 kabarik)
+        bm = bmesh.new(); vs = []
+        for i in range(10):
+            a = math.pi / 2 + i * math.pi / 5; rr = 0.37 if i % 2 == 0 else 0.165; vs.append(bm.verts.new((rr * math.cos(a), 0, rr * math.sin(a) - 0.01)))
+        f = bm.faces.new(vs); r = bmesh.ops.extrude_face_region(bm, geom=[f]); ev = [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
+        bmesh.ops.translate(bm, verts=ev, vec=(0, -0.05, 0)); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=0.012, segments=2, profile=0.5, affect='EDGES', clamp_overlap=True)
+        if yon > 0: bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi, 3, 'Z'))
+        bmesh.ops.translate(bm, verts=bm.verts, vec=(0, yon * (0.5 - DER + 0.012), 0)); s_ = obj_bm('y', bm); s_.data.materials.append(Y.m); ek.append(s_)
+    katil(dusuk, ek); yumusat(dusuk); yuk = kopya(dusuk, 'yildiz_yuksek')
+    renk, nor, orm = pisir(dusuk, yuk, 'yildiz', ao_renk=0.3, ao_mesafe=0.15, kafes=0.02, isin=0.06, oncelik=(1, 1.6), metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'yildiz', renk, nor, orm); disa(dusuk, 'yildiz')
+
 if __name__ == '__main__':
     ne = ARGS[1:] or ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4']
     for a in ne:
         if a == 'sandik': sandik()
         elif a == 'tnt': tnt()
         elif a.startswith('buz'): buz(int(a[3:]))
+        elif a.startswith('kup'): kup(int(a[3:]))
+        elif a.startswith('kalas'): kalas(int(a[5:]))
+        elif a == 'varil': varil()
+        elif a == 'varilK': varil('varilK', kirmizi=True)
+        elif a == 'yildiz': yildiz()
         elif a.startswith('tas'): tas(int(a[3:]))

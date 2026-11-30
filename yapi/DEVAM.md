@@ -441,3 +441,13 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
 - Tabla (kodla kurulur, sekli bolume gore degisir): guverte tahtalari `doku/pbr/guverte_*` (tahta boyunca dosenir, enine tek tahta, kenar AO'su komsu tahtalarla pisirilmis), kenar halati dikissiz UV + `doku/pbr/halat_*`. Ust yuz y=0, fizik ayni. Geri: `?ppbr=0`.
 - Not: Cycles DIFFUSE renk pisirmesi metal yuzeyi metallikle karartir; yeni betiklerde renk metal 0 iken pisirilir. Onayli v12.78 modelleri (kasa / tas / buz) degistirilmedi (`metal_renk=False`).
 - Test 390x844: bolum 156 ve 199 once/sonra (uretici/rapor/pbr2_156_199.jpg), 159 buz. Cizim cagrisi 145 -> 147 (156), 181 -> 182 (199).
+
+## v12.80 (30 Kas 2026): PBR Paket 1 — patili kup / uzun blok, kalas, fici, yildiz kutusu
+- `pbr_bloklar.py kup1..4 kalas1..3 varil varilK yildiz` -> `model/pbr/`. Olcu kutulari Royal ile birebir (kalasta bant + percin dusuk modelde gercek geometri: kutu +-0.529 / +-0.258).
+- Patili kup / uzun blok: kalin pah + panel, patiler yuksek modelde gomulu oyuk -> Normal + AO. Doku NOTR, renk blok renginden (her renk tek modelden).
+  Malzeme lake 0.36 + vernik 0.5; renk x1.6, AO 0.7 (olculdu: eskiyle parlaklik ayni, doygunluk biraz yuksek; yansima 0.45).
+- Kalas: kasayla ayni duz ahsap, bantlar arasinda duz oluklar, celik bant 0.50 / 0.35. Fici: 16 cita olugu, kapakta 3 tahta, 2 celik cember 0.55 / 0.35 + 8 percin.
+  Not: acik profilli cember EXACT birlesimde kapagi siliyordu -> kapali profil.
+- Yildiz kutusu: amber pahli cerceve, kabarik krem-altin yildiz (0.30, metal 0.06-0.08).
+- Geri: `?pbr=-kup`, `-kalas`, `-varil`, `-yildiz` (hepsi birlikte v12.79 gorunumu).
+- Test 390x844: 156, 199, 159 once/sonra (uretici/rapor/pbr3_156_199_159.jpg). Cizim cagrisi ayni, ucgen 159'da 165k -> 103k.
