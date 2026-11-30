@@ -12,9 +12,7 @@ model: sonnet
 
 
 
-Every `AskUserQuestion` call follows `.claude/docs/automation-modes.md`
-(collaborative asks always · guided major-only · autonomous logs and proceeds;
-`automation_always_ask` categories always prompt).
+Bir dosya değiştirmeden veya rapor yazmadan önce kullanıcıya sor.
 
 ## Insufficient input — check this before producing any report
 
