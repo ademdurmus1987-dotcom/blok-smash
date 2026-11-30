@@ -418,3 +418,14 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
 
 ## v12.77 (30 Kas 2026): EL4CTEO/blender-skills denemesi GERI ALINDI
 - 6 skill kurulup pisirilmis kenar parlamasi (?kenar=1: kup1, sandik, tas1) denendi; Adem: 'bizimkisi daha iyi, bu skiller bozdu'. Skill'ler, royal_kenar modelleri ve kod kaldirildi. Mevcut Royal set aynen kaldi.
+
+## v12.78 (30 Kas 2026): PBR bloklar — Ahsap Kasa, Buz, Tas/Demir
+- Uretici: `yapi/uretici/blender/pbr_bloklar.py` (Blender 5.3; bulutta `pip install bpy==5.3.0` ile `python pbr_bloklar.py -- <klasor> [ad...]`) -> `yapi/model/pbr/{sandik, buz1, buz3, tas1..tas4}.glb`.
+- Yontem: dusuk poligon oyun modeli (kalin 3 dilim pah + geri cekik panel, ucgenli, 220-284 ucgen) + yuksek detay kopyasi (oluklar, kosebent, civi, yuvarlak girinti + percin, Boolean; ahsap lifi / buz kristali / tas gozenegi Bump) -> secilenden etkine pisirme.
+  512'lik 3 doku: BaseColor (sRGB, %25-45 AO carpimli), Normal (tangent, OpenGL), ORM (R AO, G Roughness, B Metal). Tek malzeme, JPEG; dosya 60-90 KB.
+- Degerler: kasa cerceve 0.45 / tahta 0.62 / oluk 0.85 roughness, kosebent metal; buz 0.16 (pah 0.12), turkuaz-mavi dikey gecis; tas govde 0.65 (metal 0.05), pah 0.35 + metal 0.4, percin 0.3.
+- Oyun: `blok8.js` pbrMat (BaseColor SRGBColorSpace, digerleri NoColorSpace; envMapIntensity kasa 0.34, tas 0.42, buz 0.45; buz yari saydam 0.94 + fresnel). Isik degerleri degismedi.
+  Olcu, pivot, fizik ayni (model eski kutuya eksen eksen oturur). PBR inmezse Royal'e duser.
+- Geri donus: hepsi `?pbr=0`; tek tek `?pbr=-sandik`, `?pbr=-buz`, `?pbr=-tas` (virgulle birlesir). Royal modeller silinmedi.
+- Test 390x844: bolum 156 (kasa + tas3), 159 (kasa + tas + buz), 166 (tas2/3/4 + kasa). Cizim cagrisi ayni (145), ucgen ~3 bin az. Karsilastirma: `uretici/rapor/pbr_156_159.jpg`.
+- Not: istenen blender-hardsurface-modeling / pbr-materials / texture-baking / export-pipelines / asset-qa skill'leri repoda kurulu degil (v12.77'de kaldirildi); kurallari betikte dogrudan uygulandi.

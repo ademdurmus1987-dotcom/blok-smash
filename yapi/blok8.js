@@ -28,15 +28,43 @@ const LODQ = !/[?&]lod=0/.test(location.search);   // v12.69, kapatma ?lod=0
 const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas, TNT, yildiz, kalas, direk, kirmizi varil); kapatma ?b8yeni=0
 const SISE8 = !/[?&]sise=eski/.test(location.search);   // v12.74 (Adem): kendi oraninda sise seti (sise1 kucuk, sise2 orta, sise3 uzun, damacana), eski ?sise=eski
 const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik', 'varil'].concat(SISE8 ? ['sise1', 'sise2', 'sise3', 'damacana'] : []).concat(YENI ? ['tas1', 'tas2', 'tas3', 'tas4', 'tnt', 'yildiz', 'kalas1', 'kalas2', 'kalas3', 'direk', 'varilK'] : []);
+// v12.78 PBR (Adem 30 Kas: en cok gorunen 3 blok): Ahsap Kasa, Buz, Tas/Demir -> model/pbr/*.glb (uretici/blender/pbr_bloklar.py).
+// Her modelde 512'lik BaseColor (sRGB) + Normal + ORM (AO / Roughness / Metal; dogrusal) dokusu; olcu, pivot ve fizik Royal ile ayni.
+// Royal modeller yerinde kalir: hepsini kapatma ?pbr=0, tek tek kapatma ?pbr=-sandik,-buz,-tas (or. ?pbr=-buz yalniz buzu eskiye dondurur).
+const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
+const PBR = PBRQ !== '0' ? ['sandik', 'buz1', 'buz3', 'tas1', 'tas2', 'tas3', 'tas4'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, ''))) : [];
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
-    return Promise.all(DOSYA.map((f) => new Promise((ok) => new GLTFLoader().load('model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9), (gl) => {
-      const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
-      gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); gs.push(g); mats.push(o.material); } });
-      const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (geo) { geo.computeBoundingBox(); M[f] = { geo, mat: mats[0] }; }
-      ok();
-    }, undefined, () => { console.warn('blok8: yuklenemedi', f); ok(); }))));
+    const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
+    const yol = (f) => PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);
+    return Promise.all(DOSYA.map((f) => new Promise((ok) => {
+      const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
+        const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
+        gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); gs.push(g); mats.push(o.material); } });
+        const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (geo) { geo.computeBoundingBox(); M[f] = { geo, mat: mats[0], pbr: url.startsWith('model/pbr/') && !!mats[0].normalMap }; }
+        ok();
+      }, undefined, () => { console.warn('blok8: yuklenemedi', url); if (yedek) al(yedek, null); else ok(); });   // PBR inmezse Royal modele duser
+      al(yol(f), yol(f) !== royal(f) ? royal(f) : null);
+    })));
+  }
+  // v12.78 PBR malzemesi. Renk korumasi: BaseColor sRGB, Normal / AO / Roughness / Metal dogrusal (NoColorSpace). Yansima 0.30-0.45:
+  // yalniz pahli kenarlarda temiz parlama, renk doygunlugu bozulmaz. Isik degerleri degismedi.
+  function pbrMat(k, dosya) {
+    const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya);
+    if (k.map) k.map.colorSpace = THREE.SRGBColorSpace;
+    for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
+    for (const t of [k.map, k.normalMap, k.aoMap, k.roughnessMap]) if (t) t.anisotropy = 4;
+    const ayar = { map: k.map, normalMap: k.normalMap, normalScale: k.normalScale ? k.normalScale.clone() : new THREE.Vector2(1, 1), aoMap: k.aoMap, aoMapIntensity: 1,
+      roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap, roughness: 1, metalness: 1, envMap: SENV || null, envMapIntensity: buz ? 0.45 : tas ? 0.42 : 0.34 };
+    let m;
+    if (buz) {   // parlak cam-buz: dusuk puruz (dokuda 0.12-0.18), yari saydam, ince vernik; kenarda beyaz-acik mavi fresnel, icte turkuaz derinlik
+      m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { transparent: true, opacity: 0.94, clearcoat: 0.6, clearcoatRoughness: 0.08, emissive: new THREE.Color('#ffffff'), emissiveMap: k.map, emissiveIntensity: 0.2 }));
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n float frP = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); totalEmissiveRadiance += vec3( 0.72, 0.92, 1.0 ) * frP * 0.7;'); };
+      m.customProgramCacheKey = () => 'pbrbuz1';
+    } else m = new THREE.MeshStandardMaterial(ayar);
+    m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {
     let m = /^oy([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup1', 1];
@@ -95,7 +123,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (d[2] === 'yar') { const Sk = 1.55, yar = (v) => Math.max(0.5, Math.round(v / Sk * 2) / 2) * Sk; boy = new THREE.Vector3(yar(boy.x) * 0.994, yar(boy.y) * 0.992, yar(boy.z) * 0.992); }   // blok6.yap ile ayni olcu
     const geo = S.geo.clone(), b = S.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(boy.x / z.x, boy.y / z.y, boy.z / z.z); geo.computeBoundingBox(); geo.computeBoundingSphere();
-    const mat = temasEkle(boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
+    const mat = temasEkle(S.pbr ? pbrMat(S.mat, d[0]) : boyaliMat(S.mat, hex, d[1], d[0]), boy.y / 2, 'b8', boy.x / 2);
     // v12.69 LOD (ornek.js zaten destekliyor): onunde baska blok olan, yani gorunmeyen bloklar sade kutu / silindirle cizilir; UV govdenin yan yuzunden tek noktaya baglanir (renk ayni kalir)
     let lod = null;
     if (LODQ) {
@@ -104,7 +132,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
       lod = d[0] === 'kav1' || d[0] === 'varil' || /^sise|^damacana/.test(d[0]) ? new THREE.CylinderGeometry(boy.x / 2 * 0.97, boy.x / 2 * 0.97, boy.y * 0.98, 12, 1) : new THREE.BoxGeometry(boy.x * 0.98, boy.y * 0.98, boy.z * 0.98);
       const lu = lod.attributes.uv; for (let i = 0; i < lu.count; i++) lu.setXY(i, u0, v0); lod.computeBoundingBox(); lod.computeBoundingSphere();
     }
-    return (HAZ[k] = { geo, lod, esik: 99999, mat, golgeKutu: 1, parca: new THREE.MeshStandardMaterial({ color: d[1] ? hex : d[0].startsWith('buz') ? '#3fd6f2' : '#c9742f', roughness: 0.5 }) });
+    return (HAZ[k] = { geo, lod, esik: 99999, mat, golgeKutu: 1, parca: new THREE.MeshStandardMaterial({ color: d[1] ? hex : d[0].startsWith('buz') ? '#3fd6f2' : S.pbr && d[0].startsWith('tas') ? '#4a5468' : '#c9742f', roughness: 0.5 }) });
   }
   return { yukle, yap, var: (k) => !!dosyaOf(k) };
 }
