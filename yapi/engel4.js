@@ -23,7 +23,16 @@ export const ENG4KART = {
 //   Blender'da pisirilmis dosenebilir PBR dokularla (doku/pbr/: boya, ahsap, demir, pirinc, yelken; Normal + AO + Roughness, renk malzemeden).
 //   Doner kapinin kutulari pahli (roundBox), parcalar birbirine golge dusurur. Eski: ?epbr=0
 const EPBR = new URLSearchParams(location.search).get('epbr') !== '0';
-export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt, roundBox }) {
+// v12.89 DENEME (?e4m=1): Blender modelleri (uretici/blender/engel4_set.py -> model/engel4/<ad>.glb). Oyuncak plastik, AO tepe renginde.
+//   Hareketli parcalar adla bulunur (kol_R / kol_L, bacak_R0..L2). Fizik kutulari ve hareket eskisiyle ayni. Model gelmezse eski kodla kurulan engel.
+const E4M = new URLSearchParams(location.search).get('e4m') === '1', E4MAD = ['yengec'];
+export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt, roundBox, GLTFLoader }) {
+  const MOD = {};
+  if (E4M && GLTFLoader) for (const ad of E4MAD) new GLTFLoader().load('model/engel4/' + ad + '.glb?v=1', (gl) => {
+    gl.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+      for (const m of [].concat(o.material)) { m.envMap = ENV || null; m.envMapIntensity = 0.45; m.userData.yeni = 1; } });
+    MOD[ad] = gl.scene; }, undefined, () => console.warn('engel4: model yok', ad));
+  const modelAl = (ad) => MOD[ad] && MOD[ad].clone(true);
   const DK = {}, doku = (ad, k, n) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
     t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(n || 2, n || 2); t.anisotropy = 4; return t; })());
   // renk korumasi: BaseColor sRGB, Normal / AO / Roughness dogrusal; yansima 0.40 (renk x1.12: ton eslemeli isikta eski canlilik)
@@ -124,6 +133,14 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt, roun
       E.top = new CANNON.Sphere(1.2); body.addShape(E.top, new CANNON.Vec3(0, 1.75, 0)); kutu(body, 0.85, 0.85, 0.4, 0, -1.25); E.a = Math.max(1.4, o.R * 0.6); E.w = (0.75 + 0.35 * o.d) * o.hiz;
     },
     yengec(E, grp, body, o) {
+      const md = modelAl('yengec');
+      if (md) {   // v12.89 Blender modeli: kiskaclar ve bacaklar ayni hareketle
+        grp.add(md); E.kol = []; E.bac = [];
+        for (const [ad, s] of [['kol_R', 1], ['kol_L', -1]]) { const k = md.getObjectByName(ad); if (k) E.kol.push([k, s]); }
+        for (const yn of ['R', 'L']) for (let i = 0; i < 3; i++) { const b = md.getObjectByName('bacak_' + yn + i); if (b) E.bac.push([b, i]); }
+        grp.scale.setScalar(1.6); kutu(body, 2.4, 1.5, 0.6, 0, 0.45); if (C2) { E.gol = golge(); E.gol.scale.set(3.6, 2.3, 1); grp.add(E.gol); } E.ax = Math.max(1.5, o.R * 0.7); E.w = (0.8 + 0.4 * o.d) * o.hiz; E.y0 = 1.2;
+        return;
+      }
       const r = mat('#ff5a3c', 'top'), a = mat('#ffd2b0', 'top'), z = mat('#1b2040', 'top'), b = mat('#fff6e8', 'top');
       const gv = ekle(grp, kure(0.9), r, 0, 0, 0); gv.scale.set(1.35, 0.72, 0.9); for (const s of [1, -1]) { ekle(grp, kure(0.2), b, s * 0.38, 0.72, 0.35); ekle(grp, kure(0.1), z, s * 0.38, 0.74, 0.52); ekle(grp, geo('sap', () => new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8)), r, s * 0.38, 0.5, 0.3);
         for (let i = 0; i < 3; i++) { const l = ekle(grp, geo('bacak', () => new THREE.CylinderGeometry(0.08, 0.06, 0.9, 8)), r, s * (1.05 + i * 0.12), -0.45, 0.25 - i * 0.28, 0, 0, s * 0.8); l.userData.b = i; }
@@ -163,7 +180,7 @@ export function engel4Kur({ THREE, CANNON, S, SEK, patla, ENV, C2, floorAt, roun
     balon(E, t) { if (E.bitti != null) { const k = t - E.bitti; E.grp.position.y = E.yb - 12 * k * k; E.grp.rotation.z = k * 1.5; if (k > 1.2) E.grp.visible = false; return; } const x = E.x0 + E.a * Math.sin(E.w * t), y = E.y0 + 0.35 * Math.sin(t * 1.9), th = 0.1 * Math.sin(E.w * t + 1.2); konum(E.body, x, y, E.z0, th, E.a * E.w * Math.cos(E.w * t)); E.grp.position.set(x, y, E.z0); E.grp.rotation.set(0, 0, th); E.yb = y; },
     yengec(E, t) { const x = E.x0 + E.ax * Math.sin(E.w * t), vx = E.ax * E.w * Math.cos(E.w * t), y = E.y0 + Math.abs(Math.sin(t * 6)) * 0.08; konum(E.body, x, y, E.z0, 0, vx); E.grp.position.set(x, y, E.z0); E.grp.rotation.z = Math.sin(t * 6) * 0.04;
       if (E.gol) { const fy = floorAt ? floorAt(x, E.z0) : 0; E.gol.position.set(0, (fy + 0.04 - y) / 1.6, 0.05); }
-      for (const [k, s] of E.kol) k.rotation.z = s * (0.25 + 0.35 * Math.sin(t * 3.1 + s)); E.grp.children.forEach((c) => { if (c.userData.b != null) c.rotation.x = Math.sin(t * 12 + c.userData.b * 2) * 0.35; }); },
+      for (const [k, s] of E.kol) k.rotation.z = s * (0.25 + 0.35 * Math.sin(t * 3.1 + s)); if (E.bac) { for (const [b, i] of E.bac) b.rotation.x = Math.sin(t * 12 + i * 2) * 0.35; return; } E.grp.children.forEach((c) => { if (c.userData.b != null) c.rotation.x = Math.sin(t * 12 + c.userData.b * 2) * 0.35; }); },
     donerkapi(E, t) { const a = E.w * t * E.ters; E.don.rotation.y = a; E.grp.position.set(E.x0, E.y0, E.z0); E.body.position.set(E.x0, E.y0, E.z0); E.body.quaternion.setFromAxisAngle(QY, a); E.body.angularVelocity.set(0, E.w * E.ters, 0); E.body.velocity.set(0, 0, 0); E.body.aabbNeedsUpdate = true; },
     martilar(E, t) { E.grp.position.set(0, 0, E.z0); for (const q of E.m) { const k = Math.sin(E.w * t + q.f) * q.s, x = E.x0 + E.ax * k, vx = E.ax * E.w * Math.cos(E.w * t + q.f) * q.s, y = q.y + 0.25 * Math.sin(t * 2.3 + q.f);
       q.g.position.set(x, y, 0); q.g.rotation.y = vx >= 0 ? 0 : Math.PI; for (const [w, s] of q.kn) w.rotation.x = -s * (0.2 + 0.7 * Math.sin(t * 10 + q.f)); konum(q.b, x, y, E.z0, 0, vx); } },

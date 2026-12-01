@@ -36,7 +36,7 @@ import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
 import { patlamaKur } from './fx/patlama.js?v=4';
-import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=6';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
+import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=7';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
 import { C3, cila3Kur } from './cila3.js?v=2';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
@@ -1543,7 +1543,7 @@ function capaMesh() {
   return g;
 }
 const E3 = engel3Kur({ THREE, GLTFLoader, roundBox, ENV });   // v11.1
-const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, roundBox, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
+const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, roundBox, GLTFLoader, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
 E3.hazir.then(() => { for (const k of ['kol', 'uc', 'gobek', 'duvar']) if (E3.G[k]) PERV[k] = E3.G[k]; });
 function pervParca(k) { const m = new THREE.Mesh(PERV[k].geometry, PERV[k].material); m.castShadow = true; return m; }
 function engKur(L, Y) {

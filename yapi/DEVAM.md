@@ -566,3 +566,9 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Siradaki buyuk is (oncelik): engel4 engelleri icin Blender modelleri (yengec, ahtapot, papagan, martilar, cark, balon, fici3, ikiz gulle;
   35-49. bolumler). PC'de canli BlenderMCP ile yapilmali.
 - PC ipucu: test / ekran goruntusu PC'de gercek GPU ile hizli (bulutta swiftshader ~0.1x hiz, ekran goruntusu dakikalar suruyordu).
+
+## v12.89 DENEME (2 Ara 2026) — engel4 Blender modelleri, ilki yengec (?e4m=1)
+- Uretici: `yapi/uretici/blender/engel4_set.py` (canli BlenderMCP ya da `blender -b --python ... -- yengec`) -> `yapi/model/engel4/yengec.glb` (18 bin ucgen, 416 KB, AO COLOR_0'da).
+- Oyuncak plastik mercan kabuk, krem karin, sapli iri gozler, gulumseme, yanak, iri kiskaclar; parcalar adla: kol_R/kol_L, bacak_R0..L2 (pivot eklemde).
+- engel4.js: `?e4m=1` ile model, yoksa eski kodla kurulan yengec. Fizik/hareket ayni. Sirada: papagan, martilar, ahtapot, cark, gulle, balon, fici3.
+- Canli Blender baslatma: `blender --python C:\Users\elgin\araclar\blender-mcp-indir\baslat2.py` (yeni eklenti blender_mcp'yi acar, sunucuyu baslatir).
