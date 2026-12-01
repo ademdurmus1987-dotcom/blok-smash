@@ -555,3 +555,14 @@ Calisma ipuclari (bulut oturumu):
 - 4 katman (z = +1.95, +0.65, -0.65, -1.95 blok), 24 / 26 / 24 blok; her sekil soldan saga egik (EGIM 0.3: solda halat kisa, sagda uzun).
 - Top: bot 19 (1), 18 (2) atis -> 23, 22; 3. bolum olcumu yarim kaldi (Adem testi kesti), 1. bolumle ayni blok sayisi -> 23.
 - Ucgen ~170-180 bin, cizim cagrisi ~116-120 (24-26 halat).
+
+## DEVIR NOTU (1 Ara 2026, bulut oturumu sonu) — PC oturumu buradan baslasin
+Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem PC'ye (Claude Code + canli Blender) geciyor.
+- Asili bolum (deneme, ?asili=1|2|3): 4 katman 24-26 blok, soldan saga egik (halat kisadan uzuna), vurulan blogun halati yukari cekilir,
+  top halata fiziksel carpar. Adem telefonda deneyecek; geri bildirim bekleniyor. 3. bolum top sayisi (23) tahmin, botla olculmedi.
+- Bekleyen karar: EL4CTEO/blender-skills'ten secili skill'leri (core, pbr-materials, texture-baking, game-optimization, export-pipelines,
+  stylized-npr, asset-qa, hardsurface-modeling) proje .claude/skills'e eklemek (Adem onaylarsa). 3dviz-pro-max oyun deposuna EKLENMEYECEK
+  (159 MB, kendi Three.js surumu); arjun988 zaten kurulu.
+- Siradaki buyuk is (oncelik): engel4 engelleri icin Blender modelleri (yengec, ahtapot, papagan, martilar, cark, balon, fici3, ikiz gulle;
+  35-49. bolumler). PC'de canli BlenderMCP ile yapilmali.
+- PC ipucu: test / ekran goruntusu PC'de gercek GPU ile hizli (bulutta swiftshader ~0.1x hiz, ekran goruntusu dakikalar suruyordu).
