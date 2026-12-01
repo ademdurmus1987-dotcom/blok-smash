@@ -37,7 +37,7 @@ import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
 import { patlamaKur } from './fx/patlama.js?v=4';
 import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=7';
-import { foxi3Kur } from './foxi3.js?v=1';   // v12.90 deneme: topu atesleyen 3B Foxi (?foxi3=1)   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
+import { foxi3Kur } from './foxi3.js?v=2';   // v12.90 deneme: topu atesleyen 3B Foxi (?foxi3=1)   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
 import { C3, cila3Kur } from './cila3.js?v=2';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi

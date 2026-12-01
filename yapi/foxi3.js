@@ -15,7 +15,7 @@ export function foxi3Kur({ THREE, GLTFLoader, ENV }) {
       Object.assign(F, { R, govde: ad('govde'), bas: ad('bas'), kf: ad('kol_fitil'), kb: ad('kol_bos'), kuy: ad('kuyruk'), kor: ad('fitil_kor') });
       if (F.kor) { const m = F.kor.material = F.kor.material.clone(); m.emissive = new THREE.Color('#ff5a10'); m.emissiveIntensity = 1.2; m.toneMapped = false; }
       // yer: arabanin ekranda solunda, biraz geride (kameraya yakin), yuzu kameraya ve hafif topa donuk
-      F.kok = new THREE.Group(); F.kok.position.set(-2.2, 0, -1.5); F.kok.rotation.y = 2.25; F.kok.scale.set(-2.4, 2.4, 2.4);   // olculdu (390x844): arabanin ekranda solu; x aynasi: fitilli el topa donuk F.kok.add(R); holder.add(F.kok);
+      F.kok = new THREE.Group(); F.kok.position.set(-2.2, 0, -1.5); F.kok.rotation.y = 2.25; F.kok.scale.set(-2.4, 2.4, 2.4); F.kok.add(R); holder.add(F.kok);   // olculdu (390x844): arabanin ekranda solu; x aynasi: fitilli el topa donuk
       F.hazir = true;
     }, undefined, () => console.warn('foxi3: model yok'));
   }
