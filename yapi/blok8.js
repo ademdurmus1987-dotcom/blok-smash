@@ -44,13 +44,15 @@ const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'ta
 // v12.84: tas kemer (kemer; blok6 kemerYap ile ayni profil, yontma tas + kilit tasi; ?pbr=-kemer),
 // sutun / mor sutun (sutun; notr lake, renk bugunku blok6 renginden) ve kiris kr3 (kiris3; kalas ahsabi + celik kelepce). Eskiye ?pbr=-sutun / -kiris
 for (const f of ['sutun', 'kiris3', 'kemer']) if (PBR.includes(f) && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok: inmezse blok6 cizimi kalir
+// v12.91 DENEME ?buz5=1 (Adem 2 Ara: 'gercek buz, referans buz gibi'): uretici/blender/buz5_set.py -> model/buz5/buz1..4.glb. Canli mavi, acik pah cercevesi, beyaz catlak agi.
+const BUZ5 = /[?&]buz5=1/.test(location.search);
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
 for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
     const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
-    const yol = (f) => PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);
+    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
     return Promise.all(DOSYA.map((f) => new Promise((ok) => {
       const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
         const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
