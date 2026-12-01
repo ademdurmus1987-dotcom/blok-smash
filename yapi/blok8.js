@@ -52,12 +52,12 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
     const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
-    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
+    const yol = (f) => BUZ5 && f === 'buz1' && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
     return Promise.all(DOSYA.map((f) => new Promise((ok) => {
       const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
         const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
         gl.scene.traverse((o) => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); gs.push(g); mats.push(o.material); } });
-        const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (geo) { geo.computeBoundingBox(); M[f] = { geo, mat: mats[0], pbr: url.startsWith('model/pbr/') && !!mats[0].normalMap }; }
+        const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (geo) { geo.computeBoundingBox(); M[f] = { geo, mat: mats[0], pbr: /^model\/(pbr|buz5)\//.test(url) && !!mats[0].normalMap }; }
         ok();
       }, undefined, () => { console.warn('blok8: yuklenemedi', url); if (yedek) al(yedek, null); else ok(); });   // PBR inmezse Royal modele duser
       al(yol(f), yol(f) !== royal(f) ? royal(f) : null);
@@ -82,6 +82,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     let m;
     if (buz) {   // parlak cam-buz: dusuk puruz (dokuda 0.12-0.18), yari saydam, ince vernik; kenarda beyaz-acik mavi fresnel, icte turkuaz derinlik
       m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { transparent: true, opacity: 0.94, clearcoat: 0.6, clearcoatRoughness: 0.08, emissive: new THREE.Color('#ffffff'), emissiveMap: k.map, emissiveIntensity: 0.2 }));
+      if (BUZ5 && dosya === 'buz1') Object.assign(m, { color: new THREE.Color(1.15, 1.15, 1.15), emissiveIntensity: 0.55, toneMapped: false, opacity: 0.97, envMapIntensity: 0.3 });   // v12.91: referans gibi aydinlik canli mavi (ton eslemesiz, icten isik)
       m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\n float frP = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); totalEmissiveRadiance += vec3( 0.72, 0.92, 1.0 ) * frP * 0.7;'); };
       m.customProgramCacheKey = () => 'pbrbuz1';
@@ -91,6 +92,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {
+    if (BUZ5 && /^(ksBuz|oy[AL]|uz[1-4]L)C$/.test(k)) k = k.slice(0, -1);   // v12.91: cilali buz esleri de yeni buz
     if (PBR.includes('sutun') && (k === 'ksSutun' || k === 'ksMorSutun')) return ['sutun', 1];
     if (PBR.includes('kiris3') && /^kr3[A-Z]$/.test(k)) return ['kiris3', 0, 'yar'];
     if (PBR.includes('kemer') && k === 'ksKemer') return ['kemer', 0];

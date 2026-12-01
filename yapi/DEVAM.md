@@ -578,3 +578,4 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 ## v12.91 DENEME (2 Ara 2026) — yeni buz kup (?buz5=1)
 - Adem: gercek buz, referans buz gibi (Smash oyunlari ekranlari). Uretici `yapi/uretici/blender/buz5_set.py` (pbr_bloklar yardimcilari, 1024 doku, on yuz UV 2.2 kat) -> `yapi/model/buz5/buz1.glb`.
 - Canli kobalt-gok mavisi gecis, acik pah cercevesi, kirik / dallanan beyaz catlaklar + soluk ince catlak, kiragi benegi. blok8.js `BUZ5` yalniz buz1 (uzun buzlar buz2-4 onaydan sonra pisirilecek, her biri ~10 dk).
+- Duzeltme: blok8 PBR tespiti yalniz model/pbr/ klasorune bakiyordu; buz5 duz boyali yuklenip koyu kaliyordu (Adem: cok koyu). Artik model/buz5 de PBR; cilali buz esleri (ksBuzC, oyLC ...) de yeni buzla; buz1 malzemesi ton eslemesiz, ic isik 0.55.
