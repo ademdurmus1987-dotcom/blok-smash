@@ -572,3 +572,8 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Oyuncak plastik mercan kabuk, krem karin, sapli iri gozler, gulumseme, yanak, iri kiskaclar; parcalar adla: kol_R/kol_L, bacak_R0..L2 (pivot eklemde).
 - engel4.js: `?e4m=1` ile model, yoksa eski kodla kurulan yengec. Fizik/hareket ayni. Sirada: papagan, martilar, ahtapot, cark, gulle, balon, fici3.
 - Canli Blender baslatma: `blender --python C:\Users\elgin\araclar\blender-mcp-indir\baslat2.py` (yeni eklenti blender_mcp'yi acar, sunucuyu baslatir).
+
+## v12.90 DENEME (2 Ara 2026) — topu atesleyen 3B Foxi (?foxi3=1)
+- Model: `yapi/uretici/blender/foxi3_set.py` (engel4_set.py yardimcilari) -> `yapi/model/foxi3/foxi.glb` (20 bin ucgen). Referans karakter/foxi_referans.jpg.
+- `yapi/foxi3.js`: top arabasi tutucusuna baglanir (ekranda topun solu). Bekleme: nefes, bas, kuyruk, kor titrer. Atis: fitil eli topa uzanir, kor parlar, irkilir. Kazanma: ziplar, eller yukari; kaybetme: bas egik.
+- oyun.js: topSon -> F3.yukle, topArabasiKare -> F3.kare, tilkiDurum / start0 -> F3.durum.
