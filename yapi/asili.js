@@ -6,32 +6,37 @@
 // - HALAT HIC YOK OLMAZ: bos halat + halka carpmanin etkisiyle daha hizli sallanir, sonra yavaslar ve kucuk bir salinimla asili kalir.
 //   Halatlarin hic fizik govdesi yok (toplar ve diger bloklar icinden gecer; aimAt yalniz bloklari secer).
 // - Test: ?asili=1 (V dizilimi), ?asili=2 (dalga), ?asili=3 (basamak, iki sira). Oyundaki her bolum bu test bolumuyle acilir, kayit yapilmaz.
-// v12.86 (Adem: 'ekran bos gorunuyor'): KALABALIK 3B dizilim. 18-20 blok, Z'de 3 katman (on z=+1.3, orta 0, arka -1.3 blok), katmanlar hem
-// yatayda (orta sira yarim aralik kaymis) hem yukseklikte (arkaya gittikce ~1.5 blok yukari) sasirtmali: arka sira on siranin ustunden / arasindan gorunur.
-// Sutun araligi 1.25 blok (eski 1.55): yapi ~%20 dar, kamera o kadar yakin (bloklar daha iri). Her (x, z) sutununda tek blok (halat ustten iner).
-// s: salinim yana en cok (birim); dar aralikta 0.18 (komsuyla bosluk 0.39). top: tek tek nisan alan bot 15-16 atista bitirdi (1: 16, 2: 16, 3: 15) -> top = bot + 4;
-// yildiz (win: kalan/top >= 0.4 -> 3, >= 0.15 -> 2): 3 yildiz en cok ~12 atis, yani TNT / zincirleme kirma ister; 2 yildiz bot kadar oynayana.
+// v12.86 (Adem: 'ekran bos gorunuyor'): KALABALIK 3B dizilim; v12.88 (Adem: 'cisim sayisini arttiralim', 'halat boylari kisadan uzuna'):
+// 24-26 blok, Z'de 4 katman (z = +1.95, +0.65, -0.65, -1.95 blok; on katman en alcak, arkaya gittikce ~1.4 blok yukari), katmanlar yarim aralik kaymis.
+// Her sekil soldan saga egik (EGIM): solda bloklar yukarida (halat kisa), saga dogru asagida (halat uzun) -> halatlar kisadan uzuna.
+// Sutun araligi 1.25 blok; her (x, z) sutununda tek blok (halat ustten iner). s: yana salinim (birim).
+// v12.88: halatlar topa fiziksel engel: ondeki blogun halati arkadaki blogu korur (once on sira temizlenir, halati yukari cekilir, yol acilir).
 const C7 = [-3.75, -2.5, -1.25, 0, 1.25, 2.5, 3.75], C6 = [-3.125, -1.875, -0.625, 0.625, 1.875, 3.125];
-const sira = (z, L, yf, s) => L.map(([x, t], n) => ({ x, z, t, y: yf(x, n), s: s || 0.18 }));
+const KZ = [1.95, 0.65, -0.65, -1.95], EGIM = 0.3;
+const sira = (z, L, yf, s) => L.map(([x, t], n) => ({ x, z, t, y: yf(x, n) - EGIM * x, s: s || 0.18 }));
+const kat = (n, sutun, turler, yf) => sira(KZ[n], sutun.map((x, i) => [x, turler[i]]), (x) => yf(x, n));
 export const ASILI_TEST = {
-  1: { ad: '3D Avize', top: 20, ip: [   // her katman U (ortasi en alcak), katmanlar arkaya dogru yukselir; on ortada ve arka ortada TNT, ortada uzun bloklar
-    ...sira(1.3, [[C7[0], 'ksBuz'], [C7[1], 'ksSandik'], [C7[2], 'oyK'], [C7[3], 'ksTNT'], [C7[4], 'oyK'], [C7[5], 'ksSandik'], [C7[6], 'ksBuz']], (x) => 0.9 + 0.42 * Math.abs(x)),
-    ...sira(0, [[-2.5, 'uz2M'], [C6[2], 'ksFici'], [C6[3], 'ksFici'], [2.5, 'uz2M']], (x) => 2.6 + 0.42 * Math.abs(x)),
-    ...sira(-1.3, [[C7[0], 'ksTas'], [C7[1], 'ksSiseM'], [C7[2], 'ksSandikM'], [C7[3], 'ksTNT'], [C7[4], 'ksSandikM'], [C7[5], 'ksSiseM'], [C7[6], 'ksTas']], (x) => 4.3 + 0.42 * Math.abs(x)),
-  ] },
-  2: { ad: 'Çift Dalga', top: 20, ip: [   // on ve orta katman ters fazli dalga, arkada yuksek dalga; dikey uzun direkler; 3 TNT
-    ...sira(1.3, C7.map((x, n) => [x, ['oyK', 'ksSandik', 'ksDirek', 'oyY', 'ksDirek', 'ksSandik', 'oyK'][n]]), (x) => 1.5 + 0.8 * Math.sin(x * 0.8)),
-    ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'][n]]), (x) => 3.3 - 0.8 * Math.sin(x * 0.8)),
-    ...sira(-1.3, C7.map((x, n) => [x, ['ksSandikM', 'ksTas', 'ksTNT', 'ksSiseB', 'ksTNT', 'ksTas', 'ksSandikM'][n]]), (x) => 5.0 + 0.8 * Math.sin(x * 0.8 + 1.2)),
-  ] },
-  3: { ad: 'Patlayıcı Salkım', top: 19, ip: [   // uzum salkimi: orta en uzun (en alcak), kenarlar kisa; 3 TNT salkimin icinde, patlayinca komsulari sarsar / kirar
-    ...sira(1.3, C7.map((x, n) => [x, ['ksBuz', 'ksSandik', 'oyM', 'ksTNT', 'oyM', 'ksSandik', 'ksBuz'][n]]), (x) => 0.9 + 0.2 * x * x),
-    ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksSiseB', 'ksSandikK', 'ksSandikK', 'ksSiseB', 'ksFici'][n]]), (x) => 2.3 + 0.2 * x * x),
-    ...sira(-1.3, [[-3.125, 'uz2Y'], [C7[2], 'ksTNT'], [C7[3], 'ksSandikM'], [C7[4], 'ksTNT'], [3.125, 'uz2Y']], (x) => 3.8 + 0.2 * x * x),
-  ] },
+  1: { ad: '3D Avize', top: 20, ip: (() => { const y = (x, n) => 1.2 + n * 1.4 + 0.42 * Math.abs(x);   // her katman U (ortasi en alcak); 2 TNT
+    return [...kat(0, C7, ['ksBuz', 'ksSandik', 'oyK', 'ksTNT', 'oyK', 'ksSandik', 'ksBuz'], y),
+      ...kat(1, C6, ['ksSiseY', 'ksFici', 'ksSandikK', 'ksSandikK', 'ksFici', 'ksSiseY'], y),
+      ...kat(2, C7, ['ksTas', 'ksSiseM', 'ksSandikM', 'ksTNT', 'ksSandikM', 'ksSiseM', 'ksTas'], y),
+      ...kat(3, [-2.5, C6[2], C6[3], 2.5], ['uz2M', 'ksBuz', 'ksBuz', 'uz2M'], y)]; })() },
+  2: { ad: 'Çift Dalga', top: 20, ip: (() => { const y = (x, n) => 1.5 + n * 1.4 + 0.75 * Math.sin(x * 0.8 + n * Math.PI);   // komsu katmanlar ters fazli dalga; dikey direkler; 3 TNT
+    return [...kat(0, C7, ['oyK', 'ksSandik', 'ksDirek', 'oyY', 'ksDirek', 'ksSandik', 'oyK'], y),
+      ...kat(1, C6, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'], y),
+      ...kat(2, C7, ['ksSandikM', 'ksTas', 'oyM', 'ksSiseB', 'oyM', 'ksTas', 'ksSandikM'], y),
+      ...kat(3, C6, ['ksBuz', 'ksSandik', 'ksTNT', 'ksTNT', 'ksSandik', 'ksBuz'], y)]; })() },
+  3: { ad: 'Patlayıcı Salkım', top: 19, ip: (() => { const y = (x, n) => 1.1 + n * 1.4 + 0.2 * x * x;   // uzum salkimi: orta en uzun; 3 TNT salkimin icinde
+    return [...kat(0, C7, ['ksBuz', 'ksSandik', 'oyM', 'ksTNT', 'oyM', 'ksSandik', 'ksBuz'], y),
+      ...kat(1, C6, ['ksFici', 'ksSiseB', 'ksSandikK', 'ksSandikK', 'ksSiseB', 'ksFici'], y),
+      ...kat(2, [-3.125, C7[2], C7[3], C7[4], 3.125], ['uz2Y', 'ksTNT', 'ksSandikM', 'ksTNT', 'uz2Y'], y),
+      ...kat(3, C6, ['ksTas', 'ksBuz', 'oyK', 'oyK', 'ksBuz', 'ksTas'], y)]; })() },
 };
 
-export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometries, balls, BR, temasFx }) {
+export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometries, balls, BR, temasFx, cekFx }) {
+  // v12.88 (Adem): vurulan / dusen blogun halati yukari hizla cekilip kaybolur (eski: sahnede kalip sallanir, ?halat=kal).
+  // Top halata FIZIKSEL carpar: sekip yon degistirir, icinden gecmez (eski: top etkilenmez, ?ipfiz=0).
+  const KAL = /[?&]halat=kal/.test(location.search), IPFIZ = !/[?&]ipfiz=0/.test(location.search), CEK = 0.45;
   const DK = {}, doku = (ad, k) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
     t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
   // plat5 ile ayni PBR kurali: BaseColor sRGB, Normal / ORM dogrusal; yansima 0.2-0.45
@@ -139,6 +144,7 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
     const wm = Math.sqrt(2 * (GH / k.Lb) * (1 - Math.cos(Math.min(0.5, 1.4 / k.Lb))));
     k.wx = Math.max(-wm, Math.min(wm, k.wx)); k.wz = Math.max(-wm * 0.7, Math.min(wm * 0.7, k.wz));
     k.Amin = Math.min(AMIN, 0.22 / k.Lb);
+    if (!KAL) { k.cek = 0; if (cekFx) cekFx(V.set(k.ax, b.position.y, k.az)); }   // yukari cekilme baslar
   }
   const AMIN = (1.4 * Math.PI) / 180;
   // halat kopyasi: capa P, yon QT, boy L (0: gizli). Uc parcasi halatin alt ucunda, olceksiz
@@ -169,6 +175,12 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
         }
       }
       gozYaz(k);
+      if (k.cek != null) {   // yukari cekilme: boy CEK sn'de hizlanarak (q^2) sifira iner, aci da duzelir; halka ucta yukari gider. Sonra gizli
+        if (k.gitti) continue; k.cek += dt; const q = Math.min(1, k.cek / CEK), Lr = k.L * (1 - q * q);
+        k.tx *= 1 - Math.min(1, dt * 6); k.tz *= 1 - Math.min(1, dt * 6);
+        V.set(Math.tan(k.tx), -1, Math.tan(k.tz)).normalize(); QT.setFromUnitVectors(DOWN, V); halatYaz(k, q >= 1 ? 0 : Lr); if (q >= 1) k.gitti = true;
+        continue;
+      }
       if (k.bos) {   // bos halat: analitik sarkac (fizik govdesi yok); enerji Amin genligine inene kadar soner, sonra hafif salinimla asili kalir
         const w2 = GH / k.Lb; k.son += dt;
         for (const ek of ['x', 'z']) {
@@ -207,16 +219,16 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
     for (const b of balls) {
       const p = b.body.position, o = b._asP || (b._asP = { x: p.x, y: p.y, z: p.z, ilk: 1 });
       if (!o.ilk && !b.sunk) for (const k of H) {
-        if (!k.ipM || !k.Lcur || (k.tb === b && ZAMAN - k.tt < 0.4)) continue;
+        if (!k.ipM || !k.Lcur || k.cek != null || (k.tb === b && ZAMAN - k.tt < 0.4)) continue;
         // hizli eleme: halatin x / z kutusu ile top yolunun kutusu
         if (Math.max(o.x, p.x) < Math.min(k.ax, k.ex) - RT || Math.min(o.x, p.x) > Math.max(k.ax, k.ex) + RT || Math.max(o.z, p.z) < Math.min(k.az, k.ez) - RT || Math.min(o.z, p.z) > Math.max(k.az, k.ez) + RT) continue;
         const r = parca(o.x, o.y, o.z, p.x, p.y, p.z, k.ax, k.capaY, k.az, k.ex, k.ey, k.ez);
-        if (r[0] < RT * RT && r[2] > 0.02) temas(k, b, r[2], (k.ax + (k.ex - k.ax) * r[2]) - (o.x + (p.x - o.x) * r[1]), (k.az + (k.ez - k.az) * r[2]) - (o.z + (p.z - o.z) * r[1]));
+        if (r[0] < RT * RT && r[2] > 0.02) { temas(k, b, r[2], (k.ax + (k.ex - k.ax) * r[2]) - (o.x + (p.x - o.x) * r[1]), (k.az + (k.ez - k.az) * r[2]) - (o.z + (p.z - o.z) * r[1]), r[1], o); break; }
       }
-      o.x = p.x; o.y = p.y; o.z = p.z; o.ilk = 0;
+      o.x = b.body.position.x; o.y = b.body.position.y; o.z = b.body.position.z; o.ilk = 0;
     }
   }
-  function temas(k, b, t, ox, oz) {   // ox, oz: toptan halata yatay kayma (top ipin hangi yanindan siyirdi)
+  function temas(k, b, t, ox, oz, sb, o) {   // ox, oz: toptan halata yatay kayma (top ipin hangi yanindan siyirdi); sb: top yolunda temas orani; o: onceki konum
     k.tb = b; k.tt = ZAMAN;
     const v = b.body.velocity, L = k.Lcur, dx = (k.ex - k.ax) / L, dy = (k.ey - k.capaY) / L, dz = (k.ez - k.az) / L, vd = v.x * dx + v.y * dy + v.z * dz;
     const px = v.x - dx * vd, pz = v.z - dz * vd, m = Math.hypot(px, pz); if (m < 1) return;
@@ -230,6 +242,14 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
     } else {   // dolu halat: ucundaki blok hafifce sarsilir (kancadan kurtulma esiginin cok altinda)
       const bv = Math.min(1.1, m * 0.015) * uc; k.c.body.velocity.x += ux * bv; k.c.body.velocity.z += uz * bv;
     }
+    if (IPFIZ) {   // v12.88 fiziksel carpisma: top ipin yuzeyine geri alinir, ipe dik hizi seker (e 0.35), ip / blok etkin kutlesi kadar;
+      // bos ip hafif (oran 0.35), dolu ip blokla bagli (0.55). Siyirma surtunmesi teget hizi %8 azaltir.
+      const P = b.body.position, bx = o.x + (P.x - o.x) * sb, by = o.y + (P.y - o.y) * sb, bz = o.z + (P.z - o.z) * sb;
+      let nx = -(ox || 0), nz = -(oz || 0), nl = Math.hypot(nx, nz); if (nl < 0.02) { nx = -px / m; nz = -pz / m; nl = 1; } nx /= nl; nz /= nl;   // ipten topa
+      const rx = bx + (ox || 0), rz = bz + (oz || 0), vn = v.x * nx + v.z * nz;
+      if (vn < 0) { const J = -(1.35 * vn) * (k.bos ? 0.35 : 0.55); v.x += nx * J; v.z += nz * J; const v2 = v.x * nx + v.z * nz, gx = v.x - nx * v2, gz = v.z - nz * v2; v.x = gx * 0.92 + nx * v2; v.z = gz * 0.92 + nz * v2; }
+      P.set(rx + nx * RT * 1.02, by, rz + nz * RT * 1.02); b.body.aabbNeedsUpdate = true;
+    }
     const a = k.ipM.geometry.getAttribute('aD'); a.setXYZW(k.ipI, Math.min(0.42, 0.2 + m * 0.005), ZAMAN, t, Math.atan2(uz, ux)); a.needsUpdate = true;
     if (temasFx) temasFx(V.set(k.ax + (k.ex - k.ax) * t, k.capaY + (k.ey - k.capaY) * t, k.az + (k.ez - k.az) * t), ux, uz, Math.min(1, m / 60));
   }
@@ -238,5 +258,5 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
     for (const m of IM) { scene.remove(m); if (m.userData.oz) m.geometry.dispose(); m.dispose(); }
     IM = []; H.length = 0;
   }
-  return { as, bitir, kare, temasBak, temas, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
+  return { KAL, IPFIZ, as, bitir, kare, temasBak, temas, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
 }

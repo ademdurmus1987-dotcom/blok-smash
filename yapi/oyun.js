@@ -59,7 +59,7 @@ const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
 const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=42') : null;
-const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=3') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
+const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
 const TOP4 = (Q.get('top4') === '1' || Q.get('yeni4') === '1' || TOP5) && TOP3 && !window.KORSAN;   // v12.3 deneme: arkadan okunan top arabasi; namlu agzi ekranin %76'sinda, araba tamamen gorunur
@@ -1719,7 +1719,7 @@ function asiliY() {
 }
 function asiliBuild(Y) {
   if (PLT) { PLT.birak(); PLT = null; }
-  if (!ASL) ASL = ASLM.asiliKur({ THREE, CANNON, world, scene, S, ENV: SENV, G: -world.gravity.y, mergeGeometries, balls, BR, temasFx: halatTemasFx });
+  if (!ASL) ASL = ASLM.asiliKur({ THREE, CANNON, world, scene, S, ENV: SENV, G: -world.gravity.y, mergeGeometries, balls, BR, temasFx: halatTemasFx, cekFx: halatCekFx });
   AKUP = -1; RZB = 0; DENGEVAR = false;
   const ip = Y.asili; let mx = 0, mz = 0, nz = 0; TOPY = 0;
   for (const q of ip) { mx = Math.max(mx, Math.abs(q.x) * S); mz = Math.max(mz, q.z * S); nz = Math.max(nz, -q.z * S); TOPY = Math.max(TOPY, (q.y + 1) * S); }
@@ -1741,6 +1741,9 @@ function halatTemasFx(p, ux, uz, k) {
   for (let i = 0; i < n; i++) { const m = spr(i ? '#e2c48e' : '#b88a4e', false, 0.85), v = new THREE.Vector3(ux * (1.2 + Math.random() * 1.5) + (Math.random() - 0.5), 0.4 + Math.random() * 0.9, uz * (1.2 + Math.random()) + (Math.random() - 0.5) * 0.6), s0 = 0.07 + Math.random() * 0.06;
     m.position.copy(p); fx(m, 0.45 + Math.random() * 0.2, (o, q, dt) => { v.y -= 3.2 * dt; o.position.addScaledVector(v, dt); o.scale.setScalar(s0 * (1 - q * 0.5)); o.material.opacity = 0.85 * (1 - q); }); }
   if (AC && !SV.sessiz && performance.now() - HTSES > 60) { HTSES = performance.now(); out(); gurultu(0.11, 3200, 1100, 0.035 + 0.03 * k, 'bandpass', 2.5); const t = AC.currentTime, f = 150 + Math.random() * 40; tone('triangle', f * 1.3, f, t, 0.16, 0.018 + 0.012 * k); }
+}
+function halatCekFx() {   // v12.88: halat yukari cekilirken kisa yukselen 'fiiit' (60 ms'de bir)
+  if (!AC || SV.sessiz || performance.now() - HTSES < 60) return; HTSES = performance.now(); out(); gurultu(0.26, 500, 2600, 0.03, 'bandpass', 1.4);
 }
 function asiliGizle() {   // tema / setPlat tablayi geri acmasin
   if (SIRK.mesh) SIRK.mesh.visible = false; LEG.visible = false; for (const o of [PL.top, PL.ring, PL.ring2, PL.ped, PL.pr, PL.base, PL.foot, PL.sh]) if (o) o.visible = false;
