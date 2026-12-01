@@ -715,6 +715,72 @@ def gulle():
     renk, nor, orm = pisir(dusuk, yuk, 'gulle', ao_renk=0.35, ao_mesafe=0.12, kafes=0.03, isin=0.08, metal_renk=True)
     bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'gulle', renk, nor, orm); disa(dusuk, 'gulle')
 
+# =========================================================================================
+# v12.83: direk (dikey ahsap blok), kurek (kol + uc + gobek) ve kalkan. Kurek / kalkan: eski engel3 geometrisi AYNEN (olcu, pivot, donus ekseni);
+# parcalar eski boyama kodundan (kose rengi) ya da merkeze uzakliktan malzemeye ayrilir, PBR pisirilir.
+# =========================================================================================
+def direk():
+    """Royal direk ile ayni kutu (1 x 2 x 1, bantla +-0.508): kasa ahsabi, 4 yuzde dikey duz oluklar (3 tahta), uclarda koyu celik bant 0.50 / 0.35 + percin"""
+    temizle(); H = 2.0; PAH = 0.07
+    dusuk = obj_bm('direk', pahli_kutu(1.0, H, 1.0, PAH, 3))
+    cer = ahsap_mat('cerceve', '#d98a36', '#9a5418', 0.45, 'Z'); tah = ahsap_mat('tahta', '#c8742a', '#8a4413', 0.62, 'Z')
+    oluk = Mat('oluk', '#3c1a06', 0.85); dm = celik_mat('demir', 0.5, 0.35)
+    for M in (cer, tah, oluk, dm): dusuk.data.materials.append(M.m)
+    for f in dusuk.data.polygons: f.material_index = 0 if kenar_mi(f, 0.97) else 1
+    ek, BZ = [], [sz * (H / 2 - 0.2) for sz in (-1, 1)]
+    for z in BZ:
+        q = kutu_kesici((0, 0, z), (1.016, 1.016, 0.12), 0.008, 'bant'); q.data.materials.append(dm.m); ek.append(q)
+        for ei, yon in ((1, -1), (1, 1), (0, -1), (0, 1)):
+            for t in (-0.25, 0.25):
+                m = [0, 0, z]; m[ei] = yon * 0.497; m[1 - ei] = t
+                q = kubbe(tuple(m), 0.022, 0.011, (ei, yon), 'percin', 10)   # bant yuzunden tasmaz: kutu Royal ile ayni (+-0.508); q.data.materials.append(dm.m); ek.append(q)
+    katil(dusuk, ek); yumusat(dusuk); yuk = kopya(dusuk, 'direk_yuksek')
+    kenar = [-H / 2 + PAH + 0.02] + [v for z in BZ for v in (z - 0.07, z + 0.07)] + [H / 2 - PAH - 0.02]
+    for a, b in zip(kenar[0::2], kenar[1::2]):   # bantlar arasinda dikey oluklar: her yuzde 2 oluk -> 3 duz tahta
+        c, L = (a + b) / 2, b - a
+        for ei, yon in ((1, -1), (1, 1), (0, -1), (0, 1)):
+            for t in (-1, 1):
+                m = [0, 0, c]; s_ = [0.024, 0.024, L]; m[ei] = yon * 0.5; s_[ei] = 0.05; m[1 - ei] = t / 6
+                boolean(yuk, kutu_kesici(tuple(m), tuple(s_), 0.004), malz=oluk.m)
+    yumusat(yuk, False)
+    renk, nor, orm = pisir(dusuk, yuk, 'direk', ao_renk=0.45, ao_mesafe=0.15, kafes=0.02, isin=0.08, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(dusuk, 'direk', renk, nor, orm); disa(dusuk, 'direk')
+
+def eski_engel(ad, kur, ao=0.18, ao_renk=0.4):
+    """model/engel3/<ad>.glb geometrisi aynen; kur() -> (mats, kural(kose_rengi, yuz_merkezi) -> mats indeksi); malzemeler sahne sifirlandiktan SONRA kurulur"""
+    temizle(); mats, kural = kur()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'model', 'engel3', ad + '.glb'))
+    o = [x for x in bpy.context.scene.objects if x.type == 'MESH'][0]; me = o.data; ca = me.color_attributes[0]
+    sec(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    me.materials.clear(); [me.materials.append(M.m) for M in mats]
+    for f in me.polygons: f.material_index = kural(tuple(ca.data[f.loop_indices[0]].color[:3]), f.center)
+    me.color_attributes.remove(ca); yumusat(o); yuk = kopya(o, ad + '_yuksek')
+    renk, nor, orm = pisir(o, yuk, ad, ao_renk=ao_renk, ao_mesafe=ao, kafes=0.015, isin=0.04, metal_renk=True)
+    bpy.data.objects.remove(yuk, do_unlink=True); son_malzeme(o, ad, renk, nor, orm); disa(o, ad)
+
+def kurek_parca(ad):
+    A = ahsap_mat('ahsap', '#d98a36', '#9a5418', 0.42, 'X', 0.22)   # cilali ahsap kanat (lif kol boyunca)
+    O = Mat('oluk', '#3c1a06', 0.85); D = demir_mat(); P = pirinc_mat()
+    if ad == 'kol':   # tahtalar ahsap, orta derz oluk, altin bantlar -> demir koruyucu serit
+        kural = lambda c, p: 0 if c[2] > 0.5 else 1 if c[0] < 0.2 else 2
+        return [A, O, D], kural
+    if ad == 'uc':    # kirmizi blok -> cilali ahsap kanat ucu, krem bant ve altin bag -> demir serit
+        kural = lambda c, p: 0 if (c[0] > 0.9 and c[1] < 0.2) else 2
+        return [A, O, D], kural
+    if ad == 'gobek':  # altin halkalar -> pirinc, kirmizi kubbe / koyu -> dovme demir
+        kural = lambda c, p: 3 if c[1] > 0.9 and c[0] > 0.15 else 2
+        return [A, O, D, P], kural
+
+def kalkan_mats():
+    A = ahsap_mat('ahsap', '#d98a36', '#9a5418', 0.5, 'Z', 0.22); D = demir_mat(); D.p.inputs['Metallic'].default_value = 0.6   # koyu celik 0.60 / 0.35
+    P = pirinc_mat()
+    def kural(c, p):
+        r = math.hypot(p.x, p.z)
+        if r < 0.5: return 2      # orta: kabartmali pirinc tilki amblemi + gobek
+        if r < 1.215: return 0    # govde halkalari: sicak ahsap
+        return 1                  # dis cerceve + 12 percin: koyu celik
+    return [A, D, P], kural
+
 if __name__ == '__main__':
     ne = ARGS[1:] or ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4']
     for a in ne:
@@ -729,4 +795,7 @@ if __name__ == '__main__':
         elif a in SISE: sise_pbr(a)
         elif a == 'kav1': kav_pbr()
         elif a in ('capa', 'halka', 'gulle'): globals()[a]()
+        elif a == 'direk': direk()
+        elif a in ('kol', 'uc', 'gobek'): eski_engel(a, lambda a=a: kurek_parca(a), ao=0.12)
+        elif a == 'kalkan': eski_engel('kalkan', kalkan_mats, ao=0.22, ao_renk=0.45)
         elif a.startswith('tas'): tas(int(a[3:]))

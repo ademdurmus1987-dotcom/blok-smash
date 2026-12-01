@@ -36,10 +36,11 @@ const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
 //   eskiden blok6 'kristal' kodla boyaniyordu; simdi buz1..buz4 (blok6 ile ayni olcu yuvarlamasi). Yalniz bunlar eskiye: ?pbr=-kristal
 // v12.80 PAKET 1: patili kup / uzun blok (kup1..4; notr doku x blok rengi, lake 0.36), kalas (1..3), fici (varil, kirmizi varilK), yildiz kutusu.
 //   Tek tek eskiye: ?pbr=-kup, -kalas, -varil, -yildiz
+// v12.83: direk (dikey ahsap blok; kasa ahsabi, dikey duz oluk, celik bant). Eskiye ?pbr=-direk
 // v12.81 SON PAKET: sise (sise1..3, damacana) ve kavanoz (kav1): notr cam (Royal boyama kurali: gri -> blok rengi, beyaz parlama beyaz, mantar / hasir /
 //   pirinc kapak oldugu gibi) + Normal + AO + Roughness (cam 0.12-0.16, vernik). Eskiye: ?pbr=-sise
 const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz',
-  'sise1', 'sise2', 'sise3', 'damacana', 'kav1'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
+  'sise1', 'sise2', 'sise3', 'damacana', 'kav1', 'direk'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
 for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
@@ -81,7 +82,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
       m.customProgramCacheKey = () => 'pbrbuz1';
     } else if (kup) {   // parlak lake / seramik oyuncak: puruz dokuda 0.32-0.40, ince vernik kenarda isigi temiz yakalar
       m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { color: new THREE.Color(boya || '#ffffff').multiplyScalar(1.6), aoMapIntensity: 0.7, clearcoat: 0.5, clearcoatRoughness: 0.14, envMapIntensity: 0.45 }));   // x1.6 + AO 0.7: Royal boyamayla ayni parlaklik, yansima 0.45'i asmadan (olculdu) (renk solmaz)
-    } else m = new THREE.MeshStandardMaterial(Object.assign(ayar, /^yildiz/.test(dosya) ? { envMapIntensity: 0.42, color: new THREE.Color(1.12, 1.12, 1.12) } : {}));
+    } else m = new THREE.MeshStandardMaterial(Object.assign(ayar, /^yildiz/.test(dosya) ? { envMapIntensity: 0.42, color: new THREE.Color(1.12, 1.12, 1.12) } : dosya === 'direk' ? { color: new THREE.Color(1.15, 1.15, 1.15) } : {}));
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {

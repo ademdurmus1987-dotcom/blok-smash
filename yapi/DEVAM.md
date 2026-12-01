@@ -468,3 +468,10 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
   img.decode() bitene kadar yenisi cikmaz (html.ykbekle); kartin arka plan resmi de decode sonrasi atanir, resim + yazi + cubuk ayni karede belirir. Acilis ekraninda (#load.resimyok) da parilti yok.
 - El ipucu: kural her bolum basinda (onceden yalniz kart yolunda); 6 sn sayaci yalniz oynanabilirken isler (inis bitmis, kart / menu kapali). #hint baslangicta gizli.
   Olcum: 6 / 156 / 256'da el bolum basinda yok, oynanabilir andan 6.2-7.1 sn sonra cikiyor; 1-5. bolumlerde hemen. Test icin ?olc ile window.__el.
+
+## v12.83 (1 Ara 2026): PBR — direk, kurek, kalkan
+- Direk: `pbr_bloklar.py direk` -> `model/pbr/direk.glb` (Royal ile ayni kutu +-0.508 x 2; kasa ahsabi, 4 yuzde dikey duz oluk, uclarda celik bant 0.50 / 0.35). Renk x1.15. Geri: `?pbr=-direk`.
+- Kurek (kol, uc, gobek) ve kalkan: eski engel3 geometrisi AYNEN (olcu, pivot, donus / salinim ekseni), parcalar eski boyama kodundan ya da merkeze uzakliktan malzemeye ayrildi:
+  kurek: cilali ahsap kanat + demir koruyucu serit, gobek dovme demir + pirinc halka; kalkan: koyu celik cerceve + 12 percin (0.60 / 0.35), ahsap govde, ortada pirinc tilki amblemi.
+  `model/engel3/{kol,uc,gobek,kalkan}_pbr.glb`; renk x1.35 / x1.2 / x1.15 (eski ton eslemesiz parlaklik). Geri: `?epbr=-kurek`, `?epbr=-kalkan` (hepsi `?epbr=0`).
+- Test 390x844: 31 (direk), 37 (kurek), 21 (kalkan) once / sonra (uretici/rapor/pbr5_kurek_kalkan_direk.jpg); geri anahtarlariyla eski gorunum birebir.

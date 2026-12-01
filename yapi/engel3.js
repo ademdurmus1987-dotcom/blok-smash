@@ -4,7 +4,8 @@ import { sekerBoya, sekerMat } from './seker.js?v=8';
 export const ENG3 = new URLSearchParams(location.search).get('eng3') !== '0' && !window.KORSAN;   // Adem 22 Kas: 'varsayilan yap'
 const T = { duvar: { govde: '#fb9a2e', sk: 'tahta' }, kol: { govde: '#fb9a2e', sk: 'tahta' }, uc: { govde: '#ee2234', sk: 'kutu' }, gobek: { govde: '#ee2234', sk: 'kutu' }, kalkan: { govde: '#ee2234', sk: 'kutu' },
   capa: { govde: '#4460c8', sk: 'kutu' }, halka: { govde: '#7186da', sk: 'kutu' }, top: { govde: '#8a34f0', sk: 'top' } };
-const EPBR = new URLSearchParams(location.search).get('epbr') !== '0', PBRK = ['capa', 'halka', 'top'];
+const PARLAK = { kol: 1.35, uc: 1.35, gobek: 1.2, kalkan: 1.15 };
+const EPBR = new URLSearchParams(location.search).get('epbr') !== '0', PBRK = ['capa', 'halka', 'top', 'kol', 'uc', 'gobek', 'kalkan'].filter((k) => !(/[?&]epbr=[^&]*-kurek/.test(location.search) && ['kol', 'uc', 'gobek'].includes(k)) && !(/[?&]epbr=[^&]*-kalkan/.test(location.search) && k === 'kalkan'));   // v12.83: kurek (kol, uc, gobek) ve kalkan; tek tek eskiye ?epbr=-kurek / ?epbr=-kalkan
 export function engel3Kur({ THREE, GLTFLoader, roundBox, ENV }) {
   const G = {}, MAT = {};
   // v12.81 PBR (Adem 30 Kas): capa (dovme demir 0.65 / 0.35 + pirinc 0.75 / 0.28), zincir baklasi, gulle -> model/engel3/<ad>_pbr.glb
@@ -14,6 +15,7 @@ export function engel3Kur({ THREE, GLTFLoader, roundBox, ENV }) {
     const q = m.material; if (q.map) q.map.colorSpace = THREE.SRGBColorSpace; for (const t of [q.normalMap, q.aoMap, q.roughnessMap, q.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
     const mat = new THREE.MeshStandardMaterial({ map: q.map, normalMap: q.normalMap, normalScale: q.normalScale.clone(), aoMap: q.aoMap, roughnessMap: q.roughnessMap, metalnessMap: q.metalnessMap,
       roughness: 1, metalness: 1, envMap: ENV || null, envMapIntensity: 0.45 });
+    if (PARLAK[k]) mat.color.setScalar(PARLAK[k]);   // v12.83 olculdu: eski ton eslemesiz engellerin parlakligi (yansima 0.45'i asmadan)
     mat.userData.yeni = 1; G[k] = { geometry: m.geometry, material: mat, ham: m.geometry, pbr: 1 }; ok();
   }, undefined, () => eski(k, ok));
   const eski = (k, ok) => new GLTFLoader().load('model/engel3/' + k + '.glb?v=1', (gl) => {
