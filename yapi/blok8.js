@@ -52,7 +52,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
     const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
-    const yol = (f) => BUZ5 && f === 'buz1' && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
+    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
     return Promise.all(DOSYA.map((f) => new Promise((ok) => {
       const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
         const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
@@ -82,7 +82,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     let m;
     if (buz) {   // parlak cam-buz: dusuk puruz (dokuda 0.12-0.18), yari saydam, ince vernik; kenarda beyaz-acik mavi fresnel, icte turkuaz derinlik
       m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { transparent: true, opacity: 0.94, clearcoat: 0.6, clearcoatRoughness: 0.08, emissive: new THREE.Color('#ffffff'), emissiveMap: k.map, emissiveIntensity: 0.2 }));
-      if (BUZ5 && dosya === 'buz1') Object.assign(m, { color: new THREE.Color(1.15, 1.15, 1.15), emissiveIntensity: 0.55, toneMapped: false, opacity: 0.97, envMapIntensity: 0.3 });   // v12.91: referans gibi aydinlik canli mavi (ton eslemesiz, icten isik)
+      if (BUZ5 && /^buz[1-4]$/.test(dosya)) Object.assign(m, { color: new THREE.Color(1.15, 1.15, 1.15), emissiveIntensity: 0.55, toneMapped: false, opacity: 0.97, envMapIntensity: 0.3 });   // v12.91: referans gibi aydinlik canli mavi (ton eslemesiz, icten isik)
       m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\n float frP = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); totalEmissiveRadiance += vec3( 0.72, 0.92, 1.0 ) * frP * 0.7;'); };
       m.customProgramCacheKey = () => 'pbrbuz1';

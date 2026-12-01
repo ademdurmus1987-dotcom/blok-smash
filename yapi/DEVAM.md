@@ -579,4 +579,4 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Adem: gercek buz, referans buz gibi (Smash oyunlari ekranlari). Uretici `yapi/uretici/blender/buz5_set.py` (pbr_bloklar yardimcilari, 1024 doku, on yuz UV 2.2 kat) -> `yapi/model/buz5/buz1.glb`.
 - Canli kobalt-gok mavisi gecis, acik pah cercevesi, kirik / dallanan beyaz catlaklar + soluk ince catlak, kiragi benegi. blok8.js `BUZ5` yalniz buz1 (uzun buzlar buz2-4 onaydan sonra pisirilecek, her biri ~10 dk).
 - Duzeltme: blok8 PBR tespiti yalniz model/pbr/ klasorune bakiyordu; buz5 duz boyali yuklenip koyu kaliyordu (Adem: cok koyu). Artik model/buz5 de PBR; cilali buz esleri (ksBuzC, oyLC ...) de yeni buzla; buz1 malzemesi ton eslemesiz, ic isik 0.55.
-- SIRADAKI: uzun buzlar buz2-4 pisirilecek (`blender -b --python yapi/uretici/blender/buz5_set.py -- buz2 buz3 buz4`, toplam ~30 dk), sonra blok8.js BUZ5 kosullarini /^buz[1-4]$/ yap (iki yer: yol ve pbrMat), CACHE artir. Adem onaylarsa ?buz5=1 varsayilan.
+- v12.92 (2 Ara): uzun buzlar buz2-4 de yeni buz (pisirildi, ?buz5=1). Adem onaylarsa ?buz5=1 varsayilan yapilacak.
