@@ -20,7 +20,7 @@ import { TOP3, sekerMat, sekerDuz } from './seker.js?v=8';
 import { GOR, gorSec } from './gorunum.js?v=3';
 import { hikayeKart } from './hikaye.js?v=4';
 import { TANIT } from './tanit.js?v=2';
-import { ykGoster, ykKapat } from './yukkart.js?v=7';   // v12.57 bolum hazirlanirken hikaye karti   // v12.55 yeni blogun ilk bolumu yalniz o bloktan   // v12.42 hikaye kartlari (Rako, firtina)
+import { ykGoster, ykKapat } from './yukkart.js?v=8';   // v12.57 bolum hazirlanirken hikaye karti   // v12.55 yeni blogun ilk bolumu yalniz o bloktan   // v12.42 hikaye kartlari (Rako, firtina)
 import { DOST, DOSTLAR, YARDIM, dostBolum, dostKafes, dostUc, dostEkran, dostOnYukle, dostVar, dostSonraki } from './dost.js?v=23';   // v12.20 deneme ?dost=1: kafesteki dost
 import { YOLCULUK, yolculukOynat, yolOnYukle } from './yolculuk.js?v=3';   // v12.44 Foxi'nin Yolculugu: kurtarmadan sonra gemi parcasi
 import { topModeli3 } from './top4.js?v=1';   // v12.3 deneme: arkadan okunan top arabasi (?top4=1)   // v12.2 Gardirop (eski ?gor=0)   // v11.7 (eski ?top3=0)
@@ -2910,13 +2910,15 @@ function r2Kivilcim(p) {
 // v12.76 (Adem 30 Kas, rakip videosu: 'butun cisimler platforma sirayla tek tek insin, toplu degil, seri'): VARSAYILAN, kapatma ?inis=0.
 // Bloklar alttan uste (ayni sirada soldan saga) TEK TEK, ekranin ustunden yercekimi gibi hizlanarak duser; her biri inince kisa ezilme + tikirti.
 // Iki blok arasi 0.025-0.07 sn (bolum basina toplam ~1.5 sn). Yalniz gorunus: fizik govdeleri yerinde uyur. Kart/menu acikken bekler.
-const INIS = Q.get('inis') !== '0';
+const INIS = Q.get('inis') !== '0', INISMAX = 1.5, DUS = 0.32;   // DUS: bir blogun dusus suresi (sn); INISMAX: butun kulenin inis suresi tavani (sn)
 const DROP = { t0: -1, n: 0, ses: 0, bekle: 0 };
 function dropBasla() { if (!INIS || K || TEST) return; const L = cubes.filter((c) => !c.out && c.mesh); if (!L.length) return;
   L.sort((a, b) => (a.body.position.y - b.body.position.y) || (a.body.position.x - b.body.position.x) || (a.body.position.z - b.body.position.z));
-  const N = L.length, ara = Math.max(0.025, Math.min(0.07, 1.4 / N)); L.forEach((c, i) => { c.dd = i * ara; c.dk = 0; c.dn = i; });
+  // v12.82 (Adem: 'bolum 256 ~7 sn bekletiyor'): TOPLAM sure tavani 1.5 sn (son blogun dususu + cokmesi dahil). Eski alt sinir 0.025 sn cok bloklu
+  // kulede sureyi uzatiyordu (280 blok x 0.025 = 7 sn); artik ara blok sayisina gore kuculur, kucuk kulede eskisi gibi en fazla 0.07 sn. Eski: ?inis=eski
+  const N = L.length, ara = Q.get('inis') === 'eski' ? Math.max(0.025, Math.min(0.07, 1.4 / N)) : Math.min(0.07, (INISMAX - DUS - 0.12) / Math.max(1, N - 1)); L.forEach((c, i) => { c.dd = i * ara; c.dk = 0; c.dn = i; });
   DROP.t0 = performance.now() / 1000; DROP.bekle = 1; DROP.n = N; DROP.ses = 0; DROP.H = Math.max(9, (TOPY || 6) * 1.6 + 8); }
-const DUS = 0.32;   // bir blogun dusus suresi (sn)
+
 function dropUygula() {
   if (DROP.t0 < 0) return; const H = DROP.H;
   if (DROP.bekle) {   // yukleme karti, yeni blok/engel karti, hikaye ya da ana sayfa acikken bloklar ekran disinda bekler
@@ -3179,7 +3181,11 @@ function c3Vur(c, p) { if (!c || c.out) return; C3F.vurus(c, c3Boy(c)); if (c3Ag
 // v10.44 (Adem 21 Kas): el ipucu ilk atista yumusakca kaybolur (oynak.css gecis); yeni bolumde ya da 4 sn hic dokunulmazsa geri gelir
 let SONDOK = performance.now();
 addEventListener('pointerdown', () => { SONDOK = performance.now(); try { const h = $('hint'); if (h && g && g.state === 'play' && h.style.opacity === '1' && g.shots < g.max) h.style.opacity = 0; } catch (e) {} }, true);
-setInterval(() => { try { const h = $('hint'); if (!h || !g || g.state !== 'play' || h.style.opacity === '1') return; if (performance.now() - SONDOK > (C3 ? 6000 : 4000) && g.shots > 0) h.style.opacity = 1; } catch (e) {} }, 400);
+// v12.82 (Adem: 'el 5. bolumden sonra yalniz 6 sn atis yapilmazsa ciksin'): sayac yalniz oyuncu gercekten oynayabilirken isler (bloklar inmis, kart / menu / yukleme
+// karti kapali); onceden yukleme suresi sayaca eklendigi icin el bolum basinda 2-3 sn'de cikiyordu.
+const elBekle = () => DROP.t0 >= 0 || $('ykart') || $('ysn') || $('hkart') || $('modal').classList.contains('on') || (M && M.durdur());
+if (Q.has('olc')) window.__el = () => ({ bekle: !!elBekle(), sondok: SONDOK });   // test: el ipucu sayaci
+setInterval(() => { try { const h = $('hint'); if (!h || !g || g.state !== 'play' || h.style.opacity === '1') return; if (elBekle()) { SONDOK = performance.now(); return; } if (performance.now() - SONDOK > (C3 ? 6000 : 4000) && g.shots > 0) h.style.opacity = 1; } catch (e) {} }, 400);
 // ---------------- v10.44 (Adem 21 Kas): OYUN HISSI 2 ----------------
 // Mikro kamera sarsintisi (dunya birimi, blok = 1.55): top carpinca 0.08-0.15 / 120 ms (hiza orantili), bomba ve buyuk cokuste 0.35 / 250 ms.
 // Sok dalgasi: carpma merkezinde hizla buyuyup kaybolan yari saydam beyaz halka. Kiymik: kirilan blokta 3-4 donerek savrulan minik kup.
@@ -4755,6 +4761,7 @@ function start0(L) {
   ggIade();
   LV = Math.max(1, Math.floor(+L) || 1); SV.L = LV; gorevKaydet(); save(); CAMI = 0; closeModal();   /* v3.21: (Adem) bolum acilinca kamera donmez, platform sabit gelir */ $('praise').innerHTML = '';
   setPofiCol(POFICOL[(LV - 1) % POFICOL.length]); buildLevel();
+  $('hint').style.opacity = C3 && LV > 5 && !PILOTQ ? 0 : 1; SONDOK = performance.now();   // v12.82: her bolum basinda (yalniz kart yolunda degil): ilk 5 bolumde el hemen, sonra yalniz 6 sn atissizlikta
   if (OYUN_TILKI && !K && !TEST_TILKISIZ && seciliKarakter(SV.max) === 'tilki') tilkiGoster().then(() => { TK.gor = !!TK.t; tilkiDurum('oyun'); if (TK.t) TK.t.oyna('selam', 1.4); }); else TK.gor = false;
   engKur(LV, levelOf(LV));
   STARTT = performance.now(); dropBasla();   // v12.75 (?r2=1)

@@ -460,3 +460,11 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
   engel4 (yengec, doner kapi, cark, ahtapot ...): dosenebilir PBR dokular (`doku/pbr/boya|ahsap|demir|pirinc|yelken`), ton eslemeli isik, kapida pahli kutular, parcalar arasi golge. Geri: `?epbr=0`.
 - Duzeltme: camMat'te yorum satiri `return m`'i yutmustu (siseler beyaz). Duzeltildi.
 - Test 390x844: 152, 156, 159, 198, 199 once/sonra (uretici/rapor/pbr4_son_paket.jpg). Gulle oyunda kamera gecisi yuzunden cekilemedi; malzeme oyunda dogrulandi, yakin plan ayri cizildi.
+
+## v12.82 (1 Ara 2026): kapanis cilasi — inis tavani, yukleme parlamasi, el ipucu
+- Kule inisi: toplam sure tavani 1.5 sn (son blogun dususu + cokmesi dahil); bloklar arasi ara blok sayisina gore (en fazla 0.07 sn, alt sinir yok).
+  Olcum (planlanan sure): 256 (336 blok) 8.8 -> 1.5 sn, 257 2.2 -> 1.5, 258 1.9 -> 1.5, 25 1.8 -> 1.5. Eski: ?inis=eski.
+- Yukleme karti parlamasi: lacivert zemindeki egik gri cizgi dugme parlamasi (.bs-parla, dokun.css, z 99990) idi. Kart acilinca silinir, resim
+  img.decode() bitene kadar yenisi cikmaz (html.ykbekle); kartin arka plan resmi de decode sonrasi atanir, resim + yazi + cubuk ayni karede belirir. Acilis ekraninda (#load.resimyok) da parilti yok.
+- El ipucu: kural her bolum basinda (onceden yalniz kart yolunda); 6 sn sayaci yalniz oynanabilirken isler (inis bitmis, kart / menu kapali). #hint baslangicta gizli.
+  Olcum: 6 / 156 / 256'da el bolum basinda yok, oynanabilir andan 6.2-7.1 sn sonra cikiyor; 1-5. bolumlerde hemen. Test icin ?olc ile window.__el.

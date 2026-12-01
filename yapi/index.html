@@ -166,7 +166,7 @@ html:not(.fonnet0) #bg{filter:blur(3px) saturate(1.1) brightness(1.07) contrast(
 <div class="rb"><button class="ib" id="home" aria-label="Duraklat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.6"/><rect x="14" y="4" width="5" height="16" rx="1.6"/></svg></button></div>
 </div>
 <div id="nm"></div>
-<div id="hint">Dokun ve ateş et!</div>
+<div id="hint" style="opacity:0">Dokun ve ateş et!</div>
 <div id="praise"></div>
 <div class="modal" id="modal"><div class="card" id="card"></div></div>
 <div id="load"><div class="a-bg"></div><video class="a-vid" muted autoplay playsinline webkit-playsinline preload="auto" poster="../karakter/acilis/acilis7_ilk.webp?v=1"></video><button class="a-ses" aria-label="Sesi aç"><svg class="t-ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Sesi aç</button><div class="a-isin"></div><div class="a-kapak"></div><h1 class="m-logo a-logo"><b>FOXI</b><span>SMASH</span></h1>
@@ -238,6 +238,7 @@ html:not(.fonnet0) #bg{filter:blur(3px) saturate(1.1) brightness(1.07) contrast(
   addEventListener('pointercancel', birak, true);
   // v4.8: (Adem 14 Kas, secim "parilti + yildiz") dugmenin ustunden parilti gecer, parmagin degdigi yerden yildizciklar sacilir
   function efekt(b, x, y) {
+    if (document.querySelector('#ykart.bekle,#load.resimyok')) return;   // v12.82: yukleme resmi cozulmeden parilti yok
     try {
       var r = b.getBoundingClientRect(); if (r.width < 4) return;
       var p = document.createElement('div'); p.className = 'bs-parla'; p.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;border-radius:' + getComputedStyle(b).borderRadius;
@@ -247,6 +248,6 @@ html:not(.fonnet0) #bg{filter:blur(3px) saturate(1.1) brightness(1.07) contrast(
   }
 })();
 </script>
-<script type="module" src="oyun.js?v=333"></script>
+<script type="module" src="oyun.js?v=334"></script>
 </body>
 </html>

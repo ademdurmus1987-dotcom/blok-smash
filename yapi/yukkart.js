@@ -36,7 +36,7 @@ function stil() {
   if (CSS) return; CSS = true; const s = document.createElement('style');
   const kenar = [[0, 3], [2, 2], [3, 0], [2, -2], [0, -3], [-2, -2], [-3, 0], [-2, 2]].map(([x, y]) => `${x}px ${y}px 0 #2a1606`).join(',');
   s.textContent = `#ykart{position:fixed;inset:0;z-index:71;background:#1b2a4a center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 18px calc(env(safe-area-inset-bottom,0px) + 34px);opacity:1;transition:opacity .2s ease-out;overflow:hidden}
-#ykart.cik{opacity:0}#ykart>*{transition:opacity .2s ease-out}#ykart.bekle>*{opacity:0}#ykart.bekle i,#ykart.bekle s{display:none}#ykart.bekle s{animation-play-state:paused}#ykart.bekle:before{opacity:0}#ykart:before{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(transparent,rgba(10,6,2,.32));pointer-events:none}
+html.ykbekle .bs-parla,html.ykbekle .bs-yil{display:none!important}#ykart.cik{opacity:0}#ykart>*{transition:opacity .2s ease-out}#ykart.bekle>*{opacity:0}#ykart.bekle i,#ykart.bekle s{display:none}#ykart.bekle s{animation-play-state:paused}#ykart.bekle:before{opacity:0}#ykart:before{content:'';position:absolute;left:0;right:0;bottom:0;height:30%;background:linear-gradient(transparent,rgba(10,6,2,.32));pointer-events:none}
 #ykart p{position:relative;margin:0 0 14px;max-width:370px;text-align:center;font:400 27px/1.18 var(--disp,system-ui);color:#fff;text-shadow:${kenar},0 5px 6px rgba(0,0,0,.45)}
 #ykart b{position:relative;font:400 21px/1 var(--disp,system-ui);color:#fff;text-shadow:${kenar};letter-spacing:.3px;min-width:150px;text-align:left}
 #ykart i{position:relative;display:block;width:min(48vw,190px);height:13px;margin-top:12px;border-radius:9px;background:rgba(40,24,8,.55);overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
@@ -61,16 +61,21 @@ export function ykGoster(dost) {
     DESTE = DESTE.filter((k) => ac.includes(k)); if (!DESTE.length) { DESTE = ac.slice().sort(() => Math.random() - 0.5); if (DESTE.length > 1 && DESTE[0][0] === son) DESTE.push(DESTE.shift()); }   // karisik deste: hepsi bir kez gorunmeden tekrar yok
     const k = DESTE.shift(); resim = '../karakter/acilis/yk2/k' + String(k[0]).padStart(2, '0') + '.webp?v=1'; yazi = k[1]; n = k[0]; }
   son = n;
-  E = document.createElement('div'); E.id = 'ykart'; E.style.backgroundImage = 'url(' + resim + ')';
+  E = document.createElement('div'); E.id = 'ykart';   // v12.82: arka plan resmi decode bitince atanir (asagida)
   let ss = ''; for (let k = 0; k < 9; k++) ss += `<s style="left:${(k * 11 + Math.random() * 8).toFixed(0)}%;animation-duration:${(5 + Math.random() * 4).toFixed(1)}s;animation-delay:-${(Math.random() * 6).toFixed(1)}s"></s>`;
   for (let k = 0; k < 8; k++) ss += `<s class="p" style="left:${(Math.random() * 96).toFixed(0)}%;animation-duration:${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 4).toFixed(1)}s"></s>`;
   E.innerHTML = ss + '<p></p><b>Yükleniyor</b><i><u></u></i>'; E.querySelector('p').textContent = yazi;
   const el = E; el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (hazir && performance.now() - t0 > 1500) kapa(el); });
   // v12.70 (hata): resim gelmeden koyu zeminde isiltilar, yaprak ve cubuk parlamasi havada kaliyordu: resim yuklenince hepsi 0.2 sn'de belirir
-  el.classList.add('bekle'); { const im = new Image(), ac = () => el.classList.remove('bekle'); im.src = resim; im.decode().then(ac, ac); }   // v12.72: cubuk, isilti ve yazi resim tamamen cozulene (img.decode) kadar gizli
+  // v12.82 (Adem: 'hamakli kartta lacivert zeminde egik gri parlama bir kare gorunuyor'): o parlama dugmeye basinca cikan .bs-parla (index.html efekt) idi;
+  // en ustte (z 99990) kalip resmi cozulmemis kartin ustunde gorunuyordu. Kart acilinca kalanlar silinir, resim cozulene kadar yenisi cikmaz (html.ykbekle);
+  // resim, yazi, cubuk ve isilti img.decode() bittikten sonra AYNI karede belirir.
+  for (const q of document.querySelectorAll('.bs-parla,.bs-yil')) q.remove();
+  document.documentElement.classList.add('ykbekle'); el.classList.add('bekle');
+  { const im = new Image(), ac = () => { el.style.backgroundImage = 'url(' + resim + ')'; requestAnimationFrame(() => { el.classList.remove('bekle'); document.documentElement.classList.remove('ykbekle'); }); }; im.src = resim; im.decode().then(ac, ac); }   // v12.72: cubuk, isilti ve yazi resim tamamen cozulene (img.decode) kadar gizli
   document.body.appendChild(el); requestAnimationFrame(dongu); return true;   // yeni acildi: cagiran, agir kurulumu kart cizildikten sonra baslatir
 }
-function kapa(el) { if (!el || !el.isConnected) return; el.classList.add('cik'); if (E === el) E = null; setTimeout(() => el.remove(), 220); }   // v12.70: 0.2 sn gecis
+function kapa(el) { if (!el || !el.isConnected) return; document.documentElement.classList.remove('ykbekle'); el.classList.add('cik'); if (E === el) E = null; setTimeout(() => el.remove(), 220); }   // v12.70: 0.2 sn gecis
 export function ykKapat() {
   if (!E) return; hazir = true; tH = performance.now() - t0; const el = E;
   setTimeout(() => kapa(el), Math.max(350, MIN - tH));
