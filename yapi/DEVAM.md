@@ -543,3 +543,15 @@ Calisma ipuclari (bulut oturumu):
 - Kivrilma / yaylanma dalgasi: halat malzemesinde vertex shader (aU: ip boyunca 0..1, kopya basina aD = genlik, zaman, temas noktasi, yon).
   Temas noktasinda 0.2-0.42 birim kivrilma + iki yana yayilan sonumlu dalga (1.6 sn); uclar sabit (sin(pi u)).
 - oyun.js halatTemasFx: 2-3 havuzlu lif / toz sprite (sari-kahve), bandpass hisirti (3200 -> 1100 Hz) + hafif ucgen vinlama (60 ms'de bir).
+
+## v12.88 (1 Ara 2026) — Asili bolum: halat cekilir, top halata carpar, 4 katman
+- Adem: 'halat vurulduktan sonra yukari cekilsin', 'halat boylari kisadan uzuna', 'top halata carpsin, icinden gecmesin', 'cisim sayisi artsin'.
+- Halat yukari cekilme: blok kirilinca / kancadan kurtulunca halat + halka 0.45 sn'de hizlanarak (q^2) yukari cekilir ve gizlenir (olculdu
+  20.7 -> 0, 0.4 sn), kisa yukselen 'fiiit' sesi. Eski (sahnede kalip sallanan bos halat): ?halat=kal.
+- Top - halat FIZIKSEL temas (v12.87 matematik kontrolu ustune): top ipin yuzeyine geri alinir, ipe dik hizi seker (e 0.35, ip etkin kutlesi:
+  bos 0.35 / dolu 0.55), teget hiz %8 azalir. Olculdu: z hizi -34.5 -> -9, top ipin onunde kaldi. Dolu ipte blok hafif sarsilir (dusmez).
+  Eski (top ipten gecer): ?ipfiz=0. Not: top arabasi asagida oldugu icin ust katmana atilan top cogunlukla on blogun govdesine carpar; ip
+  carpmasi blogun ustundeki ip kismina nisan alininca olur.
+- 4 katman (z = +1.95, +0.65, -0.65, -1.95 blok), 24 / 26 / 24 blok; her sekil soldan saga egik (EGIM 0.3: solda halat kisa, sagda uzun).
+- Top: bot 19 (1), 18 (2) atis -> 23, 22; 3. bolum olcumu yarim kaldi (Adem testi kesti), 1. bolumle ayni blok sayisi -> 23.
+- Ucgen ~170-180 bin, cizim cagrisi ~116-120 (24-26 halat).

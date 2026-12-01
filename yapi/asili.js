@@ -26,7 +26,7 @@ export const ASILI_TEST = {
       ...kat(1, C6, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'], y),
       ...kat(2, C7, ['ksSandikM', 'ksTas', 'oyM', 'ksSiseB', 'oyM', 'ksTas', 'ksSandikM'], y),
       ...kat(3, C6, ['ksBuz', 'ksSandik', 'ksTNT', 'ksTNT', 'ksSandik', 'ksBuz'], y)]; })() },
-  3: { ad: 'Patlayıcı Salkım', top: 19, ip: (() => { const y = (x, n) => 1.1 + n * 1.4 + 0.2 * x * x;   // uzum salkimi: orta en uzun; 3 TNT salkimin icinde
+  3: { ad: 'Patlayıcı Salkım', top: 23, ip: (() => { const y = (x, n) => 1.1 + n * 1.4 + 0.2 * x * x;   // uzum salkimi: orta en uzun; 3 TNT salkimin icinde
     return [...kat(0, C7, ['ksBuz', 'ksSandik', 'oyM', 'ksTNT', 'oyM', 'ksSandik', 'ksBuz'], y),
       ...kat(1, C6, ['ksFici', 'ksSiseB', 'ksSandikK', 'ksSandikK', 'ksSiseB', 'ksFici'], y),
       ...kat(2, [-3.125, C7[2], C7[3], C7[4], 3.125], ['uz2Y', 'ksTNT', 'ksSandikM', 'ksTNT', 'uz2Y'], y),
