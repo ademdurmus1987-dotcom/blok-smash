@@ -485,3 +485,26 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
 - Tas kemer: sahnede kullaniliyor (or. bolum 202; 26-156 arasi 8 bolumde yoktu). `kemer` blok6 kemerYap ile ayni profil (fizik kemerSekil ayni):
   yontma tas siralari, 9 dilimli acik tonlu kemer halkasi, kilit tasi; derzler kemer merkezine gore malzemede cizilip Normal + AO'ya pisirildi (Boolean derz daginik kaliyordu). Geri: `?pbr=-kemer`.
 - Test 390x844: 43, 60, 68, 202, 49 once / sonra (uretici/rapor/pbr6_duvar_sutun_kiris_kemer.jpg); geri anahtarlariyla eski gorunum birebir.
+
+## DEVIR NOTU (1 Ara 2026, oturum sonu) — yeni oturum buradan baslasin
+Durum: main = v12.84 (oyun.js v336, sw CACHE bloksmash-v278). Calisma dali claude/pbr-blocks-upgrade-557apt main ile ayni.
+
+Bu oturumda yapilanlar (ayrinti yukarida v12.78-v12.84):
+- PBR (512 BaseColor + Normal + ORM, tek malzeme GLB): kasa, TNT, tas, butun buzlar, patili kup / uzun blok, kalas, fici, yildiz, sise / kavanoz, direk, sutun, kiris, kemer
+  (`model/pbr/`, uretici `uretici/blender/pbr_bloklar.py`); top arabasi, platform ayagi + tabla (`pbr_top_ayak.py`, `doku/pbr/`); capa, zincir, gulle, kurek, kalkan, duvarlar
+  (`model/engel3/*_pbr.glb`); engel4 engelleri dosenebilir PBR doku. Her birinin geri anahtari CLAUDE.md'de.
+- v12.82: kule inisi 1.5 sn tavan, yukleme kartinda parlama decode sonrasi, el ipucu 5. bolumden sonra yalniz 6 sn atissizlikta.
+
+Kalan isler (oncelik sirasiyla):
+1. engel4 engellerinin kodla kurulan SEKLI (yengec, ahtapot, papagan, martilar, cark, balon, fici3, ikiz gulle): doku PBR, ama sekil kure / silindir; Blender modeli gerekir (35-49 bolum her biri).
+2. Kiris kr3 renkli idi, Adem istegiyle ahsap oldu (bolum 49 gibi renkli serit tasarimlarinda fark buyuk). Adem begenmezse: `?pbr=-kiris` ya da rengi koruyan (kup gibi notr doku) kiris modeli.
+3. Roket / bomba mermisi (ggRoket / rokMesh, kodla) ve kirilan blok parcalari (model/parcali) PBR degil (dusuk oncelik).
+4. Scenario Blender eklentisi (github.com/scenario-labs/blender-plugin) degerlendirildi: bloklar icin gereksiz; organik engel / karakter icin Adem'in bilgisayarinda tek modelle denenebilir (ucretli kredi, Blender 5.0-5.2).
+
+Calisma ipuclari (bulut oturumu):
+- Blender: `pip install bpy==5.3.0` (Python 3.13 venv) -> `python uretici/blender/pbr_bloklar.py -- <cikti> <ad...>`. Cycles CPU; bir model ~10-30 sn.
+- Yerel http sunucusu baslatma izni otomatik denetimden gecmeyebilir: ekran goruntusu icin `uretici/ekran_pw.js` (Playwright istekleri dosyadan karsilar, sunucu gerekmez).
+  `NODE_PATH=$(npm root -g) node yapi/uretici/ekran_pw.js . cikti 156,199 once_ "&pbr=0"`. Once / sonra icin main'i ayri klasore `git worktree add` ile ac.
+- Envanter: `envanter_bolum.js` (tarayicida 1-1200 tasarim + engel) sonra `envanter.mjs` (tur -> bolum sayisi). Kemer gibi turler dosyada olup sahnede olmayabilir: sahnede dogrula.
+- Pisirme dersleri: Cycles DIFFUSE renk pisirmesi metali karartir (metal_renk=True ile metal 0 iken pisir); yorum satiri ayni satirdaki kodu yutmasin (iki kez sisenin / sutunun cizimi bozuldu);
+  acik profilli torna parcasi EXACT Boolean birlesimde kapagi siler (kapali profil kullan); PBR modellerde renk oyunda eski parlakliga katsayiyla esitlenir (x1.15-1.6), yansima 0.45'i asmaz.
