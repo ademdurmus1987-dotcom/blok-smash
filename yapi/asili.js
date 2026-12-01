@@ -16,12 +16,12 @@ const KZ = [1.95, 0.65, -0.65, -1.95], EGIM = 0.3;
 const sira = (z, L, yf, s) => L.map(([x, t], n) => ({ x, z, t, y: yf(x, n) - EGIM * x, s: s || 0.18 }));
 const kat = (n, sutun, turler, yf) => sira(KZ[n], sutun.map((x, i) => [x, turler[i]]), (x) => yf(x, n));
 export const ASILI_TEST = {
-  1: { ad: '3D Avize', top: 20, ip: (() => { const y = (x, n) => 1.2 + n * 1.4 + 0.42 * Math.abs(x);   // her katman U (ortasi en alcak); 2 TNT
+  1: { ad: '3D Avize', top: 23, ip: (() => { const y = (x, n) => 1.2 + n * 1.4 + 0.42 * Math.abs(x);   // her katman U (ortasi en alcak); 2 TNT
     return [...kat(0, C7, ['ksBuz', 'ksSandik', 'oyK', 'ksTNT', 'oyK', 'ksSandik', 'ksBuz'], y),
       ...kat(1, C6, ['ksSiseY', 'ksFici', 'ksSandikK', 'ksSandikK', 'ksFici', 'ksSiseY'], y),
       ...kat(2, C7, ['ksTas', 'ksSiseM', 'ksSandikM', 'ksTNT', 'ksSandikM', 'ksSiseM', 'ksTas'], y),
       ...kat(3, [-2.5, C6[2], C6[3], 2.5], ['uz2M', 'ksBuz', 'ksBuz', 'uz2M'], y)]; })() },
-  2: { ad: 'Çift Dalga', top: 20, ip: (() => { const y = (x, n) => 1.5 + n * 1.4 + 0.75 * Math.sin(x * 0.8 + n * Math.PI);   // komsu katmanlar ters fazli dalga; dikey direkler; 3 TNT
+  2: { ad: 'Çift Dalga', top: 22, ip: (() => { const y = (x, n) => 1.5 + n * 1.4 + 0.75 * Math.sin(x * 0.8 + n * Math.PI);   // komsu katmanlar ters fazli dalga; dikey direkler; 3 TNT
     return [...kat(0, C7, ['oyK', 'ksSandik', 'ksDirek', 'oyY', 'ksDirek', 'ksSandik', 'oyK'], y),
       ...kat(1, C6, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'], y),
       ...kat(2, C7, ['ksSandikM', 'ksTas', 'oyM', 'ksSiseB', 'oyM', 'ksTas', 'ksSandikM'], y),
