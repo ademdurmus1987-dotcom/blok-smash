@@ -572,3 +572,5 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Oyuncak plastik mercan kabuk, krem karin, sapli iri gozler, gulumseme, yanak, iri kiskaclar; parcalar adla: kol_R/kol_L, bacak_R0..L2 (pivot eklemde).
 - engel4.js: `?e4m=1` ile model, yoksa eski kodla kurulan yengec. Fizik/hareket ayni. Sirada: papagan, martilar, ahtapot, cark, gulle, balon, fici3.
 - Canli Blender baslatma: `blender --python C:\Users\elgin\araclar\blender-mcp-indir\baslat2.py` (yeni eklenti blender_mcp'yi acar, sunucuyu baslatir).
+
+## v12.90 IPTAL (2 Ara 2026): topu atesleyen 3B Foxi (?foxi3=1) Adem istemedi ("istedigim gibi olmadi"), geri alindi (git gecmisinde 9971a12).
