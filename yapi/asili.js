@@ -31,7 +31,7 @@ export const ASILI_TEST = {
   ] },
 };
 
-export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometries }) {
+export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometries, balls, BR, temasFx }) {
   const DK = {}, doku = (ad, k) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
     t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
   // plat5 ile ayni PBR kurali: BaseColor sRGB, Normal / ORM dogrusal; yansima 0.2-0.45
@@ -42,6 +42,21 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
     pirinc: (() => { const o = doku('pirinc', 'orm'); return pbr('pirinc', '#f3c66a', { metalnessMap: o, metalness: 1, envMapIntensity: 0.45 }); })(),
     demir: (() => { const o = doku('demir', 'orm'); return pbr('demir', '#c9ced6', { metalnessMap: o, metalness: 1, envMapIntensity: 0.42 }); })(),
   };
+  // v12.87 ESNEK HALAT: top degince halatta kisa bir kivrilma + iki yana yayilan yaylanma dalgasi (vertex shader; fizik yok).
+  // Kopya basina aD = (genlik, baslangic zamani, temas noktasi 0..1 capadan uca, yatay yon acisi). Uclar (capa ve halka) sabit kalir: sin(pi u).
+  const UZ = { value: 0 };
+  MAT.halat.onBeforeCompile = (sh) => {
+    sh.uniforms.uZaman = UZ;
+    sh.vertexShader = 'attribute float aU;\nattribute vec4 aD;\nuniform float uZaman;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float yas = uZaman - aD.y;
+        if (yas >= 0.0 && yas < 1.6) {
+          float du = aU - aD.z, cep = abs(du) - yas * 1.3;
+          float kink = exp(-yas * 6.0) * exp(-du * du * 60.0);
+          float dalga = 0.7 * exp(-yas * 2.6) * exp(-cep * cep * 160.0) * sin(yas * 34.0);
+          float d = aD.x * (kink + dalga) * sin(3.14159 * aU);
+          transformed.x += cos(aD.w) * d; transformed.z += sin(aD.w) * d; } }`);
+  };
+  MAT.halat.customProgramCacheKey = () => 'asiliHalat1';
   const GH = G || 38;   // yercekimi (oyun: AGIR -38)
   // ---- olculer ----
   const RR = 0.064, RI = 0.06;   // burgu yaricapi, iplik yaricapi (halat kalinligi ~0.25; blok 1.55: oyun kamerasinda ~5 px okunur)
@@ -49,17 +64,17 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
   const UST = 0.06 + GOZ_R * 2 + HALKA_R * 2 - 0.05;   // blok ust yuzunden halat ucuna (goz civatasi + halka)
   // 3 iplikli burgulu halat: (0,0,0)'dan (0,-L,0)'a; uv halat dokusunu 0.32'de bir tekrarlar (plat5 halati gibi)
   function halatGeo(L) {
-    const tur = Math.max(2, Math.round(L / 0.45)), n = tur * 4, sg = 3, pos = [], nor = [], uv = [], idx = [];   // performans: 4 halka / tur, 3 kenarli iplik (yumusak normalle yuvarlak gorunur; halat basina ~3 bin ucgen)
+    const tur = Math.max(2, Math.round(L / 0.45)), n = tur * 4, sg = 3, pos = [], nor = [], uv = [], au = [], idx = [];   // performans: 4 halka / tur, 3 kenarli iplik (yumusak normalle yuvarlak gorunur; halat basina ~3 bin ucgen)
     for (let k = 0; k < 3; k++) {
       const b0 = pos.length / 3;
       for (let i = 0; i <= n; i++) {
         const s = i / n * L, b = s / L * tur * 6.2832 + k * 2.0944, cx = RR * Math.cos(b), cz = RR * Math.sin(b);
         for (let j = 0; j <= sg; j++) { const u = j / sg * 6.2832, ux = Math.cos(u + b), uz = Math.sin(u + b);
-          pos.push(cx + ux * RI, -s, cz + uz * RI); nor.push(ux, 0, uz); uv.push(s / 0.32, j / sg); }
+          pos.push(cx + ux * RI, -s, cz + uz * RI); nor.push(ux, 0, uz); uv.push(s / 0.32, j / sg); au.push(s / L); }
       }
       for (let i = 0; i < n; i++) for (let j = 0; j < sg; j++) { const a = b0 + i * (sg + 1) + j, b = b0 + (i + 1) * (sg + 1) + j, c = b0 + (i + 1) * (sg + 1) + j + 1, d = b0 + i * (sg + 1) + j + 1; idx.push(a, b, d, b, c, d); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setIndex(idx); g.computeBoundingSphere(); return g;
   }
   // v12.86 PERFORMANS: 20+ halatta her parca ayri cizim cagrisi olunca (halat basina 7) telefon zorlanir. Simdi hepsi InstancedMesh:
   // halatlar uzunluk kovalarina gore (kova boyu x1.12 adim, olcek farki en cok %6: burgu adimi gozle ayni), uc (sargi + halka) ve goz civatasi tek geometri.
@@ -101,7 +116,7 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
   function bitir() {
     const Lmin = Math.min(...H.map((k) => k.L)), kova = {};
     for (const k of H) { const b = Math.max(0, Math.round(Math.log(k.L / Lmin) / Math.log(1.12))); (kova[b] = kova[b] || []).push(k); }
-    for (const b in kova) { const Lb = Lmin * Math.pow(1.12, +b), g = halatGeo(Lb), m = im(g, MAT.halat, kova[b].length, true); kova[b].forEach((k, i) => { k.ipM = m; k.ipI = i; k.Lb0 = Lb; }); }
+    for (const b in kova) { const Lb = Lmin * Math.pow(1.12, +b), g = halatGeo(Lb), aD = new THREE.InstancedBufferAttribute(new Float32Array(kova[b].length * 4).fill(-99), 4); aD.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aD', aD); const m = im(g, MAT.halat, kova[b].length, true); kova[b].forEach((k, i) => { k.ipM = m; k.ipI = i; k.Lb0 = Lb; }); }
     const pir = H.filter((k) => !k.metal), dem = H.filter((k) => k.metal);
     const sar = im(SARGEO, MAT.sargi, H.length); H.forEach((k, i) => { k.sarI = i; }); k0.sar = sar;
     for (const [L, mat] of [[pir, MAT.pirinc], [dem, MAT.demir]]) { if (!L.length) continue; const u = im(UCGEO, mat, L.length), gz = im(GOZGEO, mat, L.length); L.forEach((k, i) => { k.ucM = u; k.gzM = gz; k.mI = i; }); }
@@ -129,17 +144,18 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
   // halat kopyasi: capa P, yon QT, boy L (0: gizli). Uc parcasi halatin alt ucunda, olceksiz
   function halatYaz(k, L) {
     if (!k.ipM) return;
-    if (L < 0.05) { k.ipM.setMatrixAt(k.ipI, SIFIR); k0.sar.setMatrixAt(k.sarI, SIFIR); k.ucM.setMatrixAt(k.mI, SIFIR); return; }
+    if (L < 0.05) { k.Lcur = 0; k.ipM.setMatrixAt(k.ipI, SIFIR); k0.sar.setMatrixAt(k.sarI, SIFIR); k.ucM.setMatrixAt(k.mI, SIFIR); return; }
     V2.set(k.ax, k.capaY, k.az); k.ipM.setMatrixAt(k.ipI, M4.compose(V2, QT, SC.set(1, L / k.Lb0, 1)));
-    V.set(0, -L, 0).applyQuaternion(QT).add(V2); M4.compose(V, QT, BIR); k0.sar.setMatrixAt(k.sarI, M4); k.ucM.setMatrixAt(k.mI, M4);
+    V.set(0, -L, 0).applyQuaternion(QT).add(V2); k.Lcur = L; k.ex = V.x; k.ey = V.y; k.ez = V.z; M4.compose(V, QT, BIR); k0.sar.setMatrixAt(k.sarI, M4); k.ucM.setMatrixAt(k.mI, M4);
   }
   function gozYaz(k) {   // blogun ust yuzunde (blok kuculurken / duserken onunla); blok sahneden kalkinca gizli
     if (!k.gzM) return; const m = k.c.mesh;
     if (k.c.out || !m.parent || !m.visible) { k.gzM.setMatrixAt(k.mI, SIFIR); return; }
     M4.compose(m.position, m.quaternion, m.scale).multiply(M5.makeTranslation(0, k.h / 2, 0)); k.gzM.setMatrixAt(k.mI, M4);
   }
+  let ZAMAN = 0;
   function kare(dt) {
-    if (!H.length) return; dt = Math.min(dt, 0.05);
+    if (!H.length) return; dt = Math.min(dt, 0.05); ZAMAN += dt; UZ.value = ZAMAN;
     for (const k of H) {
       const c = k.c;
       if (!k.bos) {
@@ -169,12 +185,58 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometri
       if (L >= 0.05) { V.multiplyScalar(1 / L); QT.setFromUnitVectors(DOWN, V); }
       halatYaz(k, Math.min(L, k.L * 1.5));
     }
+    if (balls && balls.length && dt > 0) temasBak();
     for (const m of IM) m.instanceMatrix.needsUpdate = true;
+  }
+  // ---- v12.87 top - halat temasi: yalniz matematik (fizik govdesi yok, top hic etkilenmez) ----
+  // Top bir karede ~1.6 birim ilerler: tek nokta kontrolu ipi atlar. Topun bu karedeki yolu (onceki -> simdiki konum) ile halat dogrusu
+  // arasindaki en kisa uzaklik (iki dogru parcasi, Ericson) top yaricapi + halat kalinligindan kucukse temas. 3 top x 20 halat ~60 kucuk hesap / kare.
+  const RT = (BR || 0.47) + RR + RI + 0.04;
+  function parca(p1x, p1y, p1z, q1x, q1y, q1z, p2x, p2y, p2z, q2x, q2y, q2z) {   // [uzaklik^2, s (top yolu 0..1), t (halat 0..1)]
+    const d1x = q1x - p1x, d1y = q1y - p1y, d1z = q1z - p1z, d2x = q2x - p2x, d2y = q2y - p2y, d2z = q2z - p2z, rx = p1x - p2x, ry = p1y - p2y, rz = p1z - p2z;
+    const a = d1x * d1x + d1y * d1y + d1z * d1z, e = d2x * d2x + d2y * d2y + d2z * d2z, f = d2x * rx + d2y * ry + d2z * rz;
+    let s = 0, t = 0;
+    if (a < 1e-8) { t = Math.min(1, Math.max(0, f / e)); }
+    else { const c = d1x * rx + d1y * ry + d1z * rz, b = d1x * d2x + d1y * d2y + d1z * d2z, dn = a * e - b * b;
+      s = dn > 1e-8 ? Math.min(1, Math.max(0, (b * f - c * e) / dn)) : 0; t = (b * s + f) / e;
+      if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); } }
+    const x = p1x + d1x * s - (p2x + d2x * t), y = p1y + d1y * s - (p2y + d2y * t), z = p1z + d1z * s - (p2z + d2z * t);
+    return [x * x + y * y + z * z, s, t];
+  }
+  function temasBak() {
+    for (const b of balls) {
+      const p = b.body.position, o = b._asP || (b._asP = { x: p.x, y: p.y, z: p.z, ilk: 1 });
+      if (!o.ilk && !b.sunk) for (const k of H) {
+        if (!k.ipM || !k.Lcur || (k.tb === b && ZAMAN - k.tt < 0.4)) continue;
+        // hizli eleme: halatin x / z kutusu ile top yolunun kutusu
+        if (Math.max(o.x, p.x) < Math.min(k.ax, k.ex) - RT || Math.min(o.x, p.x) > Math.max(k.ax, k.ex) + RT || Math.max(o.z, p.z) < Math.min(k.az, k.ez) - RT || Math.min(o.z, p.z) > Math.max(k.az, k.ez) + RT) continue;
+        const r = parca(o.x, o.y, o.z, p.x, p.y, p.z, k.ax, k.capaY, k.az, k.ex, k.ey, k.ez);
+        if (r[0] < RT * RT && r[2] > 0.02) temas(k, b, r[2], (k.ax + (k.ex - k.ax) * r[2]) - (o.x + (p.x - o.x) * r[1]), (k.az + (k.ez - k.az) * r[2]) - (o.z + (p.z - o.z) * r[1]));
+      }
+      o.x = p.x; o.y = p.y; o.z = p.z; o.ilk = 0;
+    }
+  }
+  function temas(k, b, t, ox, oz) {   // ox, oz: toptan halata yatay kayma (top ipin hangi yanindan siyirdi)
+    k.tb = b; k.tt = ZAMAN;
+    const v = b.body.velocity, L = k.Lcur, dx = (k.ex - k.ax) / L, dy = (k.ey - k.capaY) / L, dz = (k.ez - k.az) / L, vd = v.x * dx + v.y * dy + v.z * dz;
+    const px = v.x - dx * vd, pz = v.z - dz * vd, m = Math.hypot(px, pz); if (m < 1) return;
+    // itme yonu: topun gidis yonu + siyirdigi yana (top ipin solundan gecerse ip saga savrulur). Toplar cogunlukla kameradan uzaga gittigi icin
+    // yalniz gidis yonu ekranda zor secilirdi; yana bilesen salinimi okunur kilar ve fiziksel olarak da dogru.
+    const on = Math.hypot(ox || 0, oz || 0), yx = on > 0.02 ? ox / on : 0, yz = on > 0.02 ? oz / on : 0, kx = px / m * 0.55 + yx * 0.45, kz = pz / m * 0.55 + yz * 0.45, kl = Math.hypot(kx, kz) || 1;
+    const ux = kx / kl, uz = kz / kl, uc = 0.3 + 0.7 * t;   // capaya yakin temas az, uca yakin temas cok savurur
+    if (k.bos) {   // bos halat: aciya itki (ucun hizi birim/sn), sonra yine yavaslayip asili kalir
+      const vt = Math.min(2.6, Math.max(0.8, m * 0.05)) * uc, wm = Math.sqrt(2 * (GH / k.Lb) * (1 - Math.cos(Math.min(0.5, 1.6 / k.Lb))));
+      k.wx = Math.max(-wm, Math.min(wm, k.wx + (ux * vt) / k.Lb)); k.wz = Math.max(-wm * 0.7, Math.min(wm * 0.7, k.wz + (uz * vt * 0.7) / k.Lb)); k.son = 0;
+    } else {   // dolu halat: ucundaki blok hafifce sarsilir (kancadan kurtulma esiginin cok altinda)
+      const bv = Math.min(1.1, m * 0.015) * uc; k.c.body.velocity.x += ux * bv; k.c.body.velocity.z += uz * bv;
+    }
+    const a = k.ipM.geometry.getAttribute('aD'); a.setXYZW(k.ipI, Math.min(0.42, 0.2 + m * 0.005), ZAMAN, t, Math.atan2(uz, ux)); a.needsUpdate = true;
+    if (temasFx) temasFx(V.set(k.ax + (k.ex - k.ax) * t, k.capaY + (k.ey - k.capaY) * t, k.az + (k.ez - k.az) * t), ux, uz, Math.min(1, m / 60));
   }
   function temizle() {
     for (const k of H) if (!k.bos) { world.removeConstraint(k.con); world.removeBody(k.capa); }
     for (const m of IM) { scene.remove(m); if (m.userData.oz) m.geometry.dispose(); m.dispose(); }
     IM = []; H.length = 0;
   }
-  return { as, bitir, kare, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
+  return { as, bitir, kare, temasBak, temas, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
 }

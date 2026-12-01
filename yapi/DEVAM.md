@@ -533,3 +533,13 @@ Calisma ipuclari (bulut oturumu):
 - Top: tek tek nisan alan bot 16 / 16 / 15 atista bitirdi -> top 20 / 20 / 19 (3 yildiz en cok ~12 atis: zincir ister).
 - PERFORMANS: halat, uc halkasi, goz civatasi InstancedMesh (halatlar uzunluk kovalarina gore, x1.12). Cizim cagrisi 18-20 halatli bolumde
   ~110-117 (eski 11 halatta 176); ucgen ~135-146 bin (halat ~3 bin x 20). oyun.js asiliKur'a mergeGeometries verir, ASL.bitir() kovalari kurar.
+
+## v12.87 (1 Ara 2026) — Asili bolum: esnek halat temasi
+- Adem: 'top halatlarin icinden hayalet gibi geciyor'. Halatlarin hala fizik govdesi YOK (top hic yavaslamaz / sapmaz; olculdu 79.1 -> 78.5,
+  yalniz yercekimi). asili.js temasBak(): her karede topun bu kareki yolu (onceki -> simdiki konum) ile her halat dogrusu arasindaki en kisa
+  uzaklik (iki dogru parcasi); top yaricapi + halat kalinligindan kucukse temas. Ayni top ayni ipe 0.4 sn'de bir. 18 halat x 2 top: 0.0035 ms / kare.
+- Tepki: bos halat aciya itki (gidis yonu %55 + topun siyirdigi yan %45, uca yakin temas daha cok; olculen yana savrulma 0.64 birim, sonra soner);
+  dolu halatta blok en cok 1.1 birim/sn sarsilir (kurtulma esigi 8.5'in cok altinda).
+- Kivrilma / yaylanma dalgasi: halat malzemesinde vertex shader (aU: ip boyunca 0..1, kopya basina aD = genlik, zaman, temas noktasi, yon).
+  Temas noktasinda 0.2-0.42 birim kivrilma + iki yana yayilan sonumlu dalga (1.6 sn); uclar sabit (sin(pi u)).
+- oyun.js halatTemasFx: 2-3 havuzlu lif / toz sprite (sari-kahve), bandpass hisirti (3200 -> 1100 Hz) + hafif ucgen vinlama (60 ms'de bir).
