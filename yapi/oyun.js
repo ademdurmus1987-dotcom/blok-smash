@@ -36,8 +36,7 @@ import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
 import { patlamaKur } from './fx/patlama.js?v=4';
-import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=7';
-import { foxi3Kur } from './foxi3.js?v=1';   // v12.90 deneme: topu atesleyen 3B Foxi (?foxi3=1)   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
+import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=7';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
 import { C3, cila3Kur } from './cila3.js?v=2';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
@@ -1544,7 +1543,6 @@ function capaMesh() {
   return g;
 }
 const E3 = engel3Kur({ THREE, GLTFLoader, roundBox, ENV });   // v11.1
-const F3 = foxi3Kur({ THREE, GLTFLoader, ENV });   // v12.90
 const E4 = engel4Kur({ THREE, CANNON, S, SEK, ENV, C2: C3, roundBox, GLTFLoader, floorAt: (x, z) => floorAt(x, z), patla: (x, y, z) => { const p = new THREE.Vector3(x, y, z); burst(p, '#ff4050', 18, 9); burst(p, '#fff0d8', 10, 6); } });   // v12
 E3.hazir.then(() => { for (const k of ['kol', 'uc', 'gobek', 'duvar']) if (E3.G[k]) PERV[k] = E3.G[k]; });
 function pervParca(k) { const m = new THREE.Mesh(PERV[k].geometry, PERV[k].material); m.castShadow = true; return m; }
@@ -2713,7 +2711,7 @@ function topHalat(g) {
   g.setAttribute('color', new THREE.BufferAttribute(d, 4)); const m = sekerMat(THREE, g, { sk: 'kutu' }); m.emissive.set('#201004'); return m;
 }
 function topSon(G, mz) {
-  TC.gun = new THREE.Group(); TC.gun.add(G); TC.holder.add(TC.gun); TC.pro = true; gorUygula(); F3.yukle(TC.holder);
+  TC.gun = new THREE.Group(); TC.gun.add(G); TC.holder.add(TC.gun); TC.pro = true; gorUygula();
   TC.muzzle.set(0, 1.3, mz); TC.h = 1.8; TC.w = 2.3; TC.info = { pro: true };
   TC.w0 = TC.w; const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 1, 64), new THREE.MeshStandardMaterial({ color: '#f4e8d6', roughness: 0.55 }));
   pad.receiveShadow = true; TC.holder.add(pad); TC.pad = pad;
@@ -2733,7 +2731,6 @@ function topArabasiKare(dt) {
   TC.gun.rotation.x = -k * 0.05;
   TC.kor.material.opacity = Math.min(1, r * 1.4); TC.kor.material.color.setRGB(1, 0.35 + r * 0.5, 0.1 + r * 0.4);
   if (TOP4 && Q.get('dalga') !== '0') namluDalga(r);
-  F3.kare(dt, r);
   TC.halka.forEach((h, i) => { const ph = (TC.ti * 0.9 - i * 0.22) % 3; h.material.emissiveIntensity = 0.35 + Math.max(0, 1 - Math.abs(ph - 0.5) * 3) * 0.9 + r * 0.8; });
 }
 // v12.4 (Adem: 'ates ederken top arabasinin popo kismi genisleme efekti, animasyon filmlerdeki gibi'): atista namlunun arkasi siser,
@@ -2816,7 +2813,6 @@ function tilkiCiz() {
 }
 // durum: 'oyun' (platforma donuk bekler), 'kazan', 'kaybet'
 function tilkiDurum(d) {
-  F3.durum(d);   // v12.90
   if (!TK.t) return; TK.t.dur();
   if (d === 'kazan') { TK.yawH = 0.1; TK.t.bak(0); TK.t.oyna('sevin'); }
   else if (d === 'kaybet') { TK.yawH = 0.25; TK.t.bak(0); TK.t.oyna('uzul'); }
@@ -4807,7 +4803,6 @@ function start(L) {
 // v12.68 (performans): platform ve top arabasindaki burgulu halatlar (~45 bin ucgen) golge haritasina cizilmez; ekranda birkac piksel, golgeleri gorunmuyordu. Eski: ?halatg=1
 function halatGolge() { if (Q.get('halatg') === '1') return; scene.traverse((o) => { if (o.isMesh && o.castShadow && /halat/i.test((o.name || '') + ' ' + ((o.parent && o.parent.name) || ''))) o.castShadow = false; }); }
 function start0(L) {
-  F3.durum('oyun');   // v12.90
   ggIade();
   LV = Math.max(1, Math.floor(+L) || 1); SV.L = LV; gorevKaydet(); save(); CAMI = 0; closeModal();   /* v3.21: (Adem) bolum acilinca kamera donmez, platform sabit gelir */ $('praise').innerHTML = '';
   setPofiCol(POFICOL[(LV - 1) % POFICOL.length]); buildLevel();
