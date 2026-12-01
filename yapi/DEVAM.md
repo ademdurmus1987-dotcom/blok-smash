@@ -475,3 +475,13 @@ Bir kez (25. bolum, r2) beyaz bloklarin kahverengi gorundugu goruldu; 4 tekrar d
   kurek: cilali ahsap kanat + demir koruyucu serit, gobek dovme demir + pirinc halka; kalkan: koyu celik cerceve + 12 percin (0.60 / 0.35), ahsap govde, ortada pirinc tilki amblemi.
   `model/engel3/{kol,uc,gobek,kalkan}_pbr.glb`; renk x1.35 / x1.2 / x1.15 (eski ton eslemesiz parlaklik). Geri: `?epbr=-kurek`, `?epbr=-kalkan` (hepsi `?epbr=0`).
 - Test 390x844: 31 (direk), 37 (kurek), 21 (kalkan) once / sonra (uretici/rapor/pbr5_kurek_kalkan_direk.jpg); geri anahtarlariyla eski gorunum birebir.
+
+## v12.84 (1 Ara 2026): PBR son sert yuzey paketi — duvarlar, sutun, kiris, kemer
+- Kayan / surgulu / inip kalkan duvar: engel3 duvar geometrisi AYNEN (olcu, hareket ekseni / hizi kodda ayni). Ahsap panel, koyu celik dikme + percin (0.55 / 0.35),
+  krem bantlar ince pirinc aksan, orta tilki amblemi pirinc. `model/engel3/duvar_pbr.glb`, renk x1.25. Geri: `?epbr=-duvar`.
+- Sutun / mor sutun: `pbr_bloklar.py sutun` (Royal pl_sutun kutusu): yivli lake govde, pahli taban / baslik bilezikleri; doku notr, renk bugunku blok6 renginden
+  (sutun #8790c4, mor sutun turkuaz #2aa9b4). Geri: `?pbr=-sutun`.
+- Kiris kr3: `kiris3` (3 x 1 x 1, kalas / direk ahsabi, duz oluk, iki celik kelepce). Adem'in istegiyle renkli kirisler ahsap oldu. Geri: `?pbr=-kiris`.
+- Tas kemer: sahnede kullaniliyor (or. bolum 202; 26-156 arasi 8 bolumde yoktu). `kemer` blok6 kemerYap ile ayni profil (fizik kemerSekil ayni):
+  yontma tas siralari, 9 dilimli acik tonlu kemer halkasi, kilit tasi; derzler kemer merkezine gore malzemede cizilip Normal + AO'ya pisirildi (Boolean derz daginik kaliyordu). Geri: `?pbr=-kemer`.
+- Test 390x844: 43, 60, 68, 202, 49 once / sonra (uretici/rapor/pbr6_duvar_sutun_kiris_kemer.jpg); geri anahtarlariyla eski gorunum birebir.

@@ -40,7 +40,10 @@ const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
 // v12.81 SON PAKET: sise (sise1..3, damacana) ve kavanoz (kav1): notr cam (Royal boyama kurali: gri -> blok rengi, beyaz parlama beyaz, mantar / hasir /
 //   pirinc kapak oldugu gibi) + Normal + AO + Roughness (cam 0.12-0.16, vernik). Eskiye: ?pbr=-sise
 const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz',
-  'sise1', 'sise2', 'sise3', 'damacana', 'kav1', 'direk'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
+  'sise1', 'sise2', 'sise3', 'damacana', 'kav1', 'direk', 'sutun', 'kiris3', 'kemer'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
+// v12.84: tas kemer (kemer; blok6 kemerYap ile ayni profil, yontma tas + kilit tasi; ?pbr=-kemer),
+// sutun / mor sutun (sutun; notr lake, renk bugunku blok6 renginden) ve kiris kr3 (kiris3; kalas ahsabi + celik kelepce). Eskiye ?pbr=-sutun / -kiris
+for (const f of ['sutun', 'kiris3', 'kemer']) if (PBR.includes(f) && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok: inmezse blok6 cizimi kalir
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
 for (const f of ['buz2', 'buz4']) if (PBR.includes(f) && KRISTAL && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok; inmezse blok6 kristali kalir
 export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
@@ -68,7 +71,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     m.color.multiplyScalar(1.5); m.userData.pbr = 1; m.needsUpdate = true; return m;   // x1.5 olculdu: eski cam parlakligi (yansima 0.45'i asmadan)
   }
   function pbrMat(k, dosya, boya) {   // boya: blok rengi (patili kup: doku notr, renk malzemeden -> doygunluk korunur)
-    const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya), kup = /^kup/.test(dosya);
+    const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya), kup = /^kup/.test(dosya) || dosya === 'sutun';   // sutun: kup gibi lake + renk
     if (k.map) k.map.colorSpace = THREE.SRGBColorSpace;
     for (const t of [k.normalMap, k.aoMap, k.roughnessMap, k.metalnessMap]) if (t) t.colorSpace = THREE.NoColorSpace;
     for (const t of [k.map, k.normalMap, k.aoMap, k.roughnessMap]) if (t) t.anisotropy = 4;
@@ -86,6 +89,9 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {
+    if (PBR.includes('sutun') && (k === 'ksSutun' || k === 'ksMorSutun')) return ['sutun', 1];
+    if (PBR.includes('kiris3') && /^kr3[A-Z]$/.test(k)) return ['kiris3', 0, 'yar'];
+    if (PBR.includes('kemer') && k === 'ksKemer') return ['kemer', 0];
     if (KRISTAL) {   // v12.79: kristal (turkuaz buz) kupler ve uzun bloklar PBR buz modeliyle; olcu blok6 kristaliyle ayni ('yar')
       if (/^oy[AL]$/.test(k)) return ['buz1', 0, 'yar'];
       const b = /^uz([1-4])L$/.exec(k); if (b) return ['buz' + b[1], 0, 'yar'];
@@ -142,7 +148,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   }
   // k: tur adi, hex: govde rengi, boy: Vector3 eski modelin olculeri
   function yap(k, hex, boy) {
-    if (HAZ[k]) return HAZ[k]; const d = dosyaOf(k); if (!d) return null; const S = M[d[0]]; if (!S || !boy) return null;
+    if (HAZ[k]) return HAZ[k]; const d = dosyaOf(k); if (d && d[0] === 'sutun') hex = /Mor/.test(k) ? '#2aa9b4' : '#8790c4'; /* v12.84: blok6'nin bugun cizdigi renk (mor yerine turkuaz) */ if (!d) return null; const S = M[d[0]]; if (!S || !boy) return null;
     if (d[2] === 'yar') { const Sk = 1.55, yar = (v) => Math.max(0.5, Math.round(v / Sk * 2) / 2) * Sk; boy = new THREE.Vector3(yar(boy.x) * 0.994, yar(boy.y) * 0.992, yar(boy.z) * 0.992); }   // blok6.yap ile ayni olcu
     const geo = S.geo.clone(), b = S.geo.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
     geo.translate(-c.x, -c.y, -c.z); geo.scale(boy.x / z.x, boy.y / z.y, boy.z / z.z); geo.computeBoundingBox(); geo.computeBoundingSphere();
