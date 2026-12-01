@@ -9,21 +9,22 @@
 // v12.86 (Adem: 'ekran bos gorunuyor'): KALABALIK 3B dizilim. 18-20 blok, Z'de 3 katman (on z=+1.3, orta 0, arka -1.3 blok), katmanlar hem
 // yatayda (orta sira yarim aralik kaymis) hem yukseklikte (arkaya gittikce ~1.5 blok yukari) sasirtmali: arka sira on siranin ustunden / arasindan gorunur.
 // Sutun araligi 1.25 blok (eski 1.55): yapi ~%20 dar, kamera o kadar yakin (bloklar daha iri). Her (x, z) sutununda tek blok (halat ustten iner).
-// s: salinim yana en cok (birim); dar aralikta 0.18 (komsuyla bosluk 0.39). top: top sayisi (bot atislariyla dengelendi, 3 yildiz zincir ister).
+// s: salinim yana en cok (birim); dar aralikta 0.18 (komsuyla bosluk 0.39). top: tek tek nisan alan bot 15-16 atista bitirdi (1: 16, 2: 16, 3: 15) -> top = bot + 4;
+// yildiz (win: kalan/top >= 0.4 -> 3, >= 0.15 -> 2): 3 yildiz en cok ~12 atis, yani TNT / zincirleme kirma ister; 2 yildiz bot kadar oynayana.
 const C7 = [-3.75, -2.5, -1.25, 0, 1.25, 2.5, 3.75], C6 = [-3.125, -1.875, -0.625, 0.625, 1.875, 3.125];
 const sira = (z, L, yf, s) => L.map(([x, t], n) => ({ x, z, t, y: yf(x, n), s: s || 0.18 }));
 export const ASILI_TEST = {
-  1: { ad: '3D Avize', top: 16, ip: [   // her katman U (ortasi en alcak), katmanlar arkaya dogru yukselir; on ortada ve arka ortada TNT, ortada uzun bloklar
+  1: { ad: '3D Avize', top: 20, ip: [   // her katman U (ortasi en alcak), katmanlar arkaya dogru yukselir; on ortada ve arka ortada TNT, ortada uzun bloklar
     ...sira(1.3, [[C7[0], 'ksBuz'], [C7[1], 'ksSandik'], [C7[2], 'oyK'], [C7[3], 'ksTNT'], [C7[4], 'oyK'], [C7[5], 'ksSandik'], [C7[6], 'ksBuz']], (x) => 0.9 + 0.42 * Math.abs(x)),
     ...sira(0, [[-2.5, 'uz2M'], [C6[2], 'ksFici'], [C6[3], 'ksFici'], [2.5, 'uz2M']], (x) => 2.6 + 0.42 * Math.abs(x)),
     ...sira(-1.3, [[C7[0], 'ksTas'], [C7[1], 'ksSiseM'], [C7[2], 'ksSandikM'], [C7[3], 'ksTNT'], [C7[4], 'ksSandikM'], [C7[5], 'ksSiseM'], [C7[6], 'ksTas']], (x) => 4.3 + 0.42 * Math.abs(x)),
   ] },
-  2: { ad: 'Çift Dalga', top: 17, ip: [   // on ve orta katman ters fazli dalga, arkada yuksek dalga; dikey uzun direkler; 3 TNT
+  2: { ad: 'Çift Dalga', top: 20, ip: [   // on ve orta katman ters fazli dalga, arkada yuksek dalga; dikey uzun direkler; 3 TNT
     ...sira(1.3, C7.map((x, n) => [x, ['oyK', 'ksSandik', 'ksDirek', 'oyY', 'ksDirek', 'ksSandik', 'oyK'][n]]), (x) => 1.5 + 0.8 * Math.sin(x * 0.8)),
     ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'][n]]), (x) => 3.3 - 0.8 * Math.sin(x * 0.8)),
     ...sira(-1.3, C7.map((x, n) => [x, ['ksSandikM', 'ksTas', 'ksTNT', 'ksSiseB', 'ksTNT', 'ksTas', 'ksSandikM'][n]]), (x) => 5.0 + 0.8 * Math.sin(x * 0.8 + 1.2)),
   ] },
-  3: { ad: 'Patlayıcı Salkım', top: 15, ip: [   // uzum salkimi: orta en uzun (en alcak), kenarlar kisa; 3 TNT salkimin icinde, patlayinca komsulari sarsar / kirar
+  3: { ad: 'Patlayıcı Salkım', top: 19, ip: [   // uzum salkimi: orta en uzun (en alcak), kenarlar kisa; 3 TNT salkimin icinde, patlayinca komsulari sarsar / kirar
     ...sira(1.3, C7.map((x, n) => [x, ['ksBuz', 'ksSandik', 'oyM', 'ksTNT', 'oyM', 'ksSandik', 'ksBuz'][n]]), (x) => 0.9 + 0.2 * x * x),
     ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksSiseB', 'ksSandikK', 'ksSandikK', 'ksSiseB', 'ksFici'][n]]), (x) => 2.3 + 0.2 * x * x),
     ...sira(-1.3, [[-3.125, 'uz2Y'], [C7[2], 'ksTNT'], [C7[3], 'ksSandikM'], [C7[4], 'ksTNT'], [3.125, 'uz2Y']], (x) => 3.8 + 0.2 * x * x),

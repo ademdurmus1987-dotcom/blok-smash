@@ -523,3 +523,13 @@ Calisma ipuclari (bulut oturumu):
 - Dogrulama (390x844, Playwright + YP.run): 1 kazanildi (10 atis), 2 toplar bitince kaybet geldi, 3 oynandi; bos halatlar sahnede kaldi.
   Ucgen: asili bolum ~115-130 bin (halat basina ~3-4 bin). Not: basliksiz tarayici oyunu ~0.1x hizla akitir; testte YP.run kullan.
 - Kalan: gercek bolum dizisine yerlestirme (hangi bolumler), yeni tur karti ('Asili Bolum'), telefonda 60 FPS olcumu.
+
+## v12.86 (1 Ara 2026) — Asili bolum: kalabalik 3B dizilim
+- Adem: 'tek sira, az blok, ekran bos'. Uc test bolumu yeniden: 1 3D Avize (18), 2 Cift Dalga (20), 3 Patlayici Salkim (18). Z'de 3 katman
+  (on +1.3, orta 0, arka -1.3 blok), orta sira yarim aralik kaymis, katmanlar arkaya dogru ~1.5 blok yukari: arka sira gorunur.
+- Sutun araligi 1.25 blok (eski 1.55), yana salinim 0.18: yapi dar, kamera yakin. On sira blogu 26.5 px -> 32 px (%21 iri, 390x844 olculdu).
+- uz2 (2 birim yatay patili) ve ksDirek (2 birim dikey) uzun bloklar; her bolumde 2-3 TNT. Sert sallanan / kurtulan blok komsuya carpip
+  onu da kirabiliyor (kup-kup carpismasi: kir esigi x2.2); TNT yaricapin %80'i icindekini kancadan kurtarir.
+- Top: tek tek nisan alan bot 16 / 16 / 15 atista bitirdi -> top 20 / 20 / 19 (3 yildiz en cok ~12 atis: zincir ister).
+- PERFORMANS: halat, uc halkasi, goz civatasi InstancedMesh (halatlar uzunluk kovalarina gore, x1.12). Cizim cagrisi 18-20 halatli bolumde
+  ~110-117 (eski 11 halatta 176); ucgen ~135-146 bin (halat ~3 bin x 20). oyun.js asiliKur'a mergeGeometries verir, ASL.bitir() kovalari kurar.
