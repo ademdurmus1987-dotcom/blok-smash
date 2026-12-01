@@ -508,3 +508,18 @@ Calisma ipuclari (bulut oturumu):
 - Envanter: `envanter_bolum.js` (tarayicida 1-1200 tasarim + engel) sonra `envanter.mjs` (tur -> bolum sayisi). Kemer gibi turler dosyada olup sahnede olmayabilir: sahnede dogrula.
 - Pisirme dersleri: Cycles DIFFUSE renk pisirmesi metali karartir (metal_renk=True ile metal 0 iken pisir); yorum satiri ayni satirdaki kodu yutmasin (iki kez sisenin / sutunun cizimi bozuldu);
   acik profilli torna parcasi EXACT Boolean birlesimde kapagi siler (kapali profil kullan); PBR modellerde renk oyunda eski parlakliga katsayiyla esitlenir (x1.15-1.6), yansima 0.45'i asmaz.
+
+## v12.85 (1 Ara 2026) — ASILI / SALLANAN BOLUM (deneme, ?asili=1|2|3)
+- Duvar, sutun, kemer, kiris PBR'i zaten varsayilandi (v12.84; blok8 PBR listesi, engel3 duvar). Degisiklik gerekmedi.
+- Yeni modul `yapi/asili.js` (yalniz `?asili=` varken yuklenir). Platform yok; bloklar ekran ustunun disindaki capadan sarkan 3 iplikli burgulu
+  halatin (doku/pbr/halat_*) ucundaki pirinc halkada (doku/pbr/pirinc_*; celik blokta demir), blogun ustunde goz civatasi.
+- Fizik: blok dinamik; capa (sekilsiz sabit govde) ile PointToPoint rijit sarkac. Genlik aci ama yana en cok ~0.3 birim (komsuya degmez);
+  her halat kendi boyuna gore dogal periyot, farkli faz (altin aci). Enerji hedefte tutulur; vurulunca buyuk sallanir, yavasca soner.
+- Kancadan kurtulma: top darbesi > 7 (celik 13), blok hizi > 8.5, TNT yaricapinin %80'i icinde; kirilan blok normal kirilir.
+  Bos halat + halka analitik sarkacla (fizik govdesi yok) once hizli sallanir, sonra ~1.4 derece (en cok 0.22 birim) salinimla kalir.
+- oyun.js: levelOf/buildLevel -> asiliBuild (tabla fizigi ve gorunusu kapali, cila3 temas golgesi kapali), engel yok, egri plani yok,
+  kayit yok; asili blogun salinimi 'hareket' sayilmaz (yoksa toplar bitince kaybetme gelmezdi). Dusen blok GONE_Y altina inince sayilir -> kazanma ayni.
+- Test bolumleri: 1 Asili V (7, TNT ortada), 2 Sallanan Dalga (8, celik + sise + patili kup), 3 Halat Basamaklari (11, iki sira, arkada TNT).
+- Dogrulama (390x844, Playwright + YP.run): 1 kazanildi (10 atis), 2 toplar bitince kaybet geldi, 3 oynandi; bos halatlar sahnede kaldi.
+  Ucgen: asili bolum ~115-130 bin (halat basina ~3-4 bin). Not: basliksiz tarayici oyunu ~0.1x hizla akitir; testte YP.run kullan.
+- Kalan: gercek bolum dizisine yerlestirme (hangi bolumler), yeni tur karti ('Asili Bolum'), telefonda 60 FPS olcumu.

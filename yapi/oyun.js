@@ -58,7 +58,9 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=42') : null; let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=42') : null;
+const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=1') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
+ let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
 const TOP4 = (Q.get('top4') === '1' || Q.get('yeni4') === '1' || TOP5) && TOP3 && !window.KORSAN;   // v12.3 deneme: arkadan okunan top arabasi; namlu agzi ekranin %76'sinda, araba tamamen gorunur
 const AYAK4 = Q.get('ayak4') !== '0' || Q.get('yeni4') === '1';   // v12.5 VARSAYILAN (Adem onayladi), eski iki ayak ?ayak4=0   // v12.3 deneme: tek kalin platform ayagi
@@ -68,7 +70,7 @@ try { const d = JSON.parse(localStorage.getItem(SKEY) || 'null'); if (d) SV = Ob
 if (Array.isArray(SV.dost)) SV.dost = SV.dost.filter((id, i, a) => DOSTLAR.some((x) => x.id === id) && a.indexOf(id) === i);
 // v6.12 (Adem 18 Kas): bolum duzenleyici (duzenle.html) -> index.html?dene=1: her bolum cizilen bolumle kurulur, ilerleme kaydedilmez
 const DENEQ = !K && !PILOTQ && Q.has('dene') ? (() => { try { const v = JSON.parse(localStorage.getItem('bs_dene') || 'null'); if (!v || !v.c || !v.c.length) return null; const Y = { ad: v.ad || 'Benim Bölümüm', veri: 1, engel: [], ek: 0, make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }; if (v.top) Y.top = v.top; if (v.pl) Y.pl = v.pl; if (v.don) Y.don = v.don; return Y; } catch (e) { return null; } })() : null;
-const save = () => { if (PILOTQ || DENEQ || window.__bsSifir) return;   /* PILOT / DENE: kayit yok */ try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
+const save = () => { if (PILOTQ || DENEQ || ASLQ || window.__bsSifir) return;   /* PILOT / DENE: kayit yok */ try { localStorage.setItem(SKEY, JSON.stringify(SV)); } catch (e) {} };
 // v3.0: M = merkez (yapi/merkez.js). Korsan modunda ve testte yoktur; o zaman eski kartlar calisir.
 let M = null;
 const FIZ2 = Q.get('fiz') !== 'eski';   // v12.1: gercekci vurus ve kirilma, kiymik-platform carpismasi (eski: ?fiz=eski)
@@ -1159,6 +1161,7 @@ function engelEk(L, Y) {
   return [{ t, hiz: 0.9 + 0.4 * d, ek: ENG4HAVUZ.includes(t) ? 2 : 1 }];
 }
 function engelOf(L, Y) {
+  if (Y && Y.asili) return [];   // v12.85: asili bolumde engel yok
   if (Y && Y.tanit) return [];   // v12.55: tanitim bolumunde engel yok, yalniz yeni blok
   { const qe = Q.get('engel'); if (['kapi', 'kapi2', 'giyotin', 'kurek', 'kalkan', 'kayan', 'capa', 'surgu', 'yukari'].concat(ENG4HAVUZ).includes(qe)) return [{ t: qe }]; }   // deneme: ?engel=<tur> her bolumde   // deneme: ?engel=kapi|kapi2|giyotin her bolumde
   if (Y && Y.veri) return ENGFAZLA ? engelEk(L, Y) : Y.engel;   // v5.0: kayitli bolumun engeli uretimde secildi
@@ -1172,7 +1175,7 @@ function engelOf(L, Y) {
 }
 const UCACHE = new Map(); let DENE = null;   // v5.0: DENE: dogrulayicinin verdigi bolum (YP.dene)
 function asansorMu(L) { return Q.get('asansor') === '1' || (Q.get('asansor') !== '0' && L >= 5 && L % 4 === 1); }
-function levelOf(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
+function levelOf(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
 // v6.13: kup listesindeki 5. alan platform numarasi (0, 1, ...); bolumun pl dizisi platformlarin yeri ve hareketi
 
 // ---------------- fizik ----------------
@@ -1197,7 +1200,7 @@ const CUBESHAPE = new CANNON.Box(new CANNON.Vec3(S / 2, S / 2, S / 2)), FICISHAP
 let LV = 1, g = null;
 const cubes = [], balls = [], CUBE_OF = new Map();
 function clearLevel() {
-  clearPX(); if (PAT) PAT.temizle();
+  clearPX(); if (PAT) PAT.temizle(); if (ASL) ASL.temizle();
   for (const c of cubes) { world.removeBody(c.body); scene.remove(c.mesh); if (c.cr) { scene.remove(c.cr); c.cr.material.dispose(); } if (c.rim) { scene.remove(c.rim); c.rim = null; } }   // v6.29: onceki bolumden kalan kar/kum yiginlari sahnede kaliyordu
   for (const b of balls) { world.removeBody(b.body); scene.remove(b.mesh); }
   for (const d of DEB) scene.remove(d.m); for (const s of SPL) scene.remove(s.m);
@@ -1673,6 +1676,7 @@ function buildLevel() {
   clearLevel(); RZB = 0; DENGEVAR = false;   // v5.0: tahterevalli her fonda (PLS[0].den)
   if (PILOTQ) return PLT.kur();   // PILOT: platform + parcalar pilot.js'te (parcaKur / bolumBasla ortak)
   if (PLTA) { const Ys = levelOf(LV); if (Ys.sekil && PLTA.hazir(Ys.sekil)) { PLT = PLTA; return PLT.kur(Ys.sekil, Ys); } if (PLT) { PLT.birak(); PLT = null; } }   // v9.0: sekil bolumu ana oyunda
+  if (ASLM && levelOf(LV).asili) return asiliBuild(levelOf(LV));   // v12.85
   let Y = levelOf(LV); AKUP = -1; if (!K && engelOf(LV, Y).some((e) => e.t === 'kapi2')) { Y = anahtarBolum(Y); AKUP = Y.anahtarI; }   // v3.21: anahtarli kapi bolumu: arkada kapili yapi, onde anahtar kuplu kucuk yapi
   const made = Y.make(), list = convertLevel(made, LV);
   list.forEach((c, n) => { c[4] = made[n][4] || 0; });
@@ -1705,6 +1709,34 @@ function buildLevel() {
   PLS.push({ body: platBody, mesh: SIRK.mesh, leg: LEG, x: 0, z: 0, cx: 0, r: R, rz: RZ, kay: null, ph: 0, den: dengeMu(LV, Y) ? 1 : 0, eg: 0, cy: 0, th: 0.375, dmax: Y.veri && Y.denge ? 0.2 : 0 }); DENGEVAR = !!PLS[0].den; platBody.position.set(0, 0, 0); LEG.position.set(0, 0, 0); if (SIRK.mesh) SIRK.mesh.position.set(0, 0, 0);
   if (PLAT5) PLS[0].kos = list.map(([i, , k, col]) => { const o = olcu(col); return [(Math.abs(i - ci) + o[0]) * S, (Math.abs(k - ck) + o[2]) * S]; });   // v12.6: daire/elips platform butun kupleri icine alsin
   addCubes(Y, list, () => [ci, ck, 0, 0]); if (YER) fit();   // v9.4: cerceve kuplerin kutusuna gore (kupler artik var)
+}
+// v12.85 (Adem 1 Ara): ASILI / SALLANAN BOLUM (asili.js). Platform yok: bloklar ekranin ustunden sarkan halatlarin ucunda; x / y / z blok
+// biriminde (y: blogun alt yuzu). Halatlarin tavani kamera kurulduktan sonra ekran ustunun hemen disina konur, boylece boylar dizilime gore degisir.
+let ASLY = null;
+function asiliY() {
+  if (ASLY) return ASLY; const d = ASLM.ASILI_TEST[ASLQ];
+  return (ASLY = { ad: d.ad, veri: 1, engel: [], asili: d.ip, top: d.ip.length + 3, make: () => d.ip.map((q) => [0, 0, 0, q.t, 0]) });
+}
+function asiliBuild(Y) {
+  if (PLT) { PLT.birak(); PLT = null; }
+  if (!ASL) ASL = ASLM.asiliKur({ THREE, CANNON, world, scene, S, ENV: SENV, G: -world.gravity.y });
+  AKUP = -1; RZB = 0; DENGEVAR = false;
+  const ip = Y.asili; let mx = 0, mz = 0, nz = 0; TOPY = 0;
+  for (const q of ip) { mx = Math.max(mx, Math.abs(q.x) * S); mz = Math.max(mz, q.z * S); nz = Math.max(nz, -q.z * S); TOPY = Math.max(TOPY, (q.y + 1) * S); }
+  R = Math.max(3.4, mx + S); RZ = Math.max(2.4, mz + S * 0.8); RZB = nz + S * 0.8;
+  while (platBody.shapes.length) platBody.removeShape(platBody.shapes[0]);   // tabla fizigi yok: dusen blok zemine (GY) iner, ekrandan cikmis sayilir
+  platBody.quaternion.set(0, 0, 0, 1); platBody.angularVelocity.set(0, 0, 0); PANG = 0; platBody.position.set(0, 0, 0);
+  PLS.push({ body: platBody, mesh: SIRK.mesh, leg: LEG, x: 0, z: 0, cx: 0, r: R, rz: RZ, kay: null, ph: 0, den: 0, eg: 0, cy: 0, th: 0.375, dmax: 0, asili: 1 });
+  POFI.z = RZ + 5.6; pedG.position.copy(POFI); PF.holder.position.copy(POFI);
+  const cs = ip.map((q) => parcaKur(q.t, 0, (ghh) => [q.x * S, q.y * S + ghh / 2, q.z * S]));
+  fit(); TC.aimYaw = TC.yaw = Math.PI + CAZ;
+  const capaY = Math.max(TOPY + 2.5, ...ip.map((q) => ekranUst(q.z * S) + 1.6));   // ekran ustunun disi (adres cubugu oynasa da tavan gorunmez)
+  cs.forEach((c, n) => ASL.as(c, ip[n], capaY, n));
+  bolumBasla(Y); asiliGizle();
+}
+function asiliGizle() {   // tema / setPlat tablayi geri acmasin
+  if (SIRK.mesh) SIRK.mesh.visible = false; LEG.visible = false; for (const o of [PL.top, PL.ring, PL.ring2, PL.ped, PL.pr, PL.base, PL.foot, PL.sh]) if (o) o.visible = false;
+  for (const k in PLM) if (PLM[k]) PLM[k].big.visible = PLM[k].ped.visible = false; for (const k in HQ) HQ[k].visible = false;
 }
 // v6.13: birden fazla ya da kayan platformlu bolum
 function buildMulti(Y, list, PD) {
@@ -1838,7 +1870,7 @@ function hzmKare(dt) {
 }
 function egriBasla(Y) {
   while (HZM.length) hzmSil(HZM[0]);
-  PLAN = EGRI && !PILOTQ && !DENEQ && !(DENE && DENE.L === LV) && LV > BV.el && LV <= BV.toplam ? EG.planY(LV, Y, BV.el) : null;
+  PLAN = EGRI && !PILOTQ && !DENEQ && !Y.asili && !(DENE && DENE.L === LV) && LV > BV.el && LV <= BV.toplam ? EG.planY(LV, Y, BV.el) : null;
   g.tip = PLAN ? PLAN.tip : 'normal'; g.yagmur = 0;
   if (PLAN && PLAN.tip === 'hazine') {
     // hedef secimi: yapinin ust yarisindan, birbirinden uzak kupler (bolum numarasina gore hep ayni)
@@ -2364,6 +2396,7 @@ function temaKur() {
   PLS.forEach((q, qi) => {
     if (q.cy == null) q.cy = 0; q.th = q.den ? 0.4 : 0.75; q.eg = 0;
     if (q.mesh) q.mesh.visible = false; if (q.leg) q.leg.visible = false;
+    if (q.asili) return;   // v12.85: asili bolum: tabla / ayak yok
     if (YENIPLAT && q.kopru) return;   // v10.23: kopru tabliyesi kendi gorunusuyle (pilot.js)
     const tip = q.den ? 'denge' : q.asn ? (tm.ayak === 'piston' ? 'piston' : 'makas') : g.don ? 'disli' : tm.ayak;
     // v10.23: yeni platform; ayagin bastigi zemin resimdeki haritadan (su / kum / kar / sert)
@@ -3814,6 +3847,7 @@ function explode(p, kd) {
     const m = o.body.mass, dv = kd.guc * (0.35 + 0.65 * k) / Math.max(1, m * 0.6);
     o.body.applyImpulse(new CANNON.Vec3(V2.x * dv * m, V2.y * dv * m, V2.z * dv * m));
     o.body.angularVelocity.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+    if (o.asili && L < RR * 0.8) o.asili.kop = true;   // v12.85: TNT yakinindaki asili blok kancadan kurtulur (uzaktaki sarsilip sallanir)
     const ok = o.kind && KIND[o.kind]; if (ok && (ok.boom || ok.kir) && o.fuse == null && L < RR * 0.6) { o.fuse = ok.boom ? 0.14 + Math.random() * 0.08 : 0.02; FUSE.push(o); }
   }
 }
@@ -3829,7 +3863,7 @@ function updateCubes(dt) {
     // v10.23 (Adem: 'dusen kup havada kalip yok oluyor'): dusen kup havadayken kuculup silinmez; yalniz bir yerde takili kalirsa (yavas) ya da cok uzun surerse
     if (c.gone) { c.gt = (c.gt || 0) + dt; if (c.gt > 1.4 && (c.kt || (c.kt = c.gt > 6 || c.body.velocity.lengthSquared() < 2.5))) { const k = Math.max(0, 1 - (c.gt - 1.4) / 0.4); c.mesh.scale.setScalar(k); if (k <= 0) { c.out = true; world.removeBody(c.body); scene.remove(c.mesh); continue; } } }
     if (SPL.length && !c.gone && !c.sticky && p.y > 0 && p.y < S * 0.75) for (const s of SPL) if (s.y > -0.5 && (p.x - s.x) ** 2 + (p.z - s.z) ** 2 < (s.r + S * 0.3) ** 2) { c.sticky = true; c.body.linearDamping = 0.9; c.body.angularDamping = 0.95; break; }   // recel lekesine basan yapisir
-    if (c.body.sleepState !== CANNON.Body.SLEEPING && c.body.velocity.lengthSquared() > 0.6) moving = true;
+    if (!c.sallan && c.body.sleepState !== CANNON.Body.SLEEPING && c.body.velocity.lengthSquared() > 0.6) moving = true;   // v12.85: asili blogun salinimi 'hareket' sayilmaz (yoksa toplar bitince kaybetme hic gelmez)
   }
   // bir sey hareket ettikce hepsi uyanik kalir: alttaki kup gidince ustteki uyurken havada kalmasin
   if (moving) { g.busy = Math.max(g.busy, 0.6); wakeAll(); }
@@ -4702,8 +4736,8 @@ function frame(ts) {
   if (ZOOM > 0) ZOOM = Math.max(0, ZOOM - dt);
   if (K) K.kare(dt);   // v6.19: seyir, sallanan hedef, batma
   if (g && ENG.length) engKare(g.t);
-  if (g) { g.t += dt; spin(dt); slide(dt); if (FONYENI) temaKare(); if (FONYENI || DENGEVAR) denge(dt); world.step(1 / 120, dt * TS, 8); if (SIRK.mesh) SIRK.mesh.quaternion.set(platBody.quaternion.x, platBody.quaternion.y, platBody.quaternion.z, platBody.quaternion.w); updateFuse(dt); updateDebris(dt); syncMeshes(); updateBalls(dt); ggKare(dt); updateCubes(dt); if (PLT) PLT.kare(dt); /* PILOT */ if (KM.bomba) KM.bomba.emissiveIntensity = 0.45 + 0.4 * Math.sin(g.t * 8); }
-  if (!HIZLI) { updatePofi(dt); updateCannon(dt); updateTilki(dt); } updateParts(dt); updateFX(dt); if (C3F) { C3F.kare(dt); C3F.temasGolge(PLS, GY, !!(K || PLT || PILOTQ)); } if (!HIZLI) { updSea(dt); CDT += dt; if (++CN % 2 === 0 || !sahneBos()) { canliKare(CDT); CDT = 0; } }   /* v5.0: dogrulayicida yalniz fizik */   /* v6.29: fondaki kus/koyun katmani boştayken saniyede 30 kez */ if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 400);
+  if (g) { g.t += dt; spin(dt); slide(dt); if (FONYENI) temaKare(); if (FONYENI || DENGEVAR) denge(dt); world.step(1 / 120, dt * TS, 8); if (SIRK.mesh) SIRK.mesh.quaternion.set(platBody.quaternion.x, platBody.quaternion.y, platBody.quaternion.z, platBody.quaternion.w); updateFuse(dt); updateDebris(dt); syncMeshes(); updateBalls(dt); ggKare(dt); updateCubes(dt); if (ASL) ASL.kare(dt); if (PLT) PLT.kare(dt); /* PILOT */ if (KM.bomba) KM.bomba.emissiveIntensity = 0.45 + 0.4 * Math.sin(g.t * 8); }
+  if (!HIZLI) { updatePofi(dt); updateCannon(dt); updateTilki(dt); } updateParts(dt); updateFX(dt); if (C3F) { C3F.kare(dt); C3F.temasGolge(PLS, GY, !!(K || PLT || PILOTQ || (PLS[0] && PLS[0].asili)));   /* v12.85: asili bolumde tabla golgesi yok */ } if (!HIZLI) { updSea(dt); CDT += dt; if (++CN % 2 === 0 || !sahneBos()) { canliKare(CDT); CDT = 0; } }   /* v5.0: dogrulayicida yalniz fizik */   /* v6.29: fondaki kus/koyun katmani boştayken saniyede 30 kez */ if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 400);
   if (shake > 0) shake = Math.max(0, shake - dt * 1.4); if (cam.userData.base && !CAMI) { cam.position.copy(cam.userData.base); mikroUygula(dt); } ekranSars();
   rehberCiz();
   if (CAMI > 0 && cam.userData.base) { CAMI = Math.max(0, CAMI - dt); const k = CAMI / 1.6, a = 0.75 * k * k * (3 - 2 * k), b = cam.userData.base, dx = b.x - CTG.x, dz = b.z - CTG.z, c = Math.cos(a), sn = Math.sin(a); cam.position.set(CTG.x + dx * c + dz * sn, b.y + 2.2 * k * k, CTG.z - dx * sn + dz * c); cam.lookAt(CTG); if (CAMI === 0) { cam.position.copy(b); cam.lookAt(CTG); } }
@@ -4775,7 +4809,7 @@ function kabarcik() {
   const t = AC.currentTime, r = 1 + (Math.random() - 0.5) * 0.06;
   tone('sine', 320 * r, 1100, t, 0.11, 0.6); tone('sine', 600 * r, 1500, t + 0.03, 0.07, 0.25);
 }
-window.YP = { zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
+window.YP = { get ASL() { return ASL; }, zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
 if (K) K.bagla({ THREE, CANNON, GLTFLoader, scene, world, cam, ren, sun, rim, MOD, PM, platBody, GB, cubes, balls, S, TC, KEEP, NENV, SV, save, $, Q, TEST,
   get g() { return g; }, get LV() { return LV; }, get GY() { return GY; }, set GY(v) { GY = v; GB.position.y = v; }, get shake() { return shake; }, set shake(v) { shake = v; },
   set TOPY(v) { TOPY = v; }, set R(v) { R = v; }, set RZ(v) { RZ = v; }, LEG, DIRT, KIND, splashSnd: (v) => AC && (K ? play('su', v + 0.2) : splashSnd(v)), dongu, play: (k, v, r) => AC && play(k, v, r),
