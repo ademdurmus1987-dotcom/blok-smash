@@ -24,6 +24,7 @@ Sahibi Adem; kod yazmaz, sonuçları telefonda dener. Yanıtlar Türkçe.
 - Bu skill'lerin "yeni Vite/TypeScript projesi kur", "scaffold kopyala", "npm install" adımları bu projede UYGULANMAZ. Mevcut yapıyı değiştirmeden ilkelerini ve kontrol listelerini kullan.
 - arjun988/blender-skills (94 skill; giriş `blender-director`; bu proje için en çok `prop-artist`, `stylized-style`, `materials`, `lighting`, `lookdev`, `asset-optimization`, `export-pipeline`): Blender işlerinde kullan. Çıktı her zaman oyun ekranında (390x844) kontrol edilir.
 - Canlı Blender (yalnız Adem'in bilgisayarı): BlenderMCP eklentisi Blender 5.3'te kurulu, `blender` MCP sunucusu Claude yerel ayarında (`uvx --python 3.11 blender-mcp`, telemetri kapalı). Blender'ı açıp N > BlenderMCP > Connect (ya da `blender --python C:\Users\elgin\araclar\blender-mcp-indir\baslat.py`). MCP araçları oturum başında yüklenir. Bulut oturumunda yoktur: orada `blender -b --python` hattı.
+- `3dviz-pro-max` (viettranx/3dviz-pro-max, d077e0e, 1 Ara 2026): Three.js ışık, ton ayarı, efekt ve sahne tarifleri, kare yakalayıp bakma. Yalnız tarif kaynağı; kendi şablon/kurulum adımları UYGULANMAZ. Royal set modellerine dokunulmaz; denemeler adres anahtarı arkasında, önce yan yana resim.
 - 3D model, görsel ve ses üreten API skill'leri (Tripo, Gemini, ElevenLabs) kurulu değil; API anahtarı gerektirirler.
 
 ## Çalışma şekli
