@@ -6,24 +6,31 @@
 // - HALAT HIC YOK OLMAZ: bos halat + halka carpmanin etkisiyle daha hizli sallanir, sonra yavaslar ve kucuk bir salinimla asili kalir.
 //   Halatlarin hic fizik govdesi yok (toplar ve diger bloklar icinden gecer; aimAt yalniz bloklari secer).
 // - Test: ?asili=1 (V dizilimi), ?asili=2 (dalga), ?asili=3 (basamak, iki sira). Oyundaki her bolum bu test bolumuyle acilir, kayit yapilmaz.
+// v12.86 (Adem: 'ekran bos gorunuyor'): KALABALIK 3B dizilim. 18-20 blok, Z'de 3 katman (on z=+1.3, orta 0, arka -1.3 blok), katmanlar hem
+// yatayda (orta sira yarim aralik kaymis) hem yukseklikte (arkaya gittikce ~1.5 blok yukari) sasirtmali: arka sira on siranin ustunden / arasindan gorunur.
+// Sutun araligi 1.25 blok (eski 1.55): yapi ~%20 dar, kamera o kadar yakin (bloklar daha iri). Her (x, z) sutununda tek blok (halat ustten iner).
+// s: salinim yana en cok (birim); dar aralikta 0.18 (komsuyla bosluk 0.39). top: top sayisi (bot atislariyla dengelendi, 3 yildiz zincir ister).
+const C7 = [-3.75, -2.5, -1.25, 0, 1.25, 2.5, 3.75], C6 = [-3.125, -1.875, -0.625, 0.625, 1.875, 3.125];
+const sira = (z, L, yf, s) => L.map(([x, t], n) => ({ x, z, t, y: yf(x, n), s: s || 0.18 }));
 export const ASILI_TEST = {
-  1: { ad: 'Asılı V', ip: (() => {   // ortadaki en alcak (TNT), kenarlara dogru yukselen V
-    const t = ['ksSandik', 'ksBuz', 'ksFici', 'ksTNT', 'ksFici', 'ksBuz', 'ksSandik'];
-    return t.map((k, n) => { const i = n - 3; return { x: i * 1.55, y: 0.8 + Math.abs(i) * 1.45, z: 0, t: k }; });
-  })() },
-  2: { ad: 'Sallanan Dalga', ip: (() => {   // 8 halat, boylar dalga gibi
-    const t = ['oyK', 'ksSiseM', 'ksTas', 'oyY', 'ksSandikM', 'ksTas', 'ksSiseY', 'oyB'];
-    return t.map((k, n) => ({ x: (n - 3.5) * 1.45, y: 3.0 + 2.2 * Math.sin(n * 0.95 + 0.4), z: 0, t: k, s: 0.26 + 0.05 * (n % 3) }));
-  })() },
-  3: { ad: 'Halat Basamakları', ip: (() => {   // onde soldan saga yukselen basamaklar, arkada (yarim aralik kaymis) inen basamaklar
-    const on = ['ksSandik', 'ksBuz', 'ksFiciK', 'oyK', 'ksTas', 'ksSandikK'], ar = ['ksSiseB', 'ksSandikM', 'ksTNT', 'ksBuz', 'ksFici'], L = [];
-    on.forEach((k, n) => L.push({ x: (n - 2.5) * 1.55, y: 0.8 + Math.floor(n / 2) * 1.8, z: 0.6, t: k }));
-    ar.forEach((k, n) => L.push({ x: (n - 2) * 1.55, y: 7.2 - n * 1.05, z: -1.4, t: k, s: 0.22 }));
-    return L;
-  })() },
+  1: { ad: '3D Avize', top: 16, ip: [   // her katman U (ortasi en alcak), katmanlar arkaya dogru yukselir; on ortada ve arka ortada TNT, ortada uzun bloklar
+    ...sira(1.3, [[C7[0], 'ksBuz'], [C7[1], 'ksSandik'], [C7[2], 'oyK'], [C7[3], 'ksTNT'], [C7[4], 'oyK'], [C7[5], 'ksSandik'], [C7[6], 'ksBuz']], (x) => 0.9 + 0.42 * Math.abs(x)),
+    ...sira(0, [[-2.5, 'uz2M'], [C6[2], 'ksFici'], [C6[3], 'ksFici'], [2.5, 'uz2M']], (x) => 2.6 + 0.42 * Math.abs(x)),
+    ...sira(-1.3, [[C7[0], 'ksTas'], [C7[1], 'ksSiseM'], [C7[2], 'ksSandikM'], [C7[3], 'ksTNT'], [C7[4], 'ksSandikM'], [C7[5], 'ksSiseM'], [C7[6], 'ksTas']], (x) => 4.3 + 0.42 * Math.abs(x)),
+  ] },
+  2: { ad: 'Çift Dalga', top: 17, ip: [   // on ve orta katman ters fazli dalga, arkada yuksek dalga; dikey uzun direkler; 3 TNT
+    ...sira(1.3, C7.map((x, n) => [x, ['oyK', 'ksSandik', 'ksDirek', 'oyY', 'ksDirek', 'ksSandik', 'oyK'][n]]), (x) => 1.5 + 0.8 * Math.sin(x * 0.8)),
+    ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksBuz', 'ksTNT', 'ksSiseY', 'ksBuz', 'ksFiciK'][n]]), (x) => 3.3 - 0.8 * Math.sin(x * 0.8)),
+    ...sira(-1.3, C7.map((x, n) => [x, ['ksSandikM', 'ksTas', 'ksTNT', 'ksSiseB', 'ksTNT', 'ksTas', 'ksSandikM'][n]]), (x) => 5.0 + 0.8 * Math.sin(x * 0.8 + 1.2)),
+  ] },
+  3: { ad: 'Patlayıcı Salkım', top: 15, ip: [   // uzum salkimi: orta en uzun (en alcak), kenarlar kisa; 3 TNT salkimin icinde, patlayinca komsulari sarsar / kirar
+    ...sira(1.3, C7.map((x, n) => [x, ['ksBuz', 'ksSandik', 'oyM', 'ksTNT', 'oyM', 'ksSandik', 'ksBuz'][n]]), (x) => 0.9 + 0.2 * x * x),
+    ...sira(0, C6.map((x, n) => [x, ['ksFici', 'ksSiseB', 'ksSandikK', 'ksSandikK', 'ksSiseB', 'ksFici'][n]]), (x) => 2.3 + 0.2 * x * x),
+    ...sira(-1.3, [[-3.125, 'uz2Y'], [C7[2], 'ksTNT'], [C7[3], 'ksSandikM'], [C7[4], 'ksTNT'], [3.125, 'uz2Y']], (x) => 3.8 + 0.2 * x * x),
+  ] },
 };
 
-export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G }) {
+export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G, mergeGeometries }) {
   const DK = {}, doku = (ad, k) => DK[ad + k] || (DK[ad + k] = (() => { const t = new THREE.TextureLoader().load('doku/pbr/' + ad + '_' + k + '.jpg?v=1');
     t.colorSpace = k === 'renk' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })());
   // plat5 ile ayni PBR kurali: BaseColor sRGB, Normal / ORM dogrusal; yansima 0.2-0.45
@@ -41,55 +48,47 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G }) {
   const UST = 0.06 + GOZ_R * 2 + HALKA_R * 2 - 0.05;   // blok ust yuzunden halat ucuna (goz civatasi + halka)
   // 3 iplikli burgulu halat: (0,0,0)'dan (0,-L,0)'a; uv halat dokusunu 0.32'de bir tekrarlar (plat5 halati gibi)
   function halatGeo(L) {
-    const tur = Math.max(2, Math.round(L / 0.45)), n = tur * 4, sg = 3, pos = [], nor = [], uv = [], idx = [];   // performans: 4 halka / tur, 3 kenarli iplik (yumusak normalle yuvarlak gorunur; halat basina ~3-4 bin ucgen)
+    const tur = Math.max(2, Math.round(L / 0.45)), n = tur * 4, sg = 3, pos = [], nor = [], uv = [], idx = [];   // performans: 4 halka / tur, 3 kenarli iplik (yumusak normalle yuvarlak gorunur; halat basina ~3 bin ucgen)
     for (let k = 0; k < 3; k++) {
       const b0 = pos.length / 3;
       for (let i = 0; i <= n; i++) {
         const s = i / n * L, b = s / L * tur * 6.2832 + k * 2.0944, cx = RR * Math.cos(b), cz = RR * Math.sin(b);
-        for (let j = 0; j <= sg; j++) { const u = j / sg * 6.2832, ux = Math.cos(u + b), uz = Math.sin(u + b), uy = 0;
-          pos.push(cx + ux * RI, -s, cz + uz * RI); nor.push(ux, uy, uz); uv.push(s / 0.32, j / sg); }
+        for (let j = 0; j <= sg; j++) { const u = j / sg * 6.2832, ux = Math.cos(u + b), uz = Math.sin(u + b);
+          pos.push(cx + ux * RI, -s, cz + uz * RI); nor.push(ux, 0, uz); uv.push(s / 0.32, j / sg); }
       }
       for (let i = 0; i < n; i++) for (let j = 0; j < sg; j++) { const a = b0 + i * (sg + 1) + j, b = b0 + (i + 1) * (sg + 1) + j, c = b0 + (i + 1) * (sg + 1) + j + 1, d = b0 + i * (sg + 1) + j + 1; idx.push(a, b, d, b, c, d); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere(); return g;
   }
-  const GEO = { halka: new THREE.TorusGeometry(HALKA_R, HALKA_T, 10, 28), goz: new THREE.TorusGeometry(GOZ_R, GOZ_T, 8, 22), sap: new THREE.CylinderGeometry(0.03, 0.03, 0.08, 10),
-    taban: new THREE.CylinderGeometry(0.11, 0.13, 0.035, 16), sargi: new THREE.CylinderGeometry(RR + RI + 0.016, RR + RI + 0.016, 0.11, 14), uc: new THREE.CylinderGeometry(RR + RI + 0.03, RR + RI + 0.03, 0.05, 14) };
-  // blogun ustune goz civatasi (blokla birlikte gider / kirilir)
-  function gozCivata(c, metal) {
-    const g = new THREE.Group(), m = metal ? MAT.demir : MAT.pirinc, h = c.h || S;
-    const tb = new THREE.Mesh(GEO.taban, m); tb.position.y = 0.017; g.add(tb);
-    const sp = new THREE.Mesh(GEO.sap, m); sp.position.y = 0.06; g.add(sp);
-    const gz = new THREE.Mesh(GEO.goz, m); gz.position.y = 0.1 + GOZ_R; g.add(gz);   // goz XY duzleminde (kameraya bakar)
-    g.position.y = h / 2; c.mesh.add(g); return g;
-  }
-  // halat grubu: capada (0,0,0); yerel -Y halat yonu. Ucunda sargi + halka (gozun icinden gecer, ona dik)
-  function halatGrubu(L, metal) {
-    const grp = new THREE.Group(), ip = new THREE.Mesh(halatGeo(L), MAT.halat); grp.add(ip);
-    const sr = new THREE.Mesh(GEO.sargi, MAT.sargi); sr.position.y = -L + 0.07; grp.add(sr);
-    const uc = new THREE.Mesh(GEO.uc, metal ? MAT.demir : MAT.pirinc); uc.position.y = -L + 0.01; grp.add(uc);
-    const hk = new THREE.Mesh(GEO.halka, metal ? MAT.demir : MAT.pirinc); hk.position.y = -L - HALKA_R + 0.02; hk.rotation.y = Math.PI / 2; grp.add(hk);
-    ip.castShadow = false; for (const o of grp.children) o.frustumCulled = false;
-    scene.add(grp); return { grp, ip };
-  }
+  // v12.86 PERFORMANS: 20+ halatta her parca ayri cizim cagrisi olunca (halat basina 7) telefon zorlanir. Simdi hepsi InstancedMesh:
+  // halatlar uzunluk kovalarina gore (kova boyu x1.12 adim, olcek farki en cok %6: burgu adimi gozle ayni), uc (sargi + halka) ve goz civatasi tek geometri.
+  // Toplam ~8-10 cizim cagrisi (eski: halat basina 7). Kopya basina matris her karede yazilir; gizli olan sifir olcekli.
+  const T = (g, y, ry) => { const q = g.clone(); if (ry) q.rotateY(ry); q.translate(0, y, 0); return q; };
+  const birles = (L) => { const m = mergeGeometries(L.map((g) => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); return q; }), false); m.computeBoundingSphere(); return m; };
+  // uc: yerel (0,0,0) halatin alt ucu; sargi ustte, metal bilezik, halka (gozun icinden gecer, ona dik)
+  const UCGEO = birles([T(new THREE.CylinderGeometry(RR + RI + 0.03, RR + RI + 0.03, 0.05, 14), 0.01), T(new THREE.TorusGeometry(HALKA_R, HALKA_T, 10, 28), -HALKA_R + 0.02, Math.PI / 2)]);
+  const SARGEO = T(new THREE.CylinderGeometry(RR + RI + 0.016, RR + RI + 0.016, 0.11, 14), 0.07);
+  // goz civatasi: yerel (0,0,0) blogun ust yuzu; taban + sap + goz (goz XY duzleminde, kameraya bakar)
+  const GOZGEO = birles([T(new THREE.CylinderGeometry(0.11, 0.13, 0.035, 16), 0.017), T(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 10), 0.06), T(new THREE.TorusGeometry(GOZ_R, GOZ_T, 8, 22), 0.1 + GOZ_R)]);
+  let IM = [];   // bu bolumun InstancedMesh'leri
+  const im = (geo, mat, n, ozGeo) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.oz = ozGeo; scene.add(m); IM.push(m); return m; };
   const H = [];   // asili kayitlari
-  const DOWN = new THREE.Vector3(0, -1, 0), V = new THREE.Vector3(), V2 = new THREE.Vector3(), QT = new THREE.Quaternion();
+  const DOWN = new THREE.Vector3(0, -1, 0), V = new THREE.Vector3(), V2 = new THREE.Vector3(), QT = new THREE.Quaternion(), BIR = new THREE.Vector3(1, 1, 1), SC = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), SIFIR = new THREE.Matrix4().makeScale(0, 0, 0);
   const ESIK = { top: 7, sert: 13, hiz: 8.5 };   // kancadan kurtulma: top darbe hizi (sert blok: celik/tas), herhangi bir nedenle blok hizi
-  // c: oyunun kup kaydi, d: {A (derece), faz}, capaY: halatlarin tavan yuksekligi (ekran ustunun hemen disi)
+  // c: oyunun kup kaydi, d: {A (derece), s (yana genlik), faz}, capaY: halatlarin tavan yuksekligi (ekran ustunun hemen disi)
   function as(c, d, capaY, n) {
     const h = c.h || S, b = c.body, p0 = b.position, metal = /^ksTas/.test(c.col || '');
     const ax = p0.x, az = p0.z, L = capaY - (p0.y + h / 2 + UST), Lc = L + UST + h / 2;   // halat boyu; capadan blok merkezine
     const capa = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC }); capa.position.set(ax, capaY, az); capa.collisionResponse = false; capa.collisionFilterGroup = 0; capa.collisionFilterMask = 0; world.addBody(capa);
     const con = new CANNON.PointToPointConstraint(b, new CANNON.Vec3(0, Lc, 0), capa, new CANNON.Vec3(0, 0, 0), 1e6); world.addConstraint(con);
     b.allowSleep = false; b.wakeUp(); b.linearDamping = 0.02; b.angularDamping = 0.25;
-    const A = Math.min(((d.A || 6) * Math.PI) / 180, (d.s || 0.3) / Lc), w = Math.sqrt(GH / Lc),   // genlik: aci ama yana en cok ~0.3 birim (uzun halat yavas ve dar salinir, komsuya degmez)
+    const A = Math.min(((d.A || 6) * Math.PI) / 180, (d.s || 0.3) / Lc), w = Math.sqrt(GH / Lc),   // genlik: aci ama yana en cok s birim (uzun halat yavas ve dar salinir, komsuya degmez)
       fz = d.faz != null ? d.faz : (n * 2.399) % 6.283;   // altin aci: komsular farkli fazda
     const tx = A * Math.sin(fz), tz = A * 0.3 * Math.sin(fz * 1.7 + 1), wx = A * w * Math.cos(fz), wz = A * 0.3 * w * Math.cos(fz * 1.7 + 1);
     V.set(Math.tan(tx), -1, Math.tan(tz)).normalize(); QT.setFromUnitVectors(DOWN, V);
     b.position.set(ax + V.x * Lc, capaY + V.y * Lc, az + V.z * Lc); b.quaternion.set(QT.x, QT.y, QT.z, QT.w);
     b.angularVelocity.set(-wz, 0, wx); const r = new CANNON.Vec3(V.x * Lc, V.y * Lc, V.z * Lc); b.angularVelocity.cross(r, b.velocity);
-    const hr = halatGrubu(L, metal), goz = gozCivata(c, metal);
-    const k = { c, capa, con, L, Lc, A, E0: GH * Lc * (1 - Math.cos(A)), ax, az, capaY, grp: hr.grp, ip: hr.ip, goz, bos: false, tx: 0, tz: 0, wx: 0, wz: 0, vur: null, metal };
+    const k = { c, capa, con, L, Lc, A, E0: GH * Lc * (1 - Math.cos(A)), ax, az, capaY, bos: false, tx: 0, tz: 0, wx: 0, wz: 0, vur: null, metal, h, gor: true };
     b.addEventListener('collide', (e) => {
       if (k.bos || e.body.collisionFilterGroup !== 2) return;
       const vn = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (vn > (metal ? ESIK.sert : ESIK.top)) k.kop = true;
@@ -97,6 +96,17 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G }) {
     });
     c.asili = k; c.sallan = true; H.push(k); return k;
   }
+  // butun halatlar eklendikten sonra: kova geometrileri ve kopya dizileri
+  function bitir() {
+    const Lmin = Math.min(...H.map((k) => k.L)), kova = {};
+    for (const k of H) { const b = Math.max(0, Math.round(Math.log(k.L / Lmin) / Math.log(1.12))); (kova[b] = kova[b] || []).push(k); }
+    for (const b in kova) { const Lb = Lmin * Math.pow(1.12, +b), g = halatGeo(Lb), m = im(g, MAT.halat, kova[b].length, true); kova[b].forEach((k, i) => { k.ipM = m; k.ipI = i; k.Lb0 = Lb; }); }
+    const pir = H.filter((k) => !k.metal), dem = H.filter((k) => k.metal);
+    const sar = im(SARGEO, MAT.sargi, H.length); H.forEach((k, i) => { k.sarI = i; }); k0.sar = sar;
+    for (const [L, mat] of [[pir, MAT.pirinc], [dem, MAT.demir]]) { if (!L.length) continue; const u = im(UCGEO, mat, L.length), gz = im(GOZGEO, mat, L.length); L.forEach((k, i) => { k.ucM = u; k.gzM = gz; k.mI = i; }); }
+    kare(0);
+  }
+  const k0 = {};
   // kancadan kurtul: kisit ve capa kalkar; bos halat kendi sarkacina gecer (once daha hizli, sonra yavaslar)
   function birak(k) {
     if (k.bos) return; k.bos = true; world.removeConstraint(k.con); world.removeBody(k.capa);
@@ -115,41 +125,55 @@ export function asiliKur({ THREE, CANNON, world, scene, S, ENV, G }) {
     k.Amin = Math.min(AMIN, 0.22 / k.Lb);
   }
   const AMIN = (1.4 * Math.PI) / 180;
+  // halat kopyasi: capa P, yon QT, boy L (0: gizli). Uc parcasi halatin alt ucunda, olceksiz
+  function halatYaz(k, L) {
+    if (!k.ipM) return;
+    if (L < 0.05) { k.ipM.setMatrixAt(k.ipI, SIFIR); k0.sar.setMatrixAt(k.sarI, SIFIR); k.ucM.setMatrixAt(k.mI, SIFIR); return; }
+    V2.set(k.ax, k.capaY, k.az); k.ipM.setMatrixAt(k.ipI, M4.compose(V2, QT, SC.set(1, L / k.Lb0, 1)));
+    V.set(0, -L, 0).applyQuaternion(QT).add(V2); M4.compose(V, QT, BIR); k0.sar.setMatrixAt(k.sarI, M4); k.ucM.setMatrixAt(k.mI, M4);
+  }
+  function gozYaz(k) {   // blogun ust yuzunde (blok kuculurken / duserken onunla); blok sahneden kalkinca gizli
+    if (!k.gzM) return; const m = k.c.mesh;
+    if (k.c.out || !m.parent || !m.visible) { k.gzM.setMatrixAt(k.mI, SIFIR); return; }
+    M4.compose(m.position, m.quaternion, m.scale).multiply(M5.makeTranslation(0, k.h / 2, 0)); k.gzM.setMatrixAt(k.mI, M4);
+  }
   function kare(dt) {
     if (!H.length) return; dt = Math.min(dt, 0.05);
     for (const k of H) {
       const c = k.c;
       if (!k.bos) {
         if (c.gone || c.out || k.kop || c.body.velocity.lengthSquared() > ESIK.hiz * ESIK.hiz) birak(k);
-        else {   // salinim enerjisi hedefte kalsin (durmaz); vuruldugunda fazlasi yavasca soner
+        else if (dt > 0) {   // salinim enerjisi hedefte kalsin (durmaz); vuruldugunda fazlasi yavasca soner
           const b = c.body, rx = b.position.x - k.ax, ry = b.position.y - k.capaY, rz = b.position.z - k.az, r = Math.hypot(rx, ry, rz) || 1;
           const E = 0.5 * b.velocity.lengthSquared() + GH * k.Lc * (1 + ry / r), f = E < k.E0 ? 1 + Math.min(1, (k.E0 - E) / k.E0) * dt * 0.9 : 1 - dt * 0.45;
-          if (b.velocity.lengthSquared() < 0.002 && E < k.E0 * 0.2) { b.velocity.x += 0.3 * dt * 60 * 0.02; }
+          if (b.velocity.lengthSquared() < 0.002 && E < k.E0 * 0.2) b.velocity.x += 0.006 * dt * 60;
           b.velocity.scale(f, b.velocity); b.angularVelocity.scale(f, b.angularVelocity);
-          const yw = b.angularVelocity.y; b.angularVelocity.y = yw * (1 - Math.min(1, dt * 2));   // halat ekseninde donme cabuk soner (goz halkaya donuk kalir)
+          b.angularVelocity.y *= 1 - Math.min(1, dt * 2);   // halat ekseninde donme cabuk soner (goz halkaya donuk kalir)
         }
       }
-      if (k.bos) {   // bos halat: analitik sarkac (fizik govdesi yok); enerji AMIN genligine inene kadar soner, sonra hafif salinimla asili kalir
+      gozYaz(k);
+      if (k.bos) {   // bos halat: analitik sarkac (fizik govdesi yok); enerji Amin genligine inene kadar soner, sonra hafif salinimla asili kalir
         const w2 = GH / k.Lb; k.son += dt;
         for (const ek of ['x', 'z']) {
           const t = ek === 'x' ? k.tx : k.tz, w = ek === 'x' ? k.wx : k.wz, E = 0.5 * w * w + w2 * (1 - Math.cos(t)), E0 = w2 * (1 - Math.cos(ek === 'x' ? k.Amin : k.Amin * 0.4));
           const cs = E > E0 ? (k.son < 1.2 ? 0.35 : 0.75) : -0.25, nw = w + (-w2 * Math.sin(t) - cs * w) * dt, nt = t + nw * dt;
           if (ek === 'x') { k.wx = nw; k.tx = Math.max(-1.2, Math.min(1.2, nt)); } else { k.wz = nw; k.tz = Math.max(-1.2, Math.min(1.2, nt)); }
         }
-        V.set(Math.tan(k.tx), -1, Math.tan(k.tz)).normalize(); k.grp.position.set(k.ax, k.capaY, k.az); k.grp.quaternion.setFromUnitVectors(DOWN, V); k.grp.scale.y = 1; k.ip.visible = true;
+        V.set(Math.tan(k.tx), -1, Math.tan(k.tz)).normalize(); QT.setFromUnitVectors(DOWN, V); halatYaz(k, k.L);
         continue;
       }
       // dolu halat: capadan blogun halka noktasina (acilis inisinde blok yukaridaysa halat kisalir / gizlenir)
-      const m = c.mesh; V2.set(0, (c.h || S) / 2 + UST, 0).applyQuaternion(m.quaternion).add(m.position);
+      const m = c.mesh; V2.set(0, k.h / 2 + UST, 0).applyQuaternion(m.quaternion).add(m.position);
       V.copy(V2).sub(V2.set(k.ax, k.capaY, k.az)); const L = -V.y > 0.05 ? V.length() : 0;
-      k.grp.position.set(k.ax, k.capaY, k.az);
-      if (L < 0.05) { k.grp.visible = false; continue; }
-      k.grp.visible = true; V.multiplyScalar(1 / L); k.grp.quaternion.setFromUnitVectors(DOWN, V); k.grp.scale.y = Math.min(1.5, L / k.L);
+      if (L >= 0.05) { V.multiplyScalar(1 / L); QT.setFromUnitVectors(DOWN, V); }
+      halatYaz(k, Math.min(L, k.L * 1.5));
     }
+    for (const m of IM) m.instanceMatrix.needsUpdate = true;
   }
   function temizle() {
-    for (const k of H) { if (!k.bos) { world.removeConstraint(k.con); world.removeBody(k.capa); } scene.remove(k.grp); k.ip.geometry.dispose(); }
-    H.length = 0;
+    for (const k of H) if (!k.bos) { world.removeConstraint(k.con); world.removeBody(k.capa); }
+    for (const m of IM) { scene.remove(m); if (m.userData.oz) m.geometry.dispose(); m.dispose(); }
+    IM = []; H.length = 0;
   }
-  return { as, kare, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
+  return { as, bitir, kare, temizle, birak, H, UST, ESIK, durum: () => H.map((k) => ({ bos: k.bos, L: +k.L.toFixed(2), tx: +(k.bos ? k.tx : Math.atan2(k.c.body.position.x - k.ax, k.capaY - k.c.body.position.y)).toFixed(3), col: k.c.col, gone: !!k.c.gone })) };
 }

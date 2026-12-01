@@ -59,7 +59,7 @@ const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
 const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=42') : null;
-const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=1') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
+const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=2') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
 const TOP4 = (Q.get('top4') === '1' || Q.get('yeni4') === '1' || TOP5) && TOP3 && !window.KORSAN;   // v12.3 deneme: arkadan okunan top arabasi; namlu agzi ekranin %76'sinda, araba tamamen gorunur
@@ -1715,11 +1715,11 @@ function buildLevel() {
 let ASLY = null;
 function asiliY() {
   if (ASLY) return ASLY; const d = ASLM.ASILI_TEST[ASLQ];
-  return (ASLY = { ad: d.ad, veri: 1, engel: [], asili: d.ip, top: d.ip.length + 3, make: () => d.ip.map((q) => [0, 0, 0, q.t, 0]) });
+  return (ASLY = { ad: d.ad, veri: 1, engel: [], asili: d.ip, top: d.top || Math.ceil(d.ip.length * 0.8) + 2, make: () => d.ip.map((q) => [0, 0, 0, q.t, 0]) });
 }
 function asiliBuild(Y) {
   if (PLT) { PLT.birak(); PLT = null; }
-  if (!ASL) ASL = ASLM.asiliKur({ THREE, CANNON, world, scene, S, ENV: SENV, G: -world.gravity.y });
+  if (!ASL) ASL = ASLM.asiliKur({ THREE, CANNON, world, scene, S, ENV: SENV, G: -world.gravity.y, mergeGeometries });
   AKUP = -1; RZB = 0; DENGEVAR = false;
   const ip = Y.asili; let mx = 0, mz = 0, nz = 0; TOPY = 0;
   for (const q of ip) { mx = Math.max(mx, Math.abs(q.x) * S); mz = Math.max(mz, q.z * S); nz = Math.max(nz, -q.z * S); TOPY = Math.max(TOPY, (q.y + 1) * S); }
@@ -1731,7 +1731,7 @@ function asiliBuild(Y) {
   const cs = ip.map((q) => parcaKur(q.t, 0, (ghh) => [q.x * S, q.y * S + ghh / 2, q.z * S]));
   fit(); TC.aimYaw = TC.yaw = Math.PI + CAZ;
   const capaY = Math.max(TOPY + 2.5, ...ip.map((q) => ekranUst(q.z * S) + 1.6));   // ekran ustunun disi (adres cubugu oynasa da tavan gorunmez)
-  cs.forEach((c, n) => ASL.as(c, ip[n], capaY, n));
+  cs.forEach((c, n) => ASL.as(c, ip[n], capaY, n)); ASL.bitir();
   bolumBasla(Y); asiliGizle();
 }
 function asiliGizle() {   // tema / setPlat tablayi geri acmasin
