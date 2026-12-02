@@ -105,9 +105,22 @@ function bvY(L) {
 }
 // v9.0: sekil bolumunun oyun nesnesi (yapi pilot.js ana kipinde kurulur; make bos). Top sayisi egri.js sekilTop (botun atisi + egri).
 const SKY = new Map();
+// v12.93 (Adem 2 Ara: 'donen, asansor, saga sola giden platform bolumleri cok seyrek; sik olsun. 3 platformda ondeki donsun, digerleri asansor: karma').
+// Eskiden 1-200. bolumlerin ~%17'si hareketliydi. Ogretici 1-15 aynen; sonrasinda sabit tek platformlu bolumlerin ~%55'i bolum numarasina gore
+// (her acilista ayni) hareket alir: don / kay / asansor / daire (kayarak inip kalkar). Cok platformlu (iki / uc) bolumlerin ~%65'i KARMA: ortadaki
+// ana platform kendi merkezinde doner, yan platformlar farkli fazla iner kalkar (pilot.js karmaKur; donerken yan adaya degecekse ana platform da
+// asansor olur). Uygulama pilot.js kur'da (B kopyasi, veri dosyalari degismez). Eski hal: ?har2=0
+const HAR2 = Q.get('har2') !== '0', HAR2T = ['don', 'kay', 'asansor', 'kay', 'don', 'asansor', 'daire'];
+function hareketSec(L, ht) {
+  if (!HAR2 || L <= 15) return null;
+  const r = rnd3(L, 41, 7, 3);
+  if (ht === 'sabit') return r < 0.55 ? { tip: HAR2T[Math.floor(rnd3(L, 5, 9, 1) * HAR2T.length)] } : null;
+  if (ht === 'iki' || ht === 'uc') return r < 0.65 ? { tip: 'karma', karma: 1 } : null;
+  return null;
+}
 function sekilY(L) {
   if (SKY.has(L) && SKY.get(L).sekil === SKS[L][0]) return SKY.get(L);   // v12: olcum araci ayni bolume baska yapi koyabilir
-  const [n, ad, bot, ht] = SKS[L], Y = { ad, veri: 1, engel: SKS[L][4] ? [{ t: SKS[L][4], hiz: 0.8, ek: 2 }] : [], sekil: n, top: EG.sekilTop(L, bot, ht, EGRI ? EG.plan(L).tip : null), make: () => [] };
+  const [n, ad, bot, ht] = SKS[L], hk = hareketSec(L, ht), Y = { ad, veri: 1, engel: SKS[L][4] ? [{ t: SKS[L][4], hiz: 0.8, ek: 2 }] : [], sekil: n, hk, top: EG.sekilTop(L, bot, hk ? 'kay' : ht, EGRI ? EG.plan(L).tip : null), make: () => [] };   // v12.93: hk -> hareketli bolum top kurali (+2)
   SKY.set(L, Y); return Y;
 }
 const ist = () => SV.ist || (SV.ist = { ilk: 0, seri: 0, enSeri: 0, kazan: 0, blok: 0 });   // profil istatistikleri
@@ -2030,6 +2043,7 @@ function slide(dt) {
 // uyuyan (henuz dokunulmamis) kupler platformla birlikte elle dondurulur, boylece yapi dagilmadan butun olarak doner.
 let PANG = 0; const QSPIN = new CANNON.Quaternion(), QAX = new CANNON.Vec3(0, 1, 0);
 function spin(dt) {
+  if (g && PLS.some((q) => q.donW)) adaDon(dt);
   let w = (g && g.don) || 0; if (!w) return;
   // v3.21: (Adem) bolum acilinca platform sabit durur; ilk atistan sonra yavasca hizlanarak donmeye baslar
   if (!g.armed && !g.donHemen) return; g.donT = (g.donT || 0) + dt; w *= Math.min(1, g.donT / 1.5);
@@ -2042,6 +2056,16 @@ function spin(dt) {
   // v12.1 (Adem: 'yere dusen dikey kup donen platform icinden geciyor'): platform elle donduruldugu icin dusmekte olan kupun icine girebiliyordu;
   // platform tablasinin icinde kalan dusen kup disari itilir (platform onu yana savurur gibi)
   if (FIZ2) { const rm = Math.max(R, RZ); for (const c of cubes) { if (!c.gone || c.landed || c.out) continue; const p = c.body.position; if (p.y > 0.3 || p.y < -1.3) continue; const d = Math.hypot(p.x, p.z); if (d > rm + 0.2) continue; const k = (rm + S * 0.55) / Math.max(0.01, d); p.x *= k; p.z *= k; c.body.velocity.x += p.x / Math.max(0.01, d) * 1.5; c.body.velocity.z += p.z / Math.max(0.01, d) * 1.5; c.body.aabbNeedsUpdate = true; } }
+}
+// v12.93: kendi merkezinde donen platform (karma: ana platform disindaki bir ada donecekse). q.donW rad/sn; ilk atistan sonra hizlanir.
+// spin ile ayni yol: govde elle dondurulur, o platformdaki (c.pi) kupler cerceveyle tasinir.
+function adaDon(dt) {
+  if (!g.armed && !g.donHemen) return; g.donT2 = (g.donT2 || 0) + dt; const k = Math.min(1, g.donT2 / 1.5);
+  PLS.forEach((q, n) => { if (!q.donW) return;
+    const a = q.donW * k * dt; QSPIN.setFromAxisAngle(QAX, a); const ca = Math.cos(a), sa = Math.sin(a), ox = q.cx, oz = q.z || 0;
+    q.body.quaternion = QSPIN.mult(q.body.quaternion); q.body.aabbNeedsUpdate = true;
+    for (const c of cubes) { if (c.gone || c.out || c.pi !== n) continue; const b = c.body, x = b.position.x - ox, z = b.position.z - oz, vx = b.velocity.x, vz = b.velocity.z;
+      b.position.x = ox + x * ca + z * sa; b.position.z = oz - x * sa + z * ca; b.velocity.x = vx * ca + vz * sa; b.velocity.z = -vx * sa + vz * ca; b.quaternion = QSPIN.mult(b.quaternion); b.aabbNeedsUpdate = true; } });
 }
 // ================= v3.20 (Adem) ?fon=yeni platform temalari =================
 // Ust: dunyaya gore dokulu kutu (ahsap, tas, seker, buz, altin, kemik) + kenar cercevesi; ayak: kodla 3B Group.

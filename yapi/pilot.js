@@ -242,8 +242,42 @@ export function pilotKur(A, ana) {
     }
     return ek;
   }
+  // v12.93: eklenen hareketin bu yapiya uygunlugu ve karma kurulum. Yapi kurulduktan (parcalar yerinde) sonra, bolumBasla'dan once.
+  // Donme yalniz: ana ada dunya merkezinde, tek katli ve yapi yeterince derin (yassi yuz tasarimi donunce yandan ince cizgi kalir) ise; degilse kayar.
+  function anaOlcu() {
+    const a0 = B.ada[0], ks = adaKatOf(a0.id), ox = a0.x || 0, oz = a0.z || 0; let rm = 0, z0 = 1e9, z1 = -1e9;
+    for (const c of A.cubes) { if (!ks.includes(c.pi)) continue; const p = c.body.position; rm = Math.max(rm, Math.hypot(p.x - ox, p.z - oz) + S * 0.75); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    for (const i of ks) for (const [x, z] of A.PLS[i].P || []) rm = Math.max(rm, Math.hypot(x - ox, z - oz));
+    return { ox, oz, rm, derin: z1 - z0, ks };
+  }
+  function adaKatOf(id) { const L = []; A.PLS.forEach((q, i) => { if (q.ada === id) L.push(i); }); return L; }
+  function hkDuzelt(pts) {
+    const h = B.hareket, a0 = B.ada[0], o = anaOlcu(), tek = a0.katlar.length === 1;
+    if (h && h.tip === 'don' && !(tek && !o.ox && !o.oz && o.derin >= 2.2 && B.ada.length === 1)) {   // donmeye uygun degil -> kayan
+      B.hareket = { tip: 'kay', a: 2, h: 0.8 }; HQ = A.PLS[o.ks[0]]; HQ.kay = { a: 2, h: 0.8 }; HQ.ph = 0; HQ.cx = HQ.x;
+      for (const q of pts.slice()) { pts.push([q[0] + 2, q[1], q[2]]); pts.push([q[0] - 2, q[1], q[2]]); }
+    }
+    if (!B.hk.karma || B.ada.length < 2) return;
+    // KARMA: ana (orta) platform doner, yan platformlar farkli fazla iner kalkar. Donerken (yapi dahil) suprulen daire yan adanin en yakin kenarina
+    // 0.4'ten fazla yaklasirsa ana platform da asansor olur (karma yine: hepsi farkli fazda).
+    let bos = 1e9; A.PLS.forEach((q, i) => { if (o.ks.includes(i)) return; for (const [x, z] of q.P || []) bos = Math.min(bos, Math.hypot(x - o.ox, z - o.oz)); });
+    for (const c of A.cubes) if (!o.ks.includes(c.pi)) bos = Math.min(bos, Math.hypot(c.body.position.x - o.ox, c.body.position.z - o.oz) - S * 0.75);
+    const don = tek && o.rm + 0.4 < bos;
+    B.hareket = { tip: don ? 'don' : 'asansor', w: 0.35, karma: 1 };
+    if (don) { if (o.ox || o.oz) { A.PLS[o.ks[0]].donW = 0.35; B.hareket.w = 0; } }   // merkez disindaki ana ada kendi merkezinde (oyun.js adaDon)
+    else { const q = A.PLS[o.ks[0]]; q.asn = { a: 1.2, h: 0.8 }; q.ah = 0; q.yb = q.cy; }
+    let f = 1; for (const ada of B.ada.slice(1)) { const ph = f * 2.1; f++;
+      for (const i of adaKatOf(ada.id)) { const q = A.PLS[i]; q.asn = { a: 1.2, h: 0.8 }; q.ah = ph; q.yb = q.cy; } }
+    // cerceve: ana platform donme dairesi (ya da inisi), yan platformlar 1.2 asagi
+    const ek = []; for (const q of pts) { const d = Math.hypot(q[0] - o.ox, q[2] - o.oz);
+      if (d <= o.rm + 0.01) { if (don) for (let i = 1; i < 8; i++) { const a = i * Pi / 4, c = Math.cos(a), s2 = Math.sin(a), x = q[0] - o.ox, z = q[2] - o.oz; ek.push([o.ox + x * c + z * s2, q[1], o.oz - x * s2 + z * c]); } else ek.push([q[0], q[1] - 1.2, q[2]]); }
+      else ek.push([q[0], q[1] - 1.2, q[2]]); }
+    for (const q of ek) pts.push(q);
+  }
   function kur(n, Ya) {
     if (ana) { ayarla(n); const V = DOSV[dosyaOf(n)]; B = V && V.bolumler && V.bolumler[n] || null; Y = Ya || BOS; A.world.solver.iterations = 14; }
+    // v12.93 (oyun.js hareketSec): veri dosyasi degismez; bu bolumun B'si kopyalanip hareket eklenir (karma: kurulumun sonunda karmaKur)
+    if (ana && B && Y && Y.hk && !B.hareket) B = Object.assign({}, B, { hk: Y.hk, hareket: Y.hk.karma ? null : ({ don: { tip: 'don', w: 0.4 }, kay: { tip: 'kay', a: 2, h: 0.8 }, asansor: { tip: 'asansor', a: 1.4, h: 0.85 }, daire: { tip: 'daire', a: 1.8, b: 1.1, h: 0.7 } })[Y.hk.tip] || null });
     KUYRUK.length = 0; PATLAYAN.length = 0; KATLAR = []; CERCEVE = null;
     for (const o of EK) { A.scene.remove(o); o.geometry.dispose(); } EK.length = 0; GOLGE = false;
     const pb = A.platBody; while (pb.shapes.length) pb.removeShape(pb.shapes[0]); pb.position.set(0, 0, 0); pb.quaternion.set(0, 0, 0, 1); pb.angularVelocity.set(0, 0, 0);
@@ -348,10 +382,11 @@ export function pilotKur(A, ana) {
       const h = t.h * S, w = Math.max(t.w, t.d) * S / 2; tepe = Math.max(tepe, y0 + h);
       for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) pts.push([p.x + sx * w, y0 + h + 0.2, p.z + sz * w]);
     }
+    if (ana && B.hk) hkDuzelt(pts);   // v12.93 (cerceve hesabindan once: eklenen hareket yolu da kameraya sigsin)
     const ky = (B.kam && B.kam.yaw || 0) * D2R; let on = 0;
     for (const q of pts) { rmax = Math.max(rmax, Math.hypot(q[0], q[2])); on = Math.max(on, q[0] * Math.sin(ky) + q[2] * Math.cos(ky)); }
     { let s0 = 1e9, s1 = -1e9; const rx = Math.cos(ky), rz = -Math.sin(ky); for (const q of pts) { const d = q[0] * rx + q[2] * rz; s0 = Math.min(s0, d); s1 = Math.max(s1, d); } HEDEF[0] = rx * (s0 + s1) / 2; HEDEF[1] = rz * (s0 + s1) / 2; }   // kamera hedefi: yapinin ekrandaki yatay ortasi
-    if (B.hareket) {   // hareketin bütün yolu kameraya sigsin
+    if (B.hareket && !B.hareket.karma) {   // hareketin bütün yolu kameraya sigsin
       const h = B.hareket, ek = [];
       if (h.tip === 'asansor') for (const q of pts) ek.push([q[0], q[1] - (h.a || 1.4), q[2]]);
       if (h.tip === 'daire') for (const q of pts) { ek.push([q[0] + (h.a || 1.8), q[1] - (h.b || 1.1), q[2]]); ek.push([q[0] - (h.a || 1.8), q[1] - (h.b || 1.1), q[2]]); }
@@ -364,7 +399,7 @@ export function pilotKur(A, ana) {
     ortala(); if (!ana) suAyak(); A.TC.aimYaw = A.TC.yaw = Math.PI + A.CAZ;
     if (A.TC.pad) { A.TC.pad.visible = false; if (A.TC.rim2) A.TC.rim2.visible = false; }   // yukseltilmis kamerada arabanin beyaz kaidesi gorunuyordu; normal bolumlerde gorunmez
     A.bolumBasla(Y);
-    if (B.hareket && B.hareket.tip === 'don') { A.g.don = B.hareket.w || 0.4; if (B.hareket.hemen) A.g.donHemen = 1; }   // v9.2: 3B sekil bastan doner (her yuzu gorunsun)   // v8.7: ilk atistan sonra yavasca doner
+    if (B.hareket && B.hareket.tip === 'don' && B.hareket.w !== 0) { A.g.don = B.hareket.w || 0.4; if (B.hareket.hemen) A.g.donHemen = 1; }   // v9.2: 3B sekil bastan doner (her yuzu gorunsun)   // v8.7: ilk atistan sonra yavasca doner
     if (!ana) { ayakDibi(); hoyuk(); if (B.kaide === 'mor') elmasSus(); }
     if (RESIM) oturt();
   }
