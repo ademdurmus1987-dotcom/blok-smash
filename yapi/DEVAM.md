@@ -580,3 +580,15 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Canli kobalt-gok mavisi gecis, acik pah cercevesi, kirik / dallanan beyaz catlaklar + soluk ince catlak, kiragi benegi. blok8.js `BUZ5` yalniz buz1 (uzun buzlar buz2-4 onaydan sonra pisirilecek, her biri ~10 dk).
 - Duzeltme: blok8 PBR tespiti yalniz model/pbr/ klasorune bakiyordu; buz5 duz boyali yuklenip koyu kaliyordu (Adem: cok koyu). Artik model/buz5 de PBR; cilali buz esleri (ksBuzC, oyLC ...) de yeni buzla; buz1 malzemesi ton eslemesiz, ic isik 0.55.
 - v12.92 (2 Ara): uzun buzlar buz2-4 de yeni buz (pisirildi, ?buz5=1). Adem onaylarsa ?buz5=1 varsayilan yapilacak.
+
+## v12.93 (2 Ara 2026) — Hareketli platform bolumleri sik + KARMA
+- Adem: 'donen, asansor, saga sola giden platform bolumleri cok seyrek, sik olsun; 3 platformda ondeki donsun arkadakiler asansor (karma)'.
+- oyun.js hareketSec(L, ht) (sekilY): ogretici 1-15 aynen. Sabit tek platformlu bolumlerin ~%55'i bolum numarasina gore sabit (rnd3) hareket alir:
+  don / kay / asansor / daire. Cok platformlu (iki / uc) bolumlerin ~%65'i karma. Top: hareketli bolum kurali (+2). Eski hal: ?har2=0
+- 1-200: hareketli ~%22 -> ~%59 (kay 16->31, asansor 13->28, don 5->21, daire 3->12, karma 6).
+- pilot.js: B kopyalanip hareket eklenir (veri dosyalari degismez). hkDuzelt (parcalar kurulduktan sonra): 'don' yalniz ana ada merkezde, tek katli
+  ve yapi derin (z >= 2.2) ise; yassi yuz tasarimi -> kay. Karma: ana platform doner, yan platformlar 2.1 rad faz farkiyla iner kalkar; donme
+  dairesi (yapi dahil) yan adaya 0.4'ten fazla yaklasirsa ana platform da asansor. Cerceve: donme dairesi + yan platformlarin inisi.
+  Bulgu: bu oyunda cok platformlu bolumlerde adalar ONLU-ARKALI degil YAN YANA (ana ortada); 'ondeki' = ana platform.
+- oyun.js adaDon (merkez disindaki ana ada donerse kendi merkezinde), slide'da ayaksiz platform asansorunde cokme duzeltildi (q.leg null).
+- Test (8 sn hareket, hicbir blok dusmedi): 23 karma -> ikisi asansor (yakin), 56 karma -> ana doner + yan asansor, 34 don -> kay (yassi), 16 kay.
