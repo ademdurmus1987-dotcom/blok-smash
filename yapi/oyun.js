@@ -58,7 +58,7 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=46') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=50') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -115,9 +115,9 @@ const BOL5Q = Q.get('bol5') !== '0', HAR3T = ['don', 'kay', 'don', 'asansor', 'd
 function hareketSec(L, ht) {
   if (!HAR2 || L <= 15) return null;
   const r = rnd3(L, 41, 7, 3);
-  if (ht === 'sabit' && BOL5Q) return r < 0.72 ? { tip: HAR3T[Math.floor(rnd3(L, 5, 9, 1) * HAR3T.length)] } : null;   // v12.94 (Adem: 'hareketli platform, ozellikle donen az'): %55 -> %72; dar yapilar (pilot.js) her zaman doner
+  if (ht === 'sabit' && BOL5Q) return r < 0.85 ? { tip: HAR3T[Math.floor(rnd3(L, 5, 9, 1) * HAR3T.length)] } : null;   // v12.94 (Adem: 'hareketli platform, ozellikle donen az'): %55 -> %72, v12.95 %85; dar yapilar (pilot.js) her zaman doner
   if (ht === 'sabit') return r < 0.55 ? { tip: HAR2T[Math.floor(rnd3(L, 5, 9, 1) * HAR2T.length)] } : null;
-  if (ht === 'iki' || ht === 'uc') return r < 0.65 ? { tip: 'karma', karma: 1 } : null;
+  if (ht === 'iki' || ht === 'uc') return r < (BOL5Q ? 0.85 : 0.65) ? { tip: 'karma', karma: 1 } : null;   // v12.95 (Adem: 'hareketli bolum %85')
   return null;
 }
 function sekilY(L) {

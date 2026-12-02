@@ -605,3 +605,14 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
   Tahmin (izgara bolumleri): 16-200 donen+salla %6 -> %34, 201-2000 %1 -> %23.
 - Olcum (390x844, swiftshader): kucuk bolumler (18-24) 8 sira kule, blok 32-39 px; genis tasarimlar (11-12 sutun) ekran eninin ~%90'i, blok 26-34 px
   (11 sutun 42 px ile sigmaz; rakip en cok 9 sutun). Izgara disi bolumler (Adem cizimleri, karma, tanitim 1-15) degismedi.
+
+## v12.95 (2 Ara 2026) — Hareketli %85, tasarimlar en cok 8 sutun x 10 sira (blok ~35-42 px)
+- Adem: 'hareketli bolum %85 olsun', 'kupler sekiller yine referansa gore kucuk, buyutelim'.
+- Hareket: sabit bolumlerin %85'i, iki/uc adali bolumlerin %85'i (karma) hareketli (BOL5; eski %72 / %65). Tahmin 201-2000: hareketsiz izgara bolumu %8.
+- Neden kucuktu: izgara tasarimlarinin ~1000'i 10-12 sutun; 11 sutun 390 px ekrana ~30 px blokla sigar. Ayrica kamera cercevesi (pilot.js) parca kosesini
+  en uzun kenarla hem x hem z'de sayiyordu (4'luk cubuk derinlikte de 4 blok: on kose kameraya yakin) -> donuksuz parcada en / derinlik ayri (KAM5P).
+  Platformun yan uclari (altigen / sekizgen) cerceveyi yapi eninden en cok 0.3 tasirir.
+- izgara.js buyut: 8 sutundan genis tasarimdan komsusuna en benzeyen sutun cikarilir (bos sutun once; alti bos / tek basina ince sutun birakan
+  cikarma cezali), 10 siradan yuksekte ayni yolla sira (cati sirasi kalir). 9 sutun perspektif + platform payiyla ~36 px'te kaliyordu.
+  Tam donme <= 7 sutun (3 sira derin), 8 sutun genis -> yarim donus (salla) / asansor; genis kayan a 0.7. Top: top * buyume^0.6 (kuculende azalir, en az 8).
+- Olcum (390x844): tek platformlu bolumler blok 34-40 px (29: 37, 47: 40); iki/uc adali karma bolumler ~30 px (yan adalar ekrana sigmali).

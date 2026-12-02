@@ -9,7 +9,8 @@
 //   parca: [{ t, x, y?, z, ry?, rx?, rz?, p: 'adaId.kat', id?, kir? }]   y: parcanin ALT yuzu (verilmezse katin ustu),
 //          ry/rx/rz derece. kir: bu hizdan sert sabit yuzeye carpinca kirilir (turun kendi 'carp' degeri yerine).
 //   kam:   { pitch, yaw } derece. top: top sayisi.
-import { genislet, BOL5 } from './pilot/izgara.js?v=3';   // v12: izgara tasarimlari (pilot/tasarim/)
+import { genislet, BOL5 } from './pilot/izgara.js?v=6';
+const KAM5P = !/[?&](kam5|kam3|kam2|kam)=0/.test(location.search);   // v12: izgara tasarimlari (pilot/tasarim/)
 import { pilotSekilKur } from './pilot_sekil.js?v=6';
 
 // v9.0 (19 Kas 2026, Adem: 'zorluk egrisine gore araya serpistir'): ana: true -> ANA OYUN KIPI. Sekil bolumleri ana oyunun 2000 bolumunun arasinda
@@ -278,11 +279,11 @@ export function pilotKur(A, ana) {
     if (ana) { ayarla(n); const V = DOSV[dosyaOf(n)]; B = V && V.bolumler && V.bolumler[n] || null; Y = Ya || BOS; A.world.solver.iterations = 14; }
     // v12.93 (oyun.js hareketSec): veri dosyasi degismez; bu bolumun B'si kopyalanip hareket eklenir (karma: kurulumun sonunda karmaKur)
     // v12.94 BOL5: buyutulen yapinin top sayisi blok sayisiyla artar (en cok 32'ye kadar); dar yapi (<= 8 sutun, 3 sira derin) hareket secilmisse doner. Eski: ?bol5=0
-    if (ana && B && Y && BOL5) { if (Y.top0 == null) Y.top0 = Y.top; if (B.buyume > 1.05 && Y.top0) Y.top = Math.max(Y.top0, Math.min(Math.ceil(Y.top0 * Math.pow(B.buyume, 0.6)), Math.max(Y.top0, 32))); }
+    if (ana && B && Y && BOL5) { if (Y.top0 == null) Y.top0 = Y.top; if (B.buyume > 1.05 && Y.top0) Y.top = Math.max(Y.top0, Math.min(Math.ceil(Y.top0 * Math.pow(B.buyume, 0.6)), Math.max(Y.top0, 32))); else if (B.buyume < 0.95 && Y.top0) Y.top = Math.max(Math.min(Y.top0, 8), Math.ceil(Y.top0 * Math.pow(B.buyume, 0.6))); }   // v12.95: 9 sutuna inen yapida top azalir
     // genis yapi (> 8 sutun) tam donerse / daire cizerse uclari top arabasina gelir, kamera cok uzaklasir: yarim donus (salla, +-29 derece); kayan yapi yarim yol (a 1)
     const hkY = !(ana && B && Y && Y.hk && BOL5) || Y.hk.karma || B.ada.length !== 1 ? Y && Y.hk : B.dar ? { tip: 'don' } : Y.hk.tip === 'don' || Y.hk.tip === 'daire' ? { tip: 'salla' } : Y.hk;
     if (ana && B && Y && Y.hk && !B.hareket) B = Object.assign({}, B, { hk: hkY, hareket: hkY.karma ? null : ({ don: { tip: 'don', w: 0.4 }, kay: { tip: 'kay', a: 2, h: 0.8 }, asansor: { tip: 'asansor', a: 1.4, h: 0.85 }, salla: { tip: 'salla', a: 0.5 }, daire: { tip: 'daire', a: 1.8, b: 1.1, h: 0.7 } })[hkY.tip] || null });
-    if (ana && BOL5 && B && !B.dar && B.hareket && B.hareket.tip === 'kay' && B.hk) B.hareket = Object.assign({}, B.hareket, { a: 1 });
+    if (ana && BOL5 && B && !B.dar && B.hareket && B.hareket.tip === 'kay' && B.hk) B.hareket = Object.assign({}, B.hareket, { a: 0.7 });
     KUYRUK.length = 0; PATLAYAN.length = 0; KATLAR = []; CERCEVE = null;
     for (const o of EK) { A.scene.remove(o); o.geometry.dispose(); } EK.length = 0; GOLGE = false;
     const pb = A.platBody; while (pb.shapes.length) pb.removeShape(pb.shapes[0]); pb.position.set(0, 0, 0); pb.quaternion.set(0, 0, 0, 1); pb.angularVelocity.set(0, 0, 0);
@@ -314,7 +315,8 @@ export function pilotKur(A, ana) {
         const q = { body, mesh, leg, x: ax, z: az, cx: ax, r: k.r, rz: ana ? (k.rz || k.r) : k.r, cy: ki > 0 ? Math.max(k.ust, alt + 1.3) : k.ust, ust: k.ust, yb: 0, kay: null, ph: 0, den: 0, eg: 0, th: 0.375, P, kat: k, ada: ada.id, p5ad: p5 && p5.ad, gx: p5 ? p5.gx : 0 };
         if (ilk) A.SIRK.mesh = mesh;
         adaKat[ada.id].push(A.PLS.length); A.PLS.push(q); KATLAR.push(q);
-        for (const [x, z] of P) { pts.push([x, k.ust, z]); pts.push([x, alt - 0.35, z]); }
+        { const kx = KAM5P && ana && ki === 0 ? k.r + 0.3 + ax : 1e9, kx0 = KAM5P && ana && ki === 0 ? ax - k.r - 0.3 : -1e9;   // v12.95b: platformun yan uclari (altigen / sekizgen) kamerayi geri cekmez
+          for (const [x0, z] of P) { const x = Math.max(kx0, Math.min(kx, x0)); pts.push([x, k.ust, z]); pts.push([x, alt - 0.35, z]); } }
         ilk = false;
       });
       const ML = ana ? MLIST : B.kaide === 'mor' ? morMat() : MLIST;   // v8.3
@@ -385,7 +387,9 @@ export function pilotKur(A, ana) {
       if (p.merkez) c.merkez = p.merkez;
       if (t.yatik) c.yatik = 1;   // uzun tas: top degince kaymaz, devrilir
       const h = t.h * S, w = Math.max(t.w, t.d) * S / 2; tepe = Math.max(tepe, y0 + h);
-      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) pts.push([p.x + sx * w, y0 + h + 0.2, p.z + sz * w]);
+      // v12.95 (KAM5): donuksuz parcada kose en ve derinlik ayri (4'luk cubuk derinlikte de 4 blok sayiliyordu: on kose kameraya yakin, kamera geri cekiliyordu). Eski: ?kam5=0
+      const kx = KAM5P && !(p.ry || 0) ? t.w * S / 2 : w, kz = KAM5P && !(p.ry || 0) ? t.d * S / 2 : w;
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) pts.push([p.x + sx * kx, y0 + h + 0.2, p.z + sz * kz]);
     }
     if (ana && B.hk) hkDuzelt(pts);   // v12.93 (cerceve hesabindan once: eklenen hareket yolu da kameraya sigsin)
     const ky = (B.kam && B.kam.yaw || 0) * D2R; let on = 0;

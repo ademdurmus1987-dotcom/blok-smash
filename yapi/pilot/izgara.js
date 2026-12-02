@@ -105,21 +105,44 @@ const hucre = (g) => g.reduce((a, r) => a + r.replace(/\./g, '').length, 0);
 export function buyut(d) {
   if (!d.g || d.g.length === 0) return d;
   let G = d.g.slice(); const K0 = Math.max(...G.map((r) => r.length));
-  if (G.length >= 8 && K0 >= 7) return d;
+  if (G.length >= 8 && K0 >= 7 && G.length <= 10 && K0 <= 8) return d;
   if (d.o) G = G.map((r) => { const f = K0 - r.length, a = Math.floor(f / 2); return '.'.repeat(a) + r + '.'.repeat(f - a); }); else G = G.map((r) => r.padEnd(K0, '.'));
   let K = K0; const taban = /^S+$/.test(G[G.length - 1]) ? G.pop() : null;
   const ic = (r) => r.replace(/^\.+|\.+$/g, '').length, Kc = Math.max(...G.map(ic));   // govdenin gercek genisligi (kaide haric)
   if (Kc <= 4) { G = G.map((r) => r.split('').map((c) => c + c).join('')); K *= 2; }
   else while (K < 7) { G = G.map((r) => r[0] + r + r[r.length - 1]); K += 2; }
   { let k = 0; while (G.every((r) => r[k] === '.') && G.every((r) => r[r.length - 1 - k] === '.')) k++; if (k) { G = G.map((r) => r.slice(k, r.length - k)); K -= 2 * k; } }   // iki yandaki bos sutunlar
+  // v12.95 (Adem: 'kupler referansa gore yine kucuk'): rakip en cok 9 sutun x 10 sira (bizde perspektif yuzunden 8); 11-12 sutunlu tasarim ekrana ancak ~30 px blokla sigar.
+  // Fazla sutun / sira, komsusuyla en cok ayni olandan baslayarak cikarilir (desen tekrari ve duz dolgu gider, resmin sekli kalir). Ortadan uzak olan once.
+  const fark = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
+  const sutun = (c) => G.map((r) => r[c]).join('');
+  // denge: alti bos (sarkan) ya da iki yani bos (tek basina ince sutun) hucre sayisi; cikarma bunu artirmasin
+  const kotu = (H) => { let n = 0; for (let r = 0; r < H.length; r++) for (let c = 0; c < H[r].length; c++) { if (H[r][c] === '.') continue;
+    if (r < H.length - 1 && H[r + 1][c] === '.') n++; if ((c === 0 || H[r][c - 1] === '.') && (c === H[r].length - 1 || H[r][c + 1] === '.')) n++; } return n; };
+  while (K > 8) {   // v12.95b: 9 sutun perspektif + platform payiyla ancak ~36 px; 8 sutun ~42 px
+    let en = -1, eb = 1e9; const k0 = kotu(G);
+    for (let c = 0; c < K; c++) { const v = sutun(c), bos = /^\.+$/.test(v) ? -100 : 0, sol = c > 0 ? fark(v, sutun(c - 1)) : 99, sag = c < K - 1 ? fark(v, sutun(c + 1)) : 99;
+      const H = G.map((r) => r.slice(0, c) + r.slice(c + 1)), dk = Math.max(0, kotu(H) - k0);
+      const b = bos + Math.min(sol, sag) * 10 + dk * 25 - Math.abs(c - (K - 1) / 2) * 0.1; if (b < eb) { eb = b; en = c; } }
+    G = G.map((r) => r.slice(0, en) + r.slice(en + 1)); K--;
+  }
+  while (G.length + (taban ? 1 : 0) > 10 && G.length > 2) {
+    let en = -1, eb = 1e9; const n = G.length;
+    const k0 = kotu(G);
+    for (let i = 1; i < n; i++) { const v = G[i], ust = fark(v, G[i - 1]), alt = i < n - 1 ? fark(v, G[i + 1]) : 99;   // en ust sira (cati) kalir
+      const dk = Math.max(0, kotu(G.slice(0, i).concat(G.slice(i + 1))) - k0);
+      const b = (/^\.+$/.test(v) ? -100 : 0) + Math.min(ust, alt) * 10 + dk * 25 - i * 0.05; if (b < eb) { eb = b; en = i; } }
+    G.splice(en, 1);
+  }
+  while (G.length > 1 && /^\.+$/.test(G[0])) G.shift();   // cikarilan sutunlarla bosalan ust sira
   const tam = G.filter((r) => !r.includes('.'));   // desen tekrari yalniz dolu siralardan (cati / sivri tepe tekrarlanmaz)
   for (let j = 0; G.length + (taban ? 1 : 0) < 8; j++) {
     if (d.m === 'r' || !tam.length) G.push((d.f && d.f !== '.' ? d.f : 'C').repeat(K));
     else G.push(tam[j % tam.length]);
   }
   if (taban) G.push('S'.repeat(K));
-  const s0 = d.s || 3, s1 = K <= 8 && s0 === 2 ? 3 : s0;
-  const e = Object.assign({}, d, { g: G, o: 0, s: s1 }); e.buyume = (hucre(G) * s1) / Math.max(1, hucre(d.g) * s0); e.dar = K <= 8; return e;
+  const s0 = d.s || 3, s1 = K <= 7 && s0 === 2 ? 3 : s0;   // not: K buyutmede 2 kat sonrasi 8'i asabilir (en cok 8)
+  const e = Object.assign({}, d, { g: G, o: 0, s: s1 }); e.buyume = (hucre(G) * s1) / Math.max(1, hucre(d.g) * s0); e.dar = K <= 7; return e;
 }
 export function genislet(n, d) {
   if (BOL5 && d.g) d = buyut(d);
@@ -137,7 +160,7 @@ export function genislet(n, d) {
   const r = Math.max(-x0, x1) * S + 0.25, rz = (zT + 0.5 + (P.some((p) => p[0].startsWith('kvB')) ? 0.5 : 0)) * S + 0.2;
   let ipucu = null;
   if (d.ip) { let en = null; out.forEach((o) => { if (o.t === d.ip.t && o.p === 'ana.0' && (!en || o.y < en.y - 0.01 || (Math.abs(o.y - en.y) < 0.01 && (o.z > en.z + 0.01 || (Math.abs(o.z - en.z) < 0.01 && o.x < en.x))))) en = o; }); if (en) ipucu = { id: en.id, yazi: d.ip.yazi }; }   // v12.1: ilk bolumlerde elin gosterdigi parca
-  const B = { buyume: d.buyume || 1, dar: !!d.dar || (d.g && Math.max(...d.g.map((r) => r.length)) <= 8 && (d.s || 3) === 3), ad: d.ad, top: 30, ipucu, kaide: 'mor', kam: { pitch: 1, yaw: 0, atis: 0.9, genis: 0.95 }, ada: [{ id: 'ana', x: 0, z: 0, katlar: [{ sekil: 'kare', r: +r.toFixed(3), rz: +rz.toFixed(3), ust: 0, kal: 0.75 }] }], kopru: [], parca: out, hareketTip: d.h || 'sabit' };
+  const B = { buyume: d.buyume || 1, dar: !!d.dar || (d.g && Math.max(...d.g.map((r) => r.length)) <= 7 && (d.s || 3) === 3), ad: d.ad, top: 30, ipucu, kaide: 'mor', kam: { pitch: 1, yaw: 0, atis: 0.9, genis: 0.95 }, ada: [{ id: 'ana', x: 0, z: 0, katlar: [{ sekil: 'kare', r: +r.toFixed(3), rz: +rz.toFixed(3), ust: 0, kal: 0.75 }] }], kopru: [], parca: out, hareketTip: d.h || 'sabit' };
   let tip = d.h;
   if (tip === 'don') B.hareket = { tip, w: 0.35 }; else if (tip === 'asansor') B.hareket = { tip, a: 1.4, h: 0.85 }; else if (tip === 'kay') B.hareket = { tip, a: 1.8, h: 0.7 };
   else if (tip === 'hizli') { B.hareket = { tip: 'kay', a: 2.4, h: 1.25 }; } else if (tip === 'daire') B.hareket = { tip, a: 1.8, h: 0.7, b: 1.1 }; else if (tip === 'denge') B.hareket = { tip, d: 0.11 };
