@@ -4614,8 +4614,10 @@ const YER = Q.get('yer') !== '0';   // v9.4 (Adem 19 Kas): referans oyundaki yer
 // v12.2 (Adem 23 Kas: 'ilk bolumlerde kamera cok yakin'; Kingdom/Pirate Smash ekranlari): kamera yapiyi degil platformu cercevelr, bir blok en cok
 // ekranin %8.8'i (~34 px). Kucuk yapi genis platformun ortasinda kucuk durur. Eski (v11.4) hal: ?kam3=0
 const KAM3 = Q.get('kam3') !== '0' && Q.get('kam2') !== '0' && Q.get('kam') !== '0';
-const KAM2 = Q.get('kam2') !== '0' && Q.get('kam') !== '0', KAM2B = +(Q.get('kam2b') || S / (KAM3 ? 0.088 : 0.115) / 2), KAM2Y = KAM3 ? 0.88 : 0.94;
-const YER_TABLA = 1 - 2 * 0.64, YER_TEPE = 1 - 2 * 0.15, YER_NAMLU = 1 - 2 * (TOP4 ? +(Q.get('t4y') || 0.83) : 0.86);   // namlu agzi %86: arabanin ust ucu (arkadan bakista kubbe) ~%81'e gelir
+// v12.89 (Adem 2 Ara: 'rakiple birebir ayni olcu'): rakip ekranlarinda bir blok ekran eninin %10.9'u (390 pikselde ~42), yapi enin %98'ine kadar, tepesi ustten %12'ye kadar. Eski (v12.2) hal: ?kam5=0
+const KAM5 = KAM3 && Q.get('kam5') !== '0';
+const KAM2 = Q.get('kam2') !== '0' && Q.get('kam') !== '0', KAM2B = +(Q.get('kam2b') || S / (KAM5 ? 0.109 : KAM3 ? 0.088 : 0.115) / 2), KAM2Y = KAM5 ? 0.98 : KAM3 ? 0.88 : 0.94;
+const YER_TABLA = 1 - 2 * 0.64, YER_TEPE = 1 - 2 * (KAM5 ? 0.12 : 0.15), YER_NAMLU = 1 - 2 * (TOP4 ? +(Q.get('t4y') || 0.83) : 0.86);   // namlu agzi %86: arabanin ust ucu (arkadan bakista kubbe) ~%81'e gelir
 const CGAP = 8;   // v6.27: (Adem) platform ile top arabasi arasi her bolumde esit (kupler arabanin uzerine devriliyordu)
 const YAW = 0;   // v6.2: (Adem) platform kameraya duz baksin; derinligi yukaridan bakis acisi verir
 function fit() {
