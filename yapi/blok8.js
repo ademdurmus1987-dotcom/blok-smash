@@ -18,11 +18,18 @@ export function temasEkle(m, hy, ad, hx) {
     if (once) once(sh, r);
     sh.uniforms.uTy = { value: 1 / hy }; sh.uniforms.uTx = { value: hx > 0 ? 1 / hx : 0 };   // v12.69 F: yan kenar (birlesim) icin
     sh.vertexShader = 'uniform float uTy, uTx;\nvarying float vTy, vTx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTy = transformed.y * uTy; vTx = transformed.x * uTx;');
-    sh.fragmentShader = 'varying float vTy, vTx;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix( 0.6, 1.0, smoothstep( -1.0, -0.56, vTy ) ) * ( 1.0 + 0.06 * smoothstep( 0.7, 1.0, vTy ) ) * ( 1.0 - ' + (FUGA ? '0.16' : '0.0') + ' * smoothstep( 0.92, 1.0, abs( vTx ) ) );');
+    sh.fragmentShader = 'varying float vTy, vTx;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix( ' + (MAT2 ? '0.72' : '0.6') + ', 1.0, smoothstep( -1.0, -0.56, vTy ) ) * ( 1.0 + 0.06 * smoothstep( 0.7, 1.0, vTy ) ) * ( 1.0 - ' + (FUGA ? '0.16' : '0.0') + ' * smoothstep( 0.92, 1.0, abs( vTx ) ) );');
   };
   m.customProgramCacheKey = () => k0 + '|temas2' + (FUGA ? 'f' : '');
   m.needsUpdate = true; return m;
 }
+// v12.96 MAT (Adem 2 Ara: donen platformda parlaklik dalgalanmasi, 1x1 / 2x1 tutarsizligi): ahsap, tas ve patili kup PBR malzemeleri matlasir.
+//   Puruz alt siniri ahsap 0.80, tas 0.85, kup 0.78 (dokudaki deger 0.35-0.58 idi); metal 0 (dokudaki metal maskesi 0.12-0.21 idi); kupte vernik 0.5 -> 0;
+//   yansima ahsap 0.34 -> 0.25, tas 0.42 -> 0.30, kup 0.45 -> 0.30. Ayni ailedeki 1x1 / 2x1 / 3x1 / 4x1 dokularinin ortalama parlakligi esitlenir
+//   (olculen: kup 0.93-0.95, tas 0.44-0.49, kalas 0.43-0.44). Temas karartmasi (blok alti) 0.60 -> 0.72. Eski: ?isik2=0 (oyun.js isigiyla ayni anahtar)
+const MAT2 = !/[?&]isik2=0/.test(location.search);
+const PARLAK = { kup1: 0.927, kup2: 0.934, kup3: 0.95, kup4: 0.95, tas1: 0.462, tas2: 0.494, tas3: 0.493, tas4: 0.442, kalas1: 0.429, kalas2: 0.433, kalas3: 0.44, direk: 0.438 };
+const HEDEF = { kup: 0.94, tas: 0.475, kalas: 0.435, direk: 0.435 };
 const METAL = !/[?&]metal=0/.test(location.search);   // v12.69
 const LODQ = !/[?&]lod=0/.test(location.search);   // v12.69, kapatma ?lod=0
 const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas, TNT, yildiz, kalas, direk, kirmizi varil); kapatma ?b8yeni=0
@@ -89,6 +96,14 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     } else if (kup) {   // parlak lake / seramik oyuncak: puruz dokuda 0.32-0.40, ince vernik kenarda isigi temiz yakalar
       m = new THREE.MeshPhysicalMaterial(Object.assign(ayar, { color: new THREE.Color(boya || '#ffffff').multiplyScalar(1.6), aoMapIntensity: 0.7, clearcoat: 0.5, clearcoatRoughness: 0.14, envMapIntensity: 0.45 }));   // x1.6 + AO 0.7: Royal boyamayla ayni parlaklik, yansima 0.45'i asmadan (olculdu) (renk solmaz)
     } else m = new THREE.MeshStandardMaterial(Object.assign(ayar, /^yildiz/.test(dosya) ? { envMapIntensity: 0.42, color: new THREE.Color(1.12, 1.12, 1.12) } : dosya === 'direk' ? { color: new THREE.Color(1.15, 1.15, 1.15) } : {}));
+    if (MAT2 && !buz) {   // v12.96 mat ahsap / tas / kup (ustteki aciklama)
+      const tur = kup ? 'kup' : tas || dosya === 'kemer' ? 'tas' : 'ahsap', rmin = { kup: 0.78, tas: 0.85, ahsap: 0.8 }[tur];
+      Object.assign(m, { metalness: 0, envMapIntensity: tur === 'ahsap' ? 0.25 : 0.3 }); if (m.clearcoat) m.clearcoat = 0;
+      const aile = dosya.replace(/\d$/, ''); if (PARLAK[dosya] && HEDEF[aile]) m.color.multiplyScalar(HEDEF[aile] / PARLAK[dosya]);
+      const once = m.onBeforeCompile, k0 = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+      m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max( roughnessFactor, ' + rmin.toFixed(2) + ' );'); };
+      m.customProgramCacheKey = () => k0 + '|mat2' + tur;
+    }
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
   function dosyaOf(k, kutu) {

@@ -606,6 +606,18 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Olcum (390x844, swiftshader): kucuk bolumler (18-24) 8 sira kule, blok 32-39 px; genis tasarimlar (11-12 sutun) ekran eninin ~%90'i, blok 26-34 px
   (11 sutun 42 px ile sigmaz; rakip en cok 9 sutun). Izgara disi bolumler (Adem cizimleri, karma, tanitim 1-15) degismedi.
 
+## v12.96 (2 Ara 2026) — Isik ve mat malzeme (donen platformda parlaklik dalgalanmasi)
+Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan yuzler asiri kararıyor, 1x1 ile 2x1 ahsap tutarsiz. Eski hal hepsi birden: `?isik2=0`.
+- oyun.js isik: gunes konumu (-8,18,10) [egim 55, kameradan 39 derece sapma] -> egim 50, sapma 18 (kameraya yakin ust-on), siddet 3.6 -> 2.9;
+  yarikure 0.78 -> 1.15, zemin rengi #6a5a7a -> #8c8090; arka kenar isigi 0.9 -> 0.55. Bloklardaki gunes golgesi gucu 1.0 -> 0.55
+  (r160'ta shadow.intensity yok: lights_fragment_begin yamasi; deneme `?ggucu=0.45`). Zemindeki golge (ShadowMaterial 0.42) degismedi.
+  Hesap: on yuz +-30 derece donerken N.L x gunes farki 1.30 -> 0.58 (yaklasik %55 az dalgalanma).
+- blok8.js PBR malzeme (ahsap: sandik, kalas, direk, kiris, fici, TNT, yildiz; tas: tas1-4, kemer; patili kup / uzun blok, sutun):
+  puruz alt siniri ahsap 0.80 / tas 0.85 / kup 0.78 (dokuda 0.35-0.58), metal 0 (dokuda 0.12-0.21), kup verniği 0.5 -> 0,
+  yansima ahsap 0.34 -> 0.25, tas 0.42 -> 0.30, kup 0.45 -> 0.30. Aile ici doku parlakligi esitlendi (olculen kup 0.93-0.95, tas 0.44-0.49,
+  kalas 0.43-0.44 -> 0.94 / 0.475 / 0.435). Temas karartmasi (blok alti) 0.60 -> 0.72.
+- Kalan: 2x1 / 3x1 modellerin dokusu da 512 piksel, yani metrede 174 -> 124 / 105 piksel (desen olcegi ayni, cozunurluk dusuk). Esitlemek icin uzun bloklar Blender'da 1024 doku ile yeniden pisirilmeli.
+
 ## v12.95 (2 Ara 2026) — Hareketli %85, tasarimlar en cok 8 sutun x 10 sira (blok ~35-42 px)
 - Adem: 'hareketli bolum %85 olsun', 'kupler sekiller yine referansa gore kucuk, buyutelim'.
 - Hareket: sabit bolumlerin %85'i, iki/uc adali bolumlerin %85'i (karma) hareketli (BOL5; eski %72 / %65). Tahmin 201-2000: hareketsiz izgara bolumu %8.

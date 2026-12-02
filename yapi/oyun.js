@@ -12,7 +12,7 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=86';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=87';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=11';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
 import { PLAT5, plat5Kur } from './plat5.js?v=10';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
@@ -155,11 +155,17 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
 const KONT = Q.get('kontrast') !== '0';   // v9.5b (Adem: 'turuncu, her acik renk soluk'): ortam isigi azaldi, gunes artti: golgeli yuz koyulasir, renk derinlesir (referanstaki gibi). ?kontrast=0 eski
-scene.add(new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15));   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
-const sun = new THREE.DirectionalLight(0xfff0d0, KONT ? 3.6 : 3.2); sun.position.set(-8, 18, 10); sun.castShadow = true;
+// v12.96 (Adem 2 Ara: 'donen platformda ahsap ve tas kuplerde parlaklik dalgalaniyor, golgede kalan yan yuzler asiri kariyor'):
+// gunes kameraya yakin ust-on caprazdan (egim 50, kameradan sapma 18 derece; eskisi 55 / 39): platform donerken on yuzde N.L yavas degisir.
+// Gunes 3.6 -> 2.9, yarikure 0.78 -> 1.15 (zemin rengi acildi), arka kenar isigi 0.9 -> 0.55, bloklardaki gunes golgesinin gucu 1 -> 0.55. Eski: ?isik2=0
+const ISIK2 = Q.get('isik2') !== '0', GGUC = Math.min(1, Math.max(0, +(Q.get('ggucu') || 0.55)));
+if (ISIK2) THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
+  'directLight.color *= ( directLight.visible && receiveShadow ) ? ' + (1 - GGUC).toFixed(3) + ' + ' + GGUC.toFixed(3) + ' * getShadow( directionalShadowMap[ i ]');
+scene.add(ISIK2 ? new THREE.HemisphereLight(0xfffaf0, 0x8c8090, 1.15) : new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15));   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
+const sun = new THREE.DirectionalLight(0xfff0d0, ISIK2 ? 2.9 : KONT ? 3.6 : 3.2); if (ISIK2) { const e = 50 * Math.PI / 180, y = -18 * Math.PI / 180; sun.position.set(22 * Math.cos(e) * Math.sin(y), 22 * Math.sin(e), 22 * Math.cos(e) * Math.cos(y)); } else sun.position.set(-8, 18, 10); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 16, bottom: -14, near: 2, far: 60 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 scene.add(sun);
-const rim = new THREE.DirectionalLight(0xcfe0ff, 0.9); rim.position.set(9, 6, -8); scene.add(rim);
+const rim = new THREE.DirectionalLight(0xcfe0ff, ISIK2 ? 0.55 : 0.9); rim.position.set(9, 6, -8); scene.add(rim);
 
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
 // platform temalari: Gemini ile uretilen yan seridi ve ust daire (doku/plat/*), kenar halkasinin rengi
