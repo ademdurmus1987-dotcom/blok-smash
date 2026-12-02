@@ -97,7 +97,32 @@ export function yerlestir(d) {
 }
 const KUCUK = [[['ksSandik', 'ksSandik'], ['oyK', 'oyB'], ['ksTNT', 'ksYildiz']], [['ksTas2'], ['oyM', 'oyS'], ['ksSandikM', 'ksSandikM']], [['ksFici', 'ksFici'], ['ksSandik', 'ksSandik'], ['oyY', 'oyN']],
   [['ksBuz', 'ksBuz'], ['uz2N'], ['kjS', 'kjM']], [['ksTas2'], ['ksSutun', 'ksSutun']], [['uz2T'], ['uz2L'], ['oyA']]];
+// v12.94 (Adem 2 Ara: 'bloklarin toplam olcusu ekranda az yer kapliyor; rakip gibi'): rakipte yapilar 8-10 sira, 7-9 sutun. Daha kucuk tasarimlar buyutulur:
+// sira < 8 -> desen / duvar sirlari tekrarlanir, resim (m:'r') altina dolgu harfinden kaide; sutun < 7 -> en cok 4 sutunluk iki kat genisler, digeri kenar harfi tekrariyla 7'ye;
+// en cok 8 sutunluk yapi 3 sira derin (donebilsin). buyume: blok sayisi orani (top sayisi buna gore artar). Eski: ?bol5=0
+export const BOL5 = typeof location !== 'undefined' && !/[?&]bol5=0/.test(location.search);
+const hucre = (g) => g.reduce((a, r) => a + r.replace(/\./g, '').length, 0);
+export function buyut(d) {
+  if (!d.g || d.g.length === 0) return d;
+  let G = d.g.slice(); const K0 = Math.max(...G.map((r) => r.length));
+  if (G.length >= 8 && K0 >= 7) return d;
+  if (d.o) G = G.map((r) => { const f = K0 - r.length, a = Math.floor(f / 2); return '.'.repeat(a) + r + '.'.repeat(f - a); }); else G = G.map((r) => r.padEnd(K0, '.'));
+  let K = K0; const taban = /^S+$/.test(G[G.length - 1]) ? G.pop() : null;
+  const ic = (r) => r.replace(/^\.+|\.+$/g, '').length, Kc = Math.max(...G.map(ic));   // govdenin gercek genisligi (kaide haric)
+  if (Kc <= 4) { G = G.map((r) => r.split('').map((c) => c + c).join('')); K *= 2; }
+  else while (K < 7) { G = G.map((r) => r[0] + r + r[r.length - 1]); K += 2; }
+  { let k = 0; while (G.every((r) => r[k] === '.') && G.every((r) => r[r.length - 1 - k] === '.')) k++; if (k) { G = G.map((r) => r.slice(k, r.length - k)); K -= 2 * k; } }   // iki yandaki bos sutunlar
+  const tam = G.filter((r) => !r.includes('.'));   // desen tekrari yalniz dolu siralardan (cati / sivri tepe tekrarlanmaz)
+  for (let j = 0; G.length + (taban ? 1 : 0) < 8; j++) {
+    if (d.m === 'r' || !tam.length) G.push((d.f && d.f !== '.' ? d.f : 'C').repeat(K));
+    else G.push(tam[j % tam.length]);
+  }
+  if (taban) G.push('S'.repeat(K));
+  const s0 = d.s || 3, s1 = K <= 8 && s0 === 2 ? 3 : s0;
+  const e = Object.assign({}, d, { g: G, o: 0, s: s1 }); e.buyume = (hucre(G) * s1) / Math.max(1, hucre(d.g) * s0); e.dar = K <= 8; return e;
+}
 export function genislet(n, d) {
+  if (BOL5 && d.g) d = buyut(d);
   const { P } = yerlestir(d), out = [], zT = P.map((p) => Math.abs(p[3])).reduce((a, b) => Math.max(a, b), 0);
   P.forEach(([t, x, y, z], i) => {
     const o = { t, x: +(x * S * GX).toFixed(3), z: +(z * S * GX).toFixed(3), y: +(y * S + Math.round(y * 2) * GY).toFixed(3), p: 'ana.0', id: t + i };
@@ -112,7 +137,7 @@ export function genislet(n, d) {
   const r = Math.max(-x0, x1) * S + 0.25, rz = (zT + 0.5 + (P.some((p) => p[0].startsWith('kvB')) ? 0.5 : 0)) * S + 0.2;
   let ipucu = null;
   if (d.ip) { let en = null; out.forEach((o) => { if (o.t === d.ip.t && o.p === 'ana.0' && (!en || o.y < en.y - 0.01 || (Math.abs(o.y - en.y) < 0.01 && (o.z > en.z + 0.01 || (Math.abs(o.z - en.z) < 0.01 && o.x < en.x))))) en = o; }); if (en) ipucu = { id: en.id, yazi: d.ip.yazi }; }   // v12.1: ilk bolumlerde elin gosterdigi parca
-  const B = { ad: d.ad, top: 30, ipucu, kaide: 'mor', kam: { pitch: 1, yaw: 0, atis: 0.9, genis: 0.95 }, ada: [{ id: 'ana', x: 0, z: 0, katlar: [{ sekil: 'kare', r: +r.toFixed(3), rz: +rz.toFixed(3), ust: 0, kal: 0.75 }] }], kopru: [], parca: out, hareketTip: d.h || 'sabit' };
+  const B = { buyume: d.buyume || 1, dar: !!d.dar || (d.g && Math.max(...d.g.map((r) => r.length)) <= 8 && (d.s || 3) === 3), ad: d.ad, top: 30, ipucu, kaide: 'mor', kam: { pitch: 1, yaw: 0, atis: 0.9, genis: 0.95 }, ada: [{ id: 'ana', x: 0, z: 0, katlar: [{ sekil: 'kare', r: +r.toFixed(3), rz: +rz.toFixed(3), ust: 0, kal: 0.75 }] }], kopru: [], parca: out, hareketTip: d.h || 'sabit' };
   let tip = d.h;
   if (tip === 'don') B.hareket = { tip, w: 0.35 }; else if (tip === 'asansor') B.hareket = { tip, a: 1.4, h: 0.85 }; else if (tip === 'kay') B.hareket = { tip, a: 1.8, h: 0.7 };
   else if (tip === 'hizli') { B.hareket = { tip: 'kay', a: 2.4, h: 1.25 }; } else if (tip === 'daire') B.hareket = { tip, a: 1.8, h: 0.7, b: 1.1 }; else if (tip === 'denge') B.hareket = { tip, d: 0.11 };

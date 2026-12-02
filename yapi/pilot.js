@@ -9,7 +9,7 @@
 //   parca: [{ t, x, y?, z, ry?, rx?, rz?, p: 'adaId.kat', id?, kir? }]   y: parcanin ALT yuzu (verilmezse katin ustu),
 //          ry/rx/rz derece. kir: bu hizdan sert sabit yuzeye carpinca kirilir (turun kendi 'carp' degeri yerine).
 //   kam:   { pitch, yaw } derece. top: top sayisi.
-import { genislet } from './pilot/izgara.js?v=2';   // v12: izgara tasarimlari (pilot/tasarim/)
+import { genislet, BOL5 } from './pilot/izgara.js?v=3';   // v12: izgara tasarimlari (pilot/tasarim/)
 import { pilotSekilKur } from './pilot_sekil.js?v=6';
 
 // v9.0 (19 Kas 2026, Adem: 'zorluk egrisine gore araya serpistir'): ana: true -> ANA OYUN KIPI. Sekil bolumleri ana oyunun 2000 bolumunun arasinda
@@ -277,7 +277,12 @@ export function pilotKur(A, ana) {
   function kur(n, Ya) {
     if (ana) { ayarla(n); const V = DOSV[dosyaOf(n)]; B = V && V.bolumler && V.bolumler[n] || null; Y = Ya || BOS; A.world.solver.iterations = 14; }
     // v12.93 (oyun.js hareketSec): veri dosyasi degismez; bu bolumun B'si kopyalanip hareket eklenir (karma: kurulumun sonunda karmaKur)
-    if (ana && B && Y && Y.hk && !B.hareket) B = Object.assign({}, B, { hk: Y.hk, hareket: Y.hk.karma ? null : ({ don: { tip: 'don', w: 0.4 }, kay: { tip: 'kay', a: 2, h: 0.8 }, asansor: { tip: 'asansor', a: 1.4, h: 0.85 }, daire: { tip: 'daire', a: 1.8, b: 1.1, h: 0.7 } })[Y.hk.tip] || null });
+    // v12.94 BOL5: buyutulen yapinin top sayisi blok sayisiyla artar (en cok 32'ye kadar); dar yapi (<= 8 sutun, 3 sira derin) hareket secilmisse doner. Eski: ?bol5=0
+    if (ana && B && Y && BOL5) { if (Y.top0 == null) Y.top0 = Y.top; if (B.buyume > 1.05 && Y.top0) Y.top = Math.max(Y.top0, Math.min(Math.ceil(Y.top0 * Math.pow(B.buyume, 0.6)), Math.max(Y.top0, 32))); }
+    // genis yapi (> 8 sutun) tam donerse / daire cizerse uclari top arabasina gelir, kamera cok uzaklasir: yarim donus (salla, +-29 derece); kayan yapi yarim yol (a 1)
+    const hkY = !(ana && B && Y && Y.hk && BOL5) || Y.hk.karma || B.ada.length !== 1 ? Y && Y.hk : B.dar ? { tip: 'don' } : Y.hk.tip === 'don' || Y.hk.tip === 'daire' ? { tip: 'salla' } : Y.hk;
+    if (ana && B && Y && Y.hk && !B.hareket) B = Object.assign({}, B, { hk: hkY, hareket: hkY.karma ? null : ({ don: { tip: 'don', w: 0.4 }, kay: { tip: 'kay', a: 2, h: 0.8 }, asansor: { tip: 'asansor', a: 1.4, h: 0.85 }, salla: { tip: 'salla', a: 0.5 }, daire: { tip: 'daire', a: 1.8, b: 1.1, h: 0.7 } })[hkY.tip] || null });
+    if (ana && BOL5 && B && !B.dar && B.hareket && B.hareket.tip === 'kay' && B.hk) B.hareket = Object.assign({}, B.hareket, { a: 1 });
     KUYRUK.length = 0; PATLAYAN.length = 0; KATLAR = []; CERCEVE = null;
     for (const o of EK) { A.scene.remove(o); o.geometry.dispose(); } EK.length = 0; GOLGE = false;
     const pb = A.platBody; while (pb.shapes.length) pb.removeShape(pb.shapes[0]); pb.position.set(0, 0, 0); pb.quaternion.set(0, 0, 0, 1); pb.angularVelocity.set(0, 0, 0);
@@ -391,6 +396,7 @@ export function pilotKur(A, ana) {
       if (h.tip === 'asansor') for (const q of pts) ek.push([q[0], q[1] - (h.a || 1.4), q[2]]);
       if (h.tip === 'daire') for (const q of pts) { ek.push([q[0] + (h.a || 1.8), q[1] - (h.b || 1.1), q[2]]); ek.push([q[0] - (h.a || 1.8), q[1] - (h.b || 1.1), q[2]]); }
       if (h.tip === 'kay') for (const q of pts) { ek.push([q[0] + (h.a || 2), q[1], q[2]]); ek.push([q[0] - (h.a || 2), q[1], q[2]]); }
+      if (h.tip === 'salla') for (const q of pts) for (const f of [-1, -0.5, 0.5, 1]) { const a = f * (h.a || 0.5), c = Math.cos(a), s2 = Math.sin(a); ek.push([q[0] * c + q[2] * s2, q[1], -q[0] * s2 + q[2] * c]); }
       if (h.tip === 'don') for (const q of pts) for (let i = 1; i < 8; i++) { const a = i * Pi / 4, c = Math.cos(a), s2 = Math.sin(a); ek.push([q[0] * c + q[2] * s2, q[1], -q[0] * s2 + q[2] * c]); }
       for (const q of ek) { pts.push(q); rmax = Math.max(rmax, Math.hypot(q[0], q[2])); }
       on = Math.max(on, ...ek.map((q) => q[0] * Math.sin(ky) + q[2] * Math.cos(ky)));
@@ -399,6 +405,7 @@ export function pilotKur(A, ana) {
     ortala(); if (!ana) suAyak(); A.TC.aimYaw = A.TC.yaw = Math.PI + A.CAZ;
     if (A.TC.pad) { A.TC.pad.visible = false; if (A.TC.rim2) A.TC.rim2.visible = false; }   // yukseltilmis kamerada arabanin beyaz kaidesi gorunuyordu; normal bolumlerde gorunmez
     A.bolumBasla(Y);
+    if (B.hareket && B.hareket.tip === 'salla') A.g.salla = B.hareket.a || 0.5;
     if (B.hareket && B.hareket.tip === 'don' && B.hareket.w !== 0) { A.g.don = B.hareket.w || 0.4; if (B.hareket.hemen) A.g.donHemen = 1; }   // v9.2: 3B sekil bastan doner (her yuzu gorunsun)   // v8.7: ilk atistan sonra yavasca doner
     if (!ana) { ayakDibi(); hoyuk(); if (B.kaide === 'mor') elmasSus(); }
     if (RESIM) oturt();

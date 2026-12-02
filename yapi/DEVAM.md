@@ -592,3 +592,16 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
   Bulgu: bu oyunda cok platformlu bolumlerde adalar ONLU-ARKALI degil YAN YANA (ana ortada); 'ondeki' = ana platform.
 - oyun.js adaDon (merkez disindaki ana ada donerse kendi merkezinde), slide'da ayaksiz platform asansorunde cokme duzeltildi (q.leg null).
 - Test (8 sn hareket, hicbir blok dusmedi): 23 karma -> ikisi asansor (yakin), 56 karma -> ana doner + yan asansor, 34 don -> kay (yassi), 16 kay.
+
+## v12.94 (2 Ara 2026) — Rakip olcusunde kamera, kucuk yapilar buyutuldu, donen platform cok
+- Adem: 'kuplerin ekrandaki olcusu ve kapladigi alan rakiple ayni olsun', 'blok smash ekranda az yer kapliyor', 'hareketli, ozellikle donen platform az'.
+- Rakip olcumu (6 ekran, 923x2000 -> 390x844): blok ~42 px (ekran eninin %10.9'u), yapi eni %55-99, boyu %40-52, 8-10 sira x 7-9 sutun.
+- Kamera KAM5 (oyun.js, eski ?kam5=0): blok en cok %10.9 (eski %8.8), yan sinir %98 (pilot yolu dahil; eski %88 / %90), tepe ustten %12 (eski %15).
+- Buyutme BOL5 (pilot/izgara.js buyut, eski ?bol5=0): 8 siradan kisa / 7 sutundan dar izgara tasarimlari: dolu desen siralari tekrarlanir
+  (resim m:'r' altina dolgu harfi kaide), en cok 4 sutunluk govde iki kat genisler, digeri kenar harfiyle 7'ye; <= 8 sutun ve 2 sira derin -> 3 sira (donebilsin).
+  Top sayisi: top * buyume^0.6 (en cok 32; buyume = blok sayisi orani). Botla olculmedi: Adem'in telefon denemesine gore ayarlanacak.
+- Hareket (BOL5): sabit bolumlerin %72'si hareketli (eski %55), dar yapi (<= 8 sutun) her zaman tam doner; genis yapida 'don'/'daire' -> SALLA
+  (yeni: platform +-0.5 rad gidip gelir, oyun.js spin g.salla; tam donen genis duvarin uclari top arabasina geliyordu); genis kayan yapi a 1 (eski 2).
+  Tahmin (izgara bolumleri): 16-200 donen+salla %6 -> %34, 201-2000 %1 -> %23.
+- Olcum (390x844, swiftshader): kucuk bolumler (18-24) 8 sira kule, blok 32-39 px; genis tasarimlar (11-12 sutun) ekran eninin ~%90'i, blok 26-34 px
+  (11 sutun 42 px ile sigmaz; rakip en cok 9 sutun). Izgara disi bolumler (Adem cizimleri, karma, tanitim 1-15) degismedi.

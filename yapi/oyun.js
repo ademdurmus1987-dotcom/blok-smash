@@ -58,7 +58,7 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=43') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=46') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -111,9 +111,11 @@ const SKY = new Map();
 // ana platform kendi merkezinde doner, yan platformlar farkli fazla iner kalkar (pilot.js karmaKur; donerken yan adaya degecekse ana platform da
 // asansor olur). Uygulama pilot.js kur'da (B kopyasi, veri dosyalari degismez). Eski hal: ?har2=0
 const HAR2 = Q.get('har2') !== '0', HAR2T = ['don', 'kay', 'asansor', 'kay', 'don', 'asansor', 'daire'];
+const BOL5Q = Q.get('bol5') !== '0', HAR3T = ['don', 'kay', 'don', 'asansor', 'don', 'daire', 'don', 'kay'];   // v12.94: genis (donemeyen) yapida 'don' pilot.js'te kayana doner
 function hareketSec(L, ht) {
   if (!HAR2 || L <= 15) return null;
   const r = rnd3(L, 41, 7, 3);
+  if (ht === 'sabit' && BOL5Q) return r < 0.72 ? { tip: HAR3T[Math.floor(rnd3(L, 5, 9, 1) * HAR3T.length)] } : null;   // v12.94 (Adem: 'hareketli platform, ozellikle donen az'): %55 -> %72; dar yapilar (pilot.js) her zaman doner
   if (ht === 'sabit') return r < 0.55 ? { tip: HAR2T[Math.floor(rnd3(L, 5, 9, 1) * HAR2T.length)] } : null;
   if (ht === 'iki' || ht === 'uc') return r < 0.65 ? { tip: 'karma', karma: 1 } : null;
   return null;
@@ -2044,12 +2046,15 @@ function slide(dt) {
 let PANG = 0; const QSPIN = new CANNON.Quaternion(), QAX = new CANNON.Vec3(0, 1, 0);
 function spin(dt) {
   if (g && PLS.some((q) => q.donW)) adaDon(dt);
-  let w = (g && g.don) || 0; if (!w) return;
+  let w = (g && g.don) || 0; if (!w && !(g && g.salla)) return;
   // v3.21: (Adem) bolum acilinca platform sabit durur; ilk atistan sonra yavasca hizlanarak donmeye baslar
   if (!g.armed && !g.donHemen) return; g.donT = (g.donT || 0) + dt; w *= Math.min(1, g.donT / 1.5);
+  // v12.94 SALLA (Adem: 'donen platform az'): genis duvar tam donerse uclari top arabasina gelir; platform +-g.salla radyan
+  // gidip gelir (yarim donus). Ayni donme kodu: bu karedeki aci farki.
+  let a = w * dt; if (g.salla) { const h = g.salla * Math.sin(g.donT * 0.75) * Math.min(1, g.donT / 2); a = h - (g.sallaA || 0); g.sallaA = h; }
   // platform statik govde, elle dondurulur (uyuyan kupleri uyandirmaz); platformdaki her kup (uyuyan ya da hareketli) donen
   // cerceveyle birlikte tasinir, hizi da doner. Platformdan dusen (gone) kup artik donmez.
-  const a = w * dt; PANG += a; QSPIN.setFromAxisAngle(QAX, a); const ca = Math.cos(a), sa = Math.sin(a);
+  PANG += a; QSPIN.setFromAxisAngle(QAX, a); const ca = Math.cos(a), sa = Math.sin(a);
   platBody.quaternion = QSPIN.mult(platBody.quaternion); platBody.aabbNeedsUpdate = true;
   const rot = (v) => { const x = v.x, z = v.z; v.x = x * ca + z * sa; v.z = -x * sa + z * ca; };
   for (const c of cubes) { if (c.gone || c.out || c.pi) continue; const b = c.body; rot(b.position); rot(b.velocity); b.quaternion = QSPIN.mult(b.quaternion); b.aabbNeedsUpdate = true; }
@@ -2433,7 +2438,7 @@ function temaKur() {
     if (q.mesh) q.mesh.visible = false; if (q.leg) q.leg.visible = false;
     if (q.asili) return;   // v12.85: asili bolum: tabla / ayak yok
     if (YENIPLAT && q.kopru) return;   // v10.23: kopru tabliyesi kendi gorunusuyle (pilot.js)
-    const tip = q.den ? 'denge' : q.asn ? (tm.ayak === 'piston' ? 'piston' : 'makas') : g.don ? 'disli' : tm.ayak;
+    const tip = q.den ? 'denge' : q.asn ? (tm.ayak === 'piston' ? 'piston' : 'makas') : g.don || g.salla ? 'disli' : tm.ayak;
     // v10.23: yeni platform; ayagin bastigi zemin resimdeki haritadan (su / kum / kar / sert)
     const sk = YENIPLAT ? pSekil(q, qi) : null, yeniAyak = sk && !q.den && !q.asn, zn = sk ? zoneAt(q.x || 0, q.z || 0) : null;
     // v3.21: (Adem) suyun icindeki platformun alt tablasi gorunmez: ayak suyun yuzeyinden 1.1 asagidan baslar (yerin alti OCC ile gizli)
@@ -4662,7 +4667,7 @@ function fit() {
     else for (let it = 0; it < 28; it++) { const ty = (lo + hi) / 2; place(d, ty); const top = Math.max(...tops.map(yOf)), bot = Math.min(...bots.map(yOf)); if ((top + bot) / 2 > 0.13) lo = ty; else hi = ty; }
     place(d, (lo + hi) / 2);
     const top = Math.max(...tops.map(yOf)), bot = Math.min(...bots.map(yOf)), side = Math.max(...tops.concat(bots).map((p) => Math.abs(V.set(p[0], p[1], p[2]).project(cam).x)));
-    if (YER) { if (top < YER_TEPE && side < (PC ? (KAM2 ? 0.9 : Math.min(0.9, PLT.genis)) : KAM2 ? KAM2Y : 0.9)) break; }
+    if (YER) { if (top < YER_TEPE && side < (PC ? (KAM5 ? 0.98 : KAM2 ? 0.9 : Math.min(0.9, PLT.genis)) : KAM2 ? KAM2Y : 0.9)) break; }
     else if (top < 0.74 && (PC || ayak != null || bot > -0.46) && side < (PC ? PLT.genis : 0.92)) break;   /* PILOT: yapi ekran genisliginin ~%70'i */   // v6.5: yapi ekrani daha cok doldurur
   }
   // top arabasi
@@ -4798,7 +4803,7 @@ function prOlc(dt) {
 }
 function sahneBos() {
   if (ENG.length || GGA.length || PRV.on) return false;
-  if (CAMI > 0 || K || TEST || !g || g.don || balls.length || FX.length || parts.length || DEB.length || shake > 0 || HS > 0 || (PAT && PAT.n) || SLOW > 0 || ZOOM > 0 || FP > 0.01 || flashLight.intensity > 0 || TC.rec > 0 || Math.abs(TC.aimYaw - TC.yaw) > 1e-3 || PF.holder.visible || (TK.t && TK.gor)) return false;
+  if (CAMI > 0 || K || TEST || !g || g.don || g.salla || balls.length || FX.length || parts.length || DEB.length || shake > 0 || HS > 0 || (PAT && PAT.n) || SLOW > 0 || ZOOM > 0 || FP > 0.01 || flashLight.intensity > 0 || TC.rec > 0 || Math.abs(TC.aimYaw - TC.yaw) > 1e-3 || PF.holder.visible || (TK.t && TK.gor)) return false;
   for (const q of PLS) if (q.kay || q.asn) return false;
   for (const c of cubes) if (!c.out && (c.landed || c.fuse != null || (c.body.world && c.body.mass > 0 && c.body.sleepState === 0))) return false;
   return true;
