@@ -2034,7 +2034,7 @@ function slide(dt) {
     }
     if (q.asn) {   // v3.10: asansor: once asagi iner, yavasca geri kalkar (yumusak kosinus); direk boyu da birlikte kisalir/uzar
       q.ah += dt * q.asn.h; const ny = (q.yb || 0) - q.asn.a * (1 - Math.cos(q.ah)) / 2, dy = ny - q.cy; q.cy = ny;
-      if (dy) { q.body.position.y += dy; q.body.aabbNeedsUpdate = true; if (q.mesh) q.mesh.position.y += dy; legBoy(q.leg, ny);
+      if (dy) { q.body.position.y += dy; q.body.aabbNeedsUpdate = true; if (q.mesh) q.mesh.position.y += dy; if (q.leg) legBoy(q.leg, ny);   // v12.93: karma yan platformun ayak kaydi yok (temaKur ayagi ciziyor)
         for (const c of cubes) { if (c.pi !== n || c.gone || c.out) continue; c.body.position.y += dy; c.body.aabbNeedsUpdate = true; } }
     }
   }
