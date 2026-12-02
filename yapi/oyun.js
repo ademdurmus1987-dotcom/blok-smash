@@ -12,7 +12,7 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=87';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=88';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=11';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
 import { PLAT5, plat5Kur } from './plat5.js?v=10';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
@@ -161,8 +161,8 @@ const KONT = Q.get('kontrast') !== '0';   // v9.5b (Adem: 'turuncu, her acik ren
 const ISIK2 = Q.get('isik2') !== '0', GGUC = Math.min(1, Math.max(0, +(Q.get('ggucu') || 0.55)));
 if (ISIK2) THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
   'directLight.color *= ( directLight.visible && receiveShadow ) ? ' + (1 - GGUC).toFixed(3) + ' + ' + GGUC.toFixed(3) + ' * getShadow( directionalShadowMap[ i ]');
-scene.add(ISIK2 ? new THREE.HemisphereLight(0xfffaf0, 0x8c8090, 1.15) : new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15));   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
-const sun = new THREE.DirectionalLight(0xfff0d0, ISIK2 ? 2.9 : KONT ? 3.6 : 3.2); if (ISIK2) { const e = 50 * Math.PI / 180, y = -18 * Math.PI / 180; sun.position.set(22 * Math.cos(e) * Math.sin(y), 22 * Math.sin(e), 22 * Math.cos(e) * Math.cos(y)); } else sun.position.set(-8, 18, 10); sun.castShadow = true;
+scene.add(ISIK2 ? new THREE.HemisphereLight(0xfffaf0, 0x8c8090, +(Q.get('hsid') || 1.15)) : new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15));   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
+const sun = new THREE.DirectionalLight(0xfff0d0, ISIK2 ? +(Q.get('gsid') || 2.9) : KONT ? 3.6 : 3.2); if (ISIK2) { const e = +(Q.get('gegim') || 50) * Math.PI / 180, y = -(+(Q.get('gyaw') || 18)) * Math.PI / 180; sun.position.set(22 * Math.cos(e) * Math.sin(y), 22 * Math.sin(e), 22 * Math.cos(e) * Math.cos(y)); } else sun.position.set(-8, 18, 10); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 16, bottom: -14, near: 2, far: 60 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 scene.add(sun);
 const rim = new THREE.DirectionalLight(0xcfe0ff, ISIK2 ? 0.55 : 0.9); rim.position.set(9, 6, -8); scene.add(rim);
@@ -2049,8 +2049,22 @@ function slide(dt) {
 }
 // v6.5: (Adem) bazi bolumlerde platform 360 derece doner. Platform kinematik govde: uyanik kupleri surtunmeyle tasir;
 // uyuyan (henuz dokunulmamis) kupler platformla birlikte elle dondurulur, boylece yapi dagilmadan butun olarak doner.
+if (Q.has('olc')) window.__aci = (t) => {   // olcum: platformu verilen aciya cevir (isik dalgalanmasi testi; yalniz ?olc)
+  const a = t - PANG; PANG = t; QSPIN.setFromAxisAngle(QAX, a); const ca = Math.cos(a), sa = Math.sin(a); platBody.quaternion = QSPIN.mult(platBody.quaternion);
+  for (const c of cubes) { if (c.gone || c.out || c.pi) continue; const b = c.body, x = b.position.x, z = b.position.z; b.position.x = x * ca + z * sa; b.position.z = -x * sa + z * ca; b.quaternion = QSPIN.mult(b.quaternion); }
+  if (ITAKIP) isikTakip();
+};
 let PANG = 0; const QSPIN = new CANNON.Quaternion(), QAX = new CANNON.Vec3(0, 1, 0);
+// v12.97 ISIK TAKIBI (Adem 2 Ara: 'saga sola donerken kuplerin rengi degisiyor'): gunes ve kenar isigi platformun donus acisini en cok +-35 derece izler.
+// Sallanan (yarim donus) platformda bloklara gelen isik hic degismez; tam donen platformda degisim yavaslar. Golge de yapiyla birlikte doner. Eski: ?isiktakip=0
+const ITAKIP = ISIK2 && Q.get('isiktakip') !== '0', SUN0 = sun.position.clone(), RIM0 = rim.position.clone(); let ITA = 0;
+function isikTakip() {
+  const t = PANG ? Math.max(-0.61, Math.min(0.61, Math.atan2(Math.sin(PANG), Math.cos(PANG)))) : 0; if (Math.abs(t - ITA) < 1e-4) return; ITA = t;
+  const c = Math.cos(t), sn = Math.sin(t);
+  for (const [L, P] of [[sun, SUN0], [rim, RIM0]]) L.position.set(P.x * c + P.z * sn, P.y, -P.x * sn + P.z * c);
+}
 function spin(dt) {
+  if (ITAKIP) isikTakip();
   if (g && PLS.some((q) => q.donW)) adaDon(dt);
   let w = (g && g.don) || 0; if (!w && !(g && g.salla)) return;
   // v3.21: (Adem) bolum acilinca platform sabit durur; ilk atistan sonra yavasca hizlanarak donmeye baslar

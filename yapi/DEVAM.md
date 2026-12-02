@@ -606,6 +606,14 @@ Durum: main = v12.88 (oyun.js v340, asili.js v4, sw CACHE bloksmash-v282). Adem 
 - Olcum (390x844, swiftshader): kucuk bolumler (18-24) 8 sira kule, blok 32-39 px; genis tasarimlar (11-12 sutun) ekran eninin ~%90'i, blok 26-34 px
   (11 sutun 42 px ile sigmaz; rakip en cok 9 sutun). Izgara disi bolumler (Adem cizimleri, karma, tanitim 1-15) degismedi.
 
+## v12.97 (2 Ara 2026) — Isik takibi, yan yuz yansimasi
+Adem (2 ekran): saga sola donerken kuplerin rengi degisiyor; yildiz kutusunun yan yuzu gri-beyaz.
+- oyun.js `isikTakip()`: gunes ve kenar isigi platform acisini (PANG) en cok +-35 derece izler (spin her karede). Sallanan platformda bloga gelen isik sabit,
+  tam donende degisim yavaslar; golge yapiyla doner. Eski: `?isiktakip=0`. Olcum (bolum 1014, ortadaki turuncu yuz, +30 derece): v12.95 243,120,42 -> 175,83,3;
+  v12.96 -> 239,116,27; v12.97 -> 245,124,51 (degismez).
+- blok8.js mat malzemeler: Fresnel yansimasi (dolayli parlama) %25, gunes parlamasi %50, kenar parlamasi (ornek.js rim) yok: yan yuz beyaza kaymaz.
+  Deneme: `?yans=` `?gpar=`. Isik deneme: `?gyaw=` `?gegim=` `?gsid=` `?hsid=`. Olcum kancasi `window.__aci(rad)` (yalniz ?olc).
+
 ## v12.96 (2 Ara 2026) — Isik ve mat malzeme (donen platformda parlaklik dalgalanmasi)
 Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan yuzler asiri kararıyor, 1x1 ile 2x1 ahsap tutarsiz. Eski hal hepsi birden: `?isik2=0`.
 - oyun.js isik: gunes konumu (-8,18,10) [egim 55, kameradan 39 derece sapma] -> egim 50, sapma 18 (kameraya yakin ust-on), siddet 3.6 -> 2.9;

@@ -28,6 +28,7 @@ export function temasEkle(m, hy, ad, hx) {
 //   yansima ahsap 0.34 -> 0.25, tas 0.42 -> 0.30, kup 0.45 -> 0.30. Ayni ailedeki 1x1 / 2x1 / 3x1 / 4x1 dokularinin ortalama parlakligi esitlenir
 //   (olculen: kup 0.93-0.95, tas 0.44-0.49, kalas 0.43-0.44). Temas karartmasi (blok alti) 0.60 -> 0.72. Eski: ?isik2=0 (oyun.js isigiyla ayni anahtar)
 const MAT2 = !/[?&]isik2=0/.test(location.search);
+const YANS = (+((/[?&]yans=([\d.]+)/.exec(location.search) || [])[1] || 0.25)).toFixed(3), GPAR = (+((/[?&]gpar=([\d.]+)/.exec(location.search) || [])[1] || 0.5)).toFixed(3);   // v12.97 deneme ayari
 const PARLAK = { kup1: 0.927, kup2: 0.934, kup3: 0.95, kup4: 0.95, tas1: 0.462, tas2: 0.494, tas3: 0.493, tas4: 0.442, kalas1: 0.429, kalas2: 0.433, kalas3: 0.44, direk: 0.438 };
 const HEDEF = { kup: 0.94, tas: 0.475, kalas: 0.435, direk: 0.435 };
 const METAL = !/[?&]metal=0/.test(location.search);   // v12.69
@@ -101,8 +102,12 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
       Object.assign(m, { metalness: 0, envMapIntensity: tur === 'ahsap' ? 0.25 : 0.3 }); if (m.clearcoat) m.clearcoat = 0;
       const aile = dosya.replace(/\d$/, ''); if (PARLAK[dosya] && HEDEF[aile]) m.color.multiplyScalar(HEDEF[aile] / PARLAK[dosya]);
       const once = m.onBeforeCompile, k0 = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-      m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max( roughnessFactor, ' + rmin.toFixed(2) + ' );'); };
-      m.customProgramCacheKey = () => k0 + '|mat2' + tur;
+      // v12.97 (Adem 2 Ara: 'saga sola donerken kuplerin rengi degisiyor', ekran: yan yuzler gri-beyaz): kameraya yan donen yuzde Fresnel yansimasi
+      // (beyaz studyo ortami) ve kenar parlamasi rengi beyaza cekiyordu. Yansima (dolayli parlama) %25'e, gunes parlamasi %50'ye; kenar parlamasi yok.
+      m.userData.rim = 1;
+      m.onBeforeCompile = (sh, r) => { if (once) once(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = max( roughnessFactor, ' + rmin.toFixed(2) + ' );')
+        .replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= ' + YANS + '; reflectedLight.directSpecular *= ' + GPAR + ';\n#include <aomap_fragment>'); };
+      m.customProgramCacheKey = () => k0 + '|mat3' + tur + YANS + GPAR;
     }
     m.userData.yeni = 1; m.userData.pbr = 1; return m;
   }
