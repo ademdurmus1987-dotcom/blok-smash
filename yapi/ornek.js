@@ -9,7 +9,18 @@ export function ornekKur({ THREE, scene, S, kontur = 0.04, rim = 0.28 }) {
   // Referans gorsellerdeki gibi her blok fonun ve komsusunun onunde net ayrilir. Tur basina +1 cizim.
   const KMAT = kontur ? new THREE.MeshBasicMaterial({ color: '#24122c', side: THREE.BackSide }) : null;
   if (KMAT) { KMAT.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(normal) * ' + kontur.toFixed(3) + ';'); }; KMAT.customProgramCacheKey = () => 'kontur1'; }
-  const anahtar = (p) => Math.round(p.x / S * 2) + ',' + Math.round(p.y / S * 2);
+  const ONZESKI = /[?&]onz=eski/.test(location.search), TOL = S * 0.18;
+  const anahtar = ONZESKI ? (p) => Math.round(p.x / S * 2) + ',' + Math.round(p.y / S * 2) : (p) => Math.floor(p.x / S * 2) + ',' + Math.floor(p.y / S * 2);
+  // v12.98 (Adem 3 Ara: 'ahsap kup / varil bir an koyu kahverengiye donup geri aciliyor'): eski sinama konumu yarim hucreye yuvarlayip hucredeki
+  // en one bloga bakiyordu; platform sallanirken / kayarken arkadaki blok hucre sinirinda bir tam, bir LOD cizilip (LOD tek texel renginde,
+  // koyu) renk ani ziplıyordu. Simdi LOD yalniz onunde GERCEKTEN ayni x/y hizasinda baska blok varsa (komsu hucreler dahil, dar tolerans) kullanilir.
+  // Eski: ?onz=eski
+  const onuKapali = (p) => {
+    const cx = Math.floor(p.x / S * 2), cy = Math.floor(p.y / S * 2);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = ONZ.get((cx + i) + ',' + (cy + j)); if (!L) continue;
+      for (let n = 0; n < L.length; n++) { const q = L[n]; if (q !== p && q.z > p.z + S * 0.5 && Math.abs(q.x - p.x) < TOL && Math.abs(q.y - p.y) < TOL) return true; } }
+    return false;
+  };
   function im(r, d, n) {
     let m = r.im[d];
     if (m && n <= m.userData.max) return m;
@@ -42,14 +53,15 @@ export function ornekKur({ THREE, scene, S, kontur = 0.04, rim = 0.28 }) {
   function guncelle(cubes) {
     ONZ.clear(); const say = new Map();
     for (const c of cubes) {
-      if (c.out || !c.mesh || !c.mesh.parent) continue; const p = c.mesh.position, k = anahtar(p); if (!(ONZ.get(k) > p.z)) ONZ.set(k, p.z);
+      if (c.out || !c.mesh || !c.mesh.parent) continue; const p = c.mesh.position, k = anahtar(p);
+      if (ONZESKI) { if (!(ONZ.get(k) > p.z)) ONZ.set(k, p.z); } else { const L = ONZ.get(k); if (L) L.push(p); else ONZ.set(k, [p]); }
       if (c.ik) say.set(c.ik, (say.get(c.ik) || 0) + 1);
     }
     for (const r of T.values()) { r.n[0] = r.n[1] = 0; r.g = 0; r.k = 0; }
     for (const c of cubes) {
       const m = c.ik && c.mesh; if (!m || !m.parent || !m.visible || c.out) continue;
       const r = T.get(c.ik); if (!r) continue; const n = say.get(c.ik), o = r.o;
-      const d = o.lod && (n > (o.esik || 36) || ONZ.get(anahtar(m.position)) > m.position.z + S * 0.5) ? 1 : 0;
+      const d = o.lod && (n > (o.esik || 36) || (ONZESKI ? ONZ.get(anahtar(m.position)) > m.position.z + S * 0.5 : onuKapali(m.position))) ? 1 : 0;
       m.updateMatrixWorld();
       const I = im(r, d, n); I.setMatrixAt(r.n[d]++, m.matrixWorld);
       if (r.gk) r.gk.setMatrixAt(r.g++, m.matrixWorld);
