@@ -58,7 +58,7 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=50') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=51') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -1624,7 +1624,8 @@ function engKur(L, Y) {
       // v10.27 yeni engel: inip kalkan duvar (dikey asansor); yukaridayken alttan, asagidayken ustten atilir
       grp.add(duvarMesh(1.1)); engKutu(body, 1.6, 1.0, 0.2, 0, 0);
       E.y0 = yc; E.a = Math.max(1.4, TOPY * 0.32); E.w = (0.9 + 0.5 * d) * hz; E.x0 = (e.x || 0) * R;
-    } else if (E4.var(e.t)) { E4.kur(E, grp, body, { R, TOPY, yc, d, hiz: hz });   // v12
+    } else if (E4.var(e.t)) { E4.kur(E, grp, body, { R, TOPY, yc, d, hiz: hz });   // v12.99 (Adem 4 Ara, 342: 'dizilim dokulerek geliyor'): donerkapi kanadi yapiya girip ilk karede yigini firlatiyordu (yaricap 2.75 > on kenar payi 1.9): eksen, kanat ucu platformun on kenarindan 0.35 uzakta kalacak kadar one alinir. Eski: ?kapi=eski
+      if (E.t === 'donerkapi' && Q.get('kapi') !== 'eski') { let rc = 0; for (let i = 0; i < body.shapes.length; i++) { const h = body.shapes[i].halfExtents, o = body.shapeOffsets[i]; if (h) rc = Math.max(rc, Math.hypot(Math.abs(o.x) + h.x, Math.abs(o.z) + h.x)); } E.z0 = Math.max(E.z0, RZ + 0.35 + rc); }   // v12
     } else if (e.t === 'kapi2') { kapi2Kur(E, grp, body);
     } else if (e.t === 'giyotin') { giyotinKur(E, grp, body, d);
     } else {
@@ -3375,14 +3376,15 @@ function catlakIz(c, p, bk) {
   if (!CATG) { const t = canvasTex(128, 128, (x, w, h) => { x.strokeStyle = 'rgba(30,18,10,.85)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 64); x.lineTo(30, 30); x.lineTo(18, 44); x.moveTo(64, 64); x.lineTo(100, 40); x.lineTo(112, 54); x.moveTo(64, 64); x.lineTo(70, 108); x.lineTo(54, 120); x.moveTo(64, 64); x.lineTo(24, 86); x.stroke(); }); CATG = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
   // v12.9c (Adem: 'top degdigi yeri degil baska kosesini catlatir'): iz, topun degdigi noktaya en yakin yuzde ve o noktada; eski: ?cat2=0
   const t = SEK.TUR[c.kind] || {}, hx = S * (t.w || 1) / 2, hy = S * (t.h || 1) / 2, hz = S * (t.d || 1) / 2, sc = c.mesh.scale, tut = new THREE.Group(); tut.scale.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
-  const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(S * 0.8 * (bk || 1), S * 0.8 * (bk || 1)), bk ? catAgir() : CATG);
+  const yap = (z) => { const w = z || S * 0.8 * (bk || 1); return new THREE.Mesh(new THREE.PlaneGeometry(w, w), bk ? catAgir() : CATG); };   // v12.99 (Adem 4 Ara: 'kirilma efekti kupun disina tasiyor'): iz yuzden buyuk olamaz (agir blokta 1.98 > 1.55)
   if (p && Q.get('cat2') !== '0') {
-    c.mesh.updateMatrixWorld(true); const q = c.mesh.worldToLocal(p.clone()).multiply(sc), m = yap(), e = S * 0.005;
-    const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, cl = (v, h) => Math.max(-h + S * 0.4, Math.min(h - S * 0.4, v)) || 0, sg = (v) => (v < 0 ? -1 : 1);
-    if (az >= ax && az >= ay) { m.position.set(cl(q.x, hx), cl(q.y, hy), sg(q.z) * (hz + e)); if (q.z < 0) m.rotation.y = Math.PI; }
-    else if (ax >= ay) { m.position.set(sg(q.x) * (hx + e), cl(q.y, hy), cl(q.z, hz)); m.rotation.y = sg(q.x) * Math.PI / 2; }
-    else { m.position.set(cl(q.x, hx), sg(q.y) * (hy + e), cl(q.z, hz)); m.rotation.x = -sg(q.y) * Math.PI / 2; }
-    tut.add(m);
+    c.mesh.updateMatrixWorld(true); const q = c.mesh.worldToLocal(p.clone()).multiply(sc), e = S * 0.005;
+    const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, sg = (v) => (v < 0 ? -1 : 1), tam = S * 0.8 * (bk || 1), YENI = Q.get('cat3') !== '0';
+    // yuzun yari boyutlari (a, b): izin boyu yuzden kucuk kalir, merkezi yuzun icinde tutulur (eski: ?cat3=0)
+    const yuz = (a, b) => { const z = YENI ? Math.min(tam, 2 * Math.min(a, b) * 0.94) : tam; return [yap(z), (v, h) => Math.max(-h + (YENI ? z / 2 : S * 0.4), Math.min(h - (YENI ? z / 2 : S * 0.4), v)) || 0]; };
+    if (az >= ax && az >= ay) { const [m, cl] = yuz(hx, hy); m.position.set(cl(q.x, hx), cl(q.y, hy), sg(q.z) * (hz + e)); if (q.z < 0) m.rotation.y = Math.PI; tut.add(m); }
+    else if (ax >= ay) { const [m, cl] = yuz(hz, hy); m.position.set(sg(q.x) * (hx + e), cl(q.y, hy), cl(q.z, hz)); m.rotation.y = sg(q.x) * Math.PI / 2; tut.add(m); }
+    else { const [m, cl] = yuz(hx, hz); m.position.set(cl(q.x, hx), sg(q.y) * (hy + e), cl(q.z, hz)); m.rotation.x = -sg(q.y) * Math.PI / 2; tut.add(m); }
   } else {
     const m = yap(); m.position.set((Math.random() - 0.5) * S * ((t.w || 1) - 1) * 0.8, 0, S * 0.505); tut.add(m);
     const b = yap(); b.position.set(m.position.x, 0, -S * 0.505); b.rotation.y = Math.PI; tut.add(b);

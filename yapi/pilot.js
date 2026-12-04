@@ -9,7 +9,7 @@
 //   parca: [{ t, x, y?, z, ry?, rx?, rz?, p: 'adaId.kat', id?, kir? }]   y: parcanin ALT yuzu (verilmezse katin ustu),
 //          ry/rx/rz derece. kir: bu hizdan sert sabit yuzeye carpinca kirilir (turun kendi 'carp' degeri yerine).
 //   kam:   { pitch, yaw } derece. top: top sayisi.
-import { genislet, BOL5 } from './pilot/izgara.js?v=6';
+import { genislet, BOL5 } from './pilot/izgara.js?v=7';
 const KAM5P = !/[?&](kam5|kam3|kam2|kam)=0/.test(location.search);   // v12: izgara tasarimlari (pilot/tasarim/)
 import { pilotSekilKur } from './pilot_sekil.js?v=6';
 

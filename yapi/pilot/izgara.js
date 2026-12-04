@@ -165,7 +165,7 @@ export function genislet(n, d) {
   if (tip === 'don') B.hareket = { tip, w: 0.35 }; else if (tip === 'asansor') B.hareket = { tip, a: 1.4, h: 0.85 }; else if (tip === 'kay') B.hareket = { tip, a: 1.8, h: 0.7 };
   else if (tip === 'hizli') { B.hareket = { tip: 'kay', a: 2.4, h: 1.25 }; } else if (tip === 'daire') B.hareket = { tip, a: 1.8, h: 0.7, b: 1.1 }; else if (tip === 'denge') B.hareket = { tip, d: 0.11 };
   else if (tip === 'iki' || tip === 'uc') {
-    const r2 = S + 0.25, X = r + 1.3 + r2; if (tip === 'uc' && r > 6) tip = B.hareketTip = 'iki';
+    const r2 = S + 0.25, X = r + 1.3 + r2 + (/[?&]aralik=eski/.test(location.search) ? 0 : 2 * Math.min(rz * 0.55, 1.4) - 0.8);   // v12.99 (Adem 4 Ara: 'platformlar ic ice gecmis'): plat5 altigen/yuvarlak tabla yanlara rz*0.55 (en cok 1.4) tasar; uclar birbirine giriyordu -> yaklasik 0.5 bosluk if (tip === 'uc' && r > 6) tip = B.hareketTip = 'iki';
     (tip === 'iki' ? [['yan', n % 2 ? X : -X]] : [['yan', X], ['sol', -X]]).forEach(([id, XX], yi) => {
       B.ada.push({ id, x: +XX.toFixed(3), z: 0, katlar: [{ sekil: 'kare', r: r2, rz: +rz.toFixed(3), ust: 0, kal: 0.75 }] });
       KUCUK[(n + yi * 2) % KUCUK.length].forEach((sira, rr) => { let x = -sira.reduce((a, t) => a + genW(t), 0) / 2;
