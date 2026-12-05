@@ -11,6 +11,7 @@
 //   kam:   { pitch, yaw } derece. top: top sayisi.
 import { genislet, BOL5 } from './pilot/izgara.js?v=6';
 const KAM5P = !/[?&](kam5|kam3|kam2|kam)=0/.test(location.search);   // v12: izgara tasarimlari (pilot/tasarim/)
+const BUYUK = !/[?&]buyuk=0/.test(location.search);   // v12.98: kamera platform kenarlarini degil kupleri cerceveler
 import { pilotSekilKur } from './pilot_sekil.js?v=6';
 
 // v9.0 (19 Kas 2026, Adem: 'zorluk egrisine gore araya serpistir'): ana: true -> ANA OYUN KIPI. Sekil bolumleri ana oyunun 2000 bolumunun arasinda
@@ -316,7 +317,7 @@ export function pilotKur(A, ana) {
         if (ilk) A.SIRK.mesh = mesh;
         adaKat[ada.id].push(A.PLS.length); A.PLS.push(q); KATLAR.push(q);
         { const kx = KAM5P && ana && ki === 0 ? k.r + 0.3 + ax : 1e9, kx0 = KAM5P && ana && ki === 0 ? ax - k.r - 0.3 : -1e9;   // v12.95b: platformun yan uclari (altigen / sekizgen) kamerayi geri cekmez
-          for (const [x0, z] of P) { const x = Math.max(kx0, Math.min(kx, x0)); pts.push([x, k.ust, z]); pts.push([x, alt - 0.35, z]); } }
+          if (!(ana && BUYUK)) for (const [x0, z] of P) { const x = Math.max(kx0, Math.min(kx, x0)); pts.push([x, k.ust, z]); pts.push([x, alt - 0.35, z]); } }
         ilk = false;
       });
       const ML = ana ? MLIST : B.kaide === 'mor' ? morMat() : MLIST;   // v8.3

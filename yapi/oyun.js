@@ -58,7 +58,7 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=50') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=51') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -3003,7 +3003,7 @@ function r2Kivilcim(p) {
 // v12.76 (Adem 30 Kas, rakip videosu: 'butun cisimler platforma sirayla tek tek insin, toplu degil, seri'): VARSAYILAN, kapatma ?inis=0.
 // Bloklar alttan uste (ayni sirada soldan saga) TEK TEK, ekranin ustunden yercekimi gibi hizlanarak duser; her biri inince kisa ezilme + tikirti.
 // Iki blok arasi 0.025-0.07 sn (bolum basina toplam ~1.5 sn). Yalniz gorunus: fizik govdeleri yerinde uyur. Kart/menu acikken bekler.
-const INIS = Q.get('inis') !== '0', INISMAX = 1.5, DUS = 0.32;   // DUS: bir blogun dusus suresi (sn); INISMAX: butun kulenin inis suresi tavani (sn)
+const INIS = Q.get('inis') === '1' || Q.get('inis') === 'eski', INISMAX = 1.5, DUS = 0.32;   // DUS: bir blogun dusus suresi (sn); INISMAX: butun kulenin inis suresi tavani (sn)
 const DROP = { t0: -1, n: 0, ses: 0, bekle: 0 };
 function dropBasla() { if (!INIS || K || TEST) return; const L = cubes.filter((c) => !c.out && c.mesh); if (!L.length) return;
   L.sort((a, b) => (a.body.position.y - b.body.position.y) || (a.body.position.x - b.body.position.x) || (a.body.position.z - b.body.position.z));
@@ -3111,7 +3111,7 @@ function fragPieces(c, p, q, dir) {
     const m = yeniParca(it.geo, mat); m.castShadow = true; m.receiveShadow = true; m.scale.copy(sc); m.userData.shared = true;
     const off = it.c.clone().multiply(sc).applyQuaternion(q), grp = m; grp.position.copy(p).add(off); grp.quaternion.copy(q); scene.add(grp); PARN++;
     const ol = off.length() || 1, v = off.clone().multiplyScalar((1.2 + Math.random() * 2.2) / ol).addScaledVector(dd, 1.8 + Math.random() * 2.6);
-    v.y += 1.2 + Math.random() * 2.4;
+    v.y += 1.2 + Math.random() * 2.4; darHiz(v);
     const w = rndV(9), hs = Math.min(it.hs * Math.max(sc.x, sc.y, sc.z), S * 0.45) * 0.6, life = (c.landed ? HIS.kalis(malzOf(c.kind)) : PAT ? 3.2 : 2.2) + Math.random() * 0.7, st = {};   // v4.2: yere dusenin parcalari yerde birkac saniye kalir
     if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); o.scale.copy(sc).multiplyScalar(Math.max(0.001, f)); C3F.opak(o, f); }, (o) => { PARN--; C3F.ver(o); }); continue; }
     fx(grp, life, (o, kk, dt) => {
@@ -3160,7 +3160,7 @@ function realPieces(c, p, q, dir, max) {
     const off = it.c.clone().sub(M.fc).multiply(fs).applyQuaternion(q);
     grp.position.copy(p).add(off); grp.quaternion.copy(q); grp.userData.shared = true; scene.add(grp); PARN++;
     const ol = off.length() || 1, v = off.clone().multiplyScalar((3.5 + Math.random() * 3) / ol).addScaledVector(dir, 2.5 + Math.random() * 3);
-    v.y += 3 + Math.random() * 3.5;
+    v.y += 3 + Math.random() * 3.5; darHiz(v);
     const w = rndV(11), hs = Math.min(it.hs * sm, S * 0.45) * 0.55, life = 2.1 + Math.random() * 0.6;
     if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 26 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); nd.scale.copy(fs).multiplyScalar(Math.max(0.001, f)); C3F.opak(nd, f); }, () => { PARN--; C3F.grupVer(nd); }); continue; }
     const st = {};
@@ -3266,6 +3266,9 @@ const C3F = C3 ? cila3Kur({ THREE, scene, cam, S }) : null;
 // v12.75 deneme ?r2=1 (Adem: Smash Kingdom / Royal Match sunum kalitesi): temas kivilcimi, kucuk kup/damla enkaz (0.5 sn), bolum acilisinda dalga halinde inis.
 // Isik, ton esleme, yansima, golge, namlu alevi ve donen platform zaten vardi; buz fresnel'i blok8.js'te ayni anahtarla.
 const R2 = Q.get('r2') === '1';
+// v12.98 (Adem: 'kirilma efekti kupun disina tasiyor'): parcalar yatayda %30, dikeyde %50 hizla sacilir, toz kucuk. Eski: ?yayil=eski
+const DAR = Q.get('yayil') !== 'eski';
+const darHiz = (v) => { if (DAR) { v.x *= 0.3; v.z *= 0.3; v.y *= 0.5; } return v; };
 const yeniParca = (geo, mat) => (C3F ? C3F.al(geo, mat) : new THREE.Mesh(geo, mat));
 function c3Boy(c) { const t = (c && SEK.TUR[c.kind]) || {}; return [S * (t.w || 1), S * (t.h || 1), S * (t.d || 1)]; }
 const c3Agir = (k) => !!k && (/^ks(Tas|Sutun|MorSutun|Kemer)/.test(k) || MATSND[k] === 'tas' || MATSND[k] === 'metal');
@@ -3310,7 +3313,7 @@ function kiymik(p, col, d) {
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(KIYG, new THREE.MeshStandardMaterial({ color: col || '#d8a060', roughness: 0.3, metalness: 0.05, transparent: true, opacity: 1 }));
     const s0 = S * (0.1 + Math.random() * 0.07); m.scale.setScalar(s0); m.position.copy(p); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); scene.add(m);
-    const v = new THREE.Vector3((d ? -d.x : 0) * 2 + (Math.random() - 0.5) * 9, 5 + Math.random() * 5, (d ? -d.z : 0) * 2 + (Math.random() - 0.5) * 9);
+    const v = new THREE.Vector3((d ? -d.x : 0) * 2 + (Math.random() - 0.5) * 9, 5 + Math.random() * 5, (d ? -d.z : 0) * 2 + (Math.random() - 0.5) * 9); darHiz(v);
     const w = new THREE.Vector3((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22);
     if (C3F) { C3F.zSinir(v, p); fx(m, C3F.omur(), (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(k); o.material.opacity = f; o.scale.setScalar(s0 * Math.max(0.001, f)); }); continue; }
     fx(m, 0.9, (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); if (o.position.y < GY + s0 * 0.5) { o.position.y = GY + s0 * 0.5; v.y = Math.abs(v.y) * 0.35; v.x *= 0.7; v.z *= 0.7; w.multiplyScalar(0.6); }
@@ -3393,7 +3396,7 @@ function piece(m, p, dir, sz, spd, life) {
   m.scale.setScalar(sz); m.castShadow = true; m.userData.shared = true;
   m.position.set(p.x + (Math.random() - 0.5) * S * 0.6, p.y + (Math.random() - 0.5) * S * 0.6, p.z + (Math.random() - 0.5) * S * 0.6);
   m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
-  const out = m.position.clone().sub(p).normalize(), v = out.multiplyScalar(spd * (0.6 + Math.random() * 0.8)).addScaledVector(dir, spd * (0.4 + Math.random() * 0.6)); v.y += 2.5 + Math.random() * 4;
+  const out = m.position.clone().sub(p).normalize(), v = out.multiplyScalar(spd * (0.6 + Math.random() * 0.8)).addScaledVector(dir, spd * (0.4 + Math.random() * 0.6)); v.y += 2.5 + Math.random() * 4; darHiz(v);
   const w = new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
   scene.add(m);
   if (C3F) {   // v12.70: 0.6-0.9 sn, carpismasiz, kameraya dogru sinirli, kuculup saydamlasarak; bitince havuza
@@ -3425,7 +3428,7 @@ function shatter(p, col, dir, mat0, cnt, chunkMat) {
   }
   // toz bulutu
   for (let i = 0; i < 3; i++) {
-    const m = spr(col, false, 0.32), v = new THREE.Vector3((Math.random() - 0.5) * 2.2, 0.4 + Math.random() * 1, (Math.random() - 0.5) * 2.2); m.position.copy(p); const s0 = 0.5 + Math.random() * 0.4;
+    const m = spr(col, false, 0.32), v = new THREE.Vector3((Math.random() - 0.5) * 2.2, 0.4 + Math.random() * 1, (Math.random() - 0.5) * 2.2); m.position.copy(p); const s0 = (0.5 + Math.random() * 0.4) * (DAR ? 0.55 : 1); darHiz(v);
     fx(m, 0.7, (o, k, dt) => { o.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 2); o.scale.setScalar(s0 * (1 + k * 1.8)); o.material.opacity = 0.32 * (1 - k); });
   }
 }
@@ -4641,6 +4644,8 @@ const YER = Q.get('yer') !== '0';   // v9.4 (Adem 19 Kas): referans oyundaki yer
 const KAM3 = Q.get('kam3') !== '0' && Q.get('kam2') !== '0' && Q.get('kam') !== '0';
 // v12.94 (Adem 2 Ara: 'rakiple birebir ayni olcu'): rakip ekranlarinda bir blok ekran eninin %10.9'u (390 pikselde ~42), yapi enin %98'ine kadar, tepesi ustten %12'ye kadar. Eski (v12.2) hal: ?kam5=0
 const KAM5 = KAM3 && Q.get('kam5') !== '0';
+// v12.98 (Adem: 'kupler referanstaki gibi buyuk'): kamera platform kenarlarini degil kupleri cerceveler. Eski: ?buyuk=0
+const BUYUK = Q.get('buyuk') !== '0';
 const KAM2 = Q.get('kam2') !== '0' && Q.get('kam') !== '0', KAM2B = +(Q.get('kam2b') || S / (KAM5 ? 0.109 : KAM3 ? 0.088 : 0.115) / 2), KAM2Y = KAM5 ? 0.98 : KAM3 ? 0.88 : 0.94;
 const YER_TABLA = 1 - 2 * 0.64, YER_TEPE = 1 - 2 * (KAM5 ? 0.12 : 0.15), YER_NAMLU = 1 - 2 * (TOP4 ? +(Q.get('t4y') || 0.83) : 0.86);   // namlu agzi %86: arabanin ust ucu (arkadan bakista kubbe) ~%81'e gelir
 const CGAP = 8;   // v6.27: (Adem) platform ile top arabasi arasi her bolumde esit (kupler arabanin uzerine devriliyordu)
@@ -4666,7 +4671,7 @@ function fit() {
       let kx = 0, ky = 0; for (const q of PLS) { if (q.kay) kx = Math.max(kx, q.kay.a || 0); if (q.asn) ky = Math.max(ky, q.asn.a || q.asn || 0); }
       if (yD && yD.don) { const mx = (bb.min.x + bb.max.x) / 2, r = Math.hypot(bb.max.x - mx, Math.max(Math.abs(bb.min.z), Math.abs(bb.max.z))); bb.min.x = mx - r; bb.max.x = mx + r; bb.max.z = Math.max(bb.max.z, r); bb.min.z = Math.min(bb.min.z, -r); }
       bb.min.x -= kx; bb.max.x += kx; if (ky > 0 && ky < 20) bb.max.y += ky;
-      if (KAM3 && PLS[0]) { const p0 = PLS[0]; bb.min.x = Math.min(bb.min.x, (p0.x || 0) - (p0.gx || p0.r)); bb.max.x = Math.max(bb.max.x, (p0.x || 0) + (p0.gx || p0.r)); }   // v12.2: platformun tamami gorunur
+      if (KAM3 && !BUYUK && PLS[0]) { const p0 = PLS[0]; bb.min.x = Math.min(bb.min.x, (p0.x || 0) - (p0.gx || p0.r)); bb.max.x = Math.max(bb.max.x, (p0.x || 0) + (p0.gx || p0.r)); }   // v12.2: platformun tamami gorunur
     }
     if (!bb.isEmpty()) { YB = bb; CX = (bb.min.x + bb.max.x) / 2; const mz = Math.max(RZ, bb.max.z);
       tops.length = 0; for (const x of [bb.min.x, bb.max.x]) for (const z of [bb.min.z, mz]) tops.push([x, bb.max.y, z]); bots.length = 0; bots.push([bb.min.x, -0.8, mz], [bb.max.x, -0.8, mz]); } }

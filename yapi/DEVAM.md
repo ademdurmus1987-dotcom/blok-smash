@@ -636,3 +636,8 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
   cikarma cezali), 10 siradan yuksekte ayni yolla sira (cati sirasi kalir). 9 sutun perspektif + platform payiyla ~36 px'te kaliyordu.
   Tam donme <= 7 sutun (3 sira derin), 8 sutun genis -> yarim donus (salla) / asansor; genis kayan a 0.7. Top: top * buyume^0.6 (kuculende azalir, en az 8).
 - Olcum (390x844): tek platformlu bolumler blok 34-40 px (29: 37, 47: 40); iki/uc adali karma bolumler ~30 px (yan adalar ekrana sigmali).
+
+## v12.98 - giris dususu, kirilma efekti, buyuk kup
+- Giris dususu varsayilan kapali (eski: ?inis=1).
+- Kirilan parcalar yatayda %30, dikeyde %50 hizla sacilir, toz kucuk (eski: ?yayil=eski).
+- Kamera platform kenarlarini degil kupleri cerceveler (eski: ?buyuk=0). 375 px olcum: cogu bolum 41-43 px; 16, 23 (iki ada) 34 px, donen 24/29 36.6 px.
