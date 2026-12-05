@@ -641,3 +641,8 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Giris dususu varsayilan kapali (eski: ?inis=1).
 - Kirilan parcalar yatayda %30, dikeyde %50 hizla sacilir, toz kucuk (eski: ?yayil=eski).
 - Kamera platform kenarlarini degil kupleri cerceveler (eski: ?buyuk=0). 375 px olcum: cogu bolum 41-43 px; 16, 23 (iki ada) 34 px, donen 24/29 36.6 px.
+
+## v12.99 - telefon hatalari (6 Ara)
+- Tam donen platformda isik yonden bagimsiz (eski: ?donisik=eski).
+- Catlak izi kup yuzunu asmaz. Mekanik karti platform cizimi ortalandi (CSS animasyonu SVG transform niteligini eziyordu).
+- 15 sonrasi 24 ve az parcali 34 bolum dolu tasarimla degisti (eski: ?dolu=0). Tanitim bolumleri (or. 33) ve 1-15 degismedi.

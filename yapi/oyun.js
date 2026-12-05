@@ -58,6 +58,8 @@ const PILOTQ = !K && Q.has('pilot');   // PILOT
 const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST || Q.get('sekil') === '1');
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
+// v12.99 (Adem: 'platforma bazen cok az urun diziliyor'): 15. bolumden sonra 24 ve daha az parcali yapilar, yakindaki dolu bir tasarimin kaydiyla degisir. Eski: ?dolu=0
+if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"23":84,"28":35,"33":37,"48":52,"72":71,"73":70,"93":100,"98":99,"143":142,"175":177,"188":189,"1641":1640,"1651":1650,"1698":1681,"1709":1710,"1743":1741,"1752":1750,"1761":1748,"1770":1787,"1781":1782,"1788":1789,"1792":1785,"1795":1799,"1803":1832,"1812":1807,"1819":1805,"1830":1839,"1891":1890,"1955":1962,"1988":1983,"1991":1968}, A = Object.assign({}, SKS); for (const L in D) if (SKS[L] && A[D[L]]) SKS[L] = A[D[L]].slice(0, 4).concat(SKS[L].slice(4)); }
 const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=51') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
@@ -161,7 +163,7 @@ const KONT = Q.get('kontrast') !== '0';   // v9.5b (Adem: 'turuncu, her acik ren
 const ISIK2 = Q.get('isik2') !== '0', GGUC = Math.min(1, Math.max(0, +(Q.get('ggucu') || 0.55)));
 if (ISIK2) THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace('directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]',
   'directLight.color *= ( directLight.visible && receiveShadow ) ? ' + (1 - GGUC).toFixed(3) + ' + ' + GGUC.toFixed(3) + ' * getShadow( directionalShadowMap[ i ]');
-scene.add(ISIK2 ? new THREE.HemisphereLight(0xfffaf0, 0x8c8090, +(Q.get('hsid') || 1.15)) : new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15));   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
+const HEMI = (ISIK2 ? new THREE.HemisphereLight(0xfffaf0, 0x8c8090, +(Q.get('hsid') || 1.15)) : new THREE.HemisphereLight(0xfffaf0, 0x6a5a7a, KONT ? 0.78 : 1.15)); scene.add(HEMI);   // v5.2: ortam isigi azaldi, gunes artti: hacim ve golge belirgin
 const sun = new THREE.DirectionalLight(0xfff0d0, ISIK2 ? +(Q.get('gsid') || 2.9) : KONT ? 3.6 : 3.2); if (ISIK2) { const e = +(Q.get('gegim') || 50) * Math.PI / 180, y = -(+(Q.get('gyaw') || 18)) * Math.PI / 180; sun.position.set(22 * Math.cos(e) * Math.sin(y), 22 * Math.sin(e), 22 * Math.cos(e) * Math.cos(y)); } else sun.position.set(-8, 18, 10); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 16, bottom: -14, near: 2, far: 60 }); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 scene.add(sun);
@@ -2058,7 +2060,12 @@ let PANG = 0; const QSPIN = new CANNON.Quaternion(), QAX = new CANNON.Vec3(0, 1,
 // v12.97 ISIK TAKIBI (Adem 2 Ara: 'saga sola donerken kuplerin rengi degisiyor'): gunes ve kenar isigi platformun donus acisini en cok +-35 derece izler.
 // Sallanan (yarim donus) platformda bloklara gelen isik hic degismez; tam donen platformda degisim yavaslar. Golge de yapiyla birlikte doner. Eski: ?isiktakip=0
 const ITAKIP = ISIK2 && Q.get('isiktakip') !== '0', SUN0 = sun.position.clone(), RIM0 = rim.position.clone(); let ITA = 0;
+// v12.99 (Adem: 'donen platformda renk degisimi'): tam donen platformda isik yonden bagimsiz (tepeden gunes + ortam isigi): yan yuzlerin rengi donerken degismez. Eski: ?donisik=eski
+const DONISIK = ISIK2 && Q.get('donisik') !== 'eski', ISI0 = [sun.intensity, HEMI.intensity, rim.intensity]; let TEPE = false;
 function isikTakip() {
+  const tepe = DONISIK && !!(g && (g.don || PLS.some((q) => q.donW)));
+  if (tepe !== TEPE) { TEPE = tepe; ITA = 0; sun.intensity = tepe ? 0.7 : ISI0[0]; HEMI.intensity = tepe ? 2.8 : ISI0[1]; rim.intensity = tepe ? 0 : ISI0[2]; if (tepe) sun.position.set(0, 22, 0.01); else { sun.position.copy(SUN0); rim.position.copy(RIM0); } }
+  if (TEPE) return;
   const t = PANG ? Math.max(-0.61, Math.min(0.61, Math.atan2(Math.sin(PANG), Math.cos(PANG)))) : 0; if (Math.abs(t - ITA) < 1e-4) return; ITA = t;
   const c = Math.cos(t), sn = Math.sin(t);
   for (const [L, P] of [[sun, SUN0], [rim, RIM0]]) L.position.set(P.x * c + P.z * sn, P.y, -P.x * sn + P.z * c);
@@ -3378,17 +3385,19 @@ function catlakIz(c, p, bk) {
   if (!CATG) { const t = canvasTex(128, 128, (x, w, h) => { x.strokeStyle = 'rgba(30,18,10,.85)'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 64); x.lineTo(30, 30); x.lineTo(18, 44); x.moveTo(64, 64); x.lineTo(100, 40); x.lineTo(112, 54); x.moveTo(64, 64); x.lineTo(70, 108); x.lineTo(54, 120); x.moveTo(64, 64); x.lineTo(24, 86); x.stroke(); }); CATG = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); }
   // v12.9c (Adem: 'top degdigi yeri degil baska kosesini catlatir'): iz, topun degdigi noktaya en yakin yuzde ve o noktada; eski: ?cat2=0
   const t = SEK.TUR[c.kind] || {}, hx = S * (t.w || 1) / 2, hy = S * (t.h || 1) / 2, hz = S * (t.d || 1) / 2, sc = c.mesh.scale, tut = new THREE.Group(); tut.scale.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
-  const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(S * 0.8 * (bk || 1), S * 0.8 * (bk || 1)), bk ? catAgir() : CATG);
+  // v12.99 (Adem: 'kirilma efekti kupten disari tasiyor'): iz en kucuk yuz olcusunun %88'ini gecmez
+  const iz = Math.min(S * 0.8 * (bk || 1), 1.76 * Math.min(hx, hy, hz)), yr = iz / 2;
+  const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(iz, iz), bk ? catAgir() : CATG);
   if (p && Q.get('cat2') !== '0') {
     c.mesh.updateMatrixWorld(true); const q = c.mesh.worldToLocal(p.clone()).multiply(sc), m = yap(), e = S * 0.005;
-    const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, cl = (v, h) => Math.max(-h + S * 0.4, Math.min(h - S * 0.4, v)) || 0, sg = (v) => (v < 0 ? -1 : 1);
+    const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, cl = (v, h) => Math.max(-h + yr, Math.min(h - yr, v)) || 0, sg = (v) => (v < 0 ? -1 : 1);
     if (az >= ax && az >= ay) { m.position.set(cl(q.x, hx), cl(q.y, hy), sg(q.z) * (hz + e)); if (q.z < 0) m.rotation.y = Math.PI; }
     else if (ax >= ay) { m.position.set(sg(q.x) * (hx + e), cl(q.y, hy), cl(q.z, hz)); m.rotation.y = sg(q.x) * Math.PI / 2; }
     else { m.position.set(cl(q.x, hx), sg(q.y) * (hy + e), cl(q.z, hz)); m.rotation.x = -sg(q.y) * Math.PI / 2; }
     tut.add(m);
   } else {
-    const m = yap(); m.position.set((Math.random() - 0.5) * S * ((t.w || 1) - 1) * 0.8, 0, S * 0.505); tut.add(m);
-    const b = yap(); b.position.set(m.position.x, 0, -S * 0.505); b.rotation.y = Math.PI; tut.add(b);
+    const m = yap(); m.position.set((Math.random() - 0.5) * 2 * Math.max(0, hx - yr), 0, hz + S * 0.005); tut.add(m);
+    const b = yap(); b.position.set(m.position.x, 0, -hz - S * 0.005); b.rotation.y = Math.PI; tut.add(b);
   }
   c.mesh.add(tut); c.catIz = tut;   // kupun gorunusune bagli: onunla tasinir, onunla silinir
 }
@@ -4503,13 +4512,13 @@ function mekSvg(a) {
       '.mk-iki .ms,.mk-uc .ms{animation:mkSal 2.4s ease-in-out infinite}@keyframes mkSal{50%{transform:translateY(-6px)}}';
     document.head.appendChild(s); }
   const t = MEKSVG[a], blk = (x, y, w, h, c) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + c + '" stroke="#5a3a12" stroke-width="2"/>';
-  const plat = (cx, k, cl) => '<g class="' + (cl || 'mp') + '" transform="translate(' + cx + ' 0) scale(' + k + ')"><g transform="translate(' + (-100 * 0) + ' 0)">' +
+  const plat = (cx, k, cl) => '<g transform="translate(' + (cx - 0) + ' ' + 180 * (1 - k) + ') scale(' + k + ')"><g class="' + (cl || 'mp') + '">' +   // v12.99: CSS animasyonu transform niteligini eziyordu, platform kartin soluna tasiyordu
     blk(-14, 128, 28, 52, '#1c8796') + '<rect x="-62" y="112" width="124" height="18" rx="9" fill="#2fc4cf" stroke="#0b5f6b" stroke-width="3"/>' +
     blk(-44, 80, 28, 32, '#f0a33b') + blk(-14, 80, 28, 32, '#e8574a') + blk(16, 80, 28, 32, '#4c9fe6') + blk(-30, 50, 28, 30, '#86cf4a') + blk(0, 50, 28, 30, '#f4d14a') + '</g></g>';
   const ok = (d) => '<path d="' + d + '" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
   let ic = '';
-  if (t === 'iki') ic = plat(78, 1) + plat(168, 0.55, 'ms');
-  else if (t === 'uc') ic = plat(32, 0.55, 'ms') + plat(100, 0.9) + plat(168, 0.55, 'ms');
+  if (t === 'iki') ic = plat(72, 1) + plat(164, 0.55, 'ms');
+  else if (t === 'uc') ic = plat(36, 0.55, 'ms') + plat(100, 0.9) + plat(164, 0.55, 'ms');
   else ic = plat(100, 1) + (t === 'kay' ? ok('M38 194h124M50 184l-12 10 12 10M150 184l12 10-12 10') : t === 'asa' ? ok('M176 70v100M166 82l10-12 10 12M166 158l10 12 10-12') : t === 'don' ? ok('M60 30a52 22 0 1 0 80 0M140 30l-2-14M140 30l-14 2') : ok('M40 194a60 26 0 1 0 120 0'));
   return '<svg class="mk-' + t + '" viewBox="0 0 200 210" aria-hidden="true">' + ic + '</svg>';
 }
