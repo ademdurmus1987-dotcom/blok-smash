@@ -355,8 +355,8 @@ export function pilotKur(A, ana) {
     let PARCA = ana ? B.parca.concat(siseEk(B, adaKat)) : B.parca;   // v12.74: secili bolumlerde yapinin ustune siseler
     // v13.2 (Adem: resimler kalsin, top 32'yi gecmesin): TNT'siz resimde arka siralara (onden gorunmez) aralikli TNT konur; ?resimkir=0 eski
     if (ana && A.resimKir && A.resimKir()) {
-      const bm = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && t.boom; }).length, ist = Math.round(PARCA.length / 9) + 3;
-      const zon = Math.max(...PARCA.map((p) => p.z || 0)), aday = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && !t.boom && t.w === 1 && t.h === 1 && t.d === 1 && !p.rx && !p.rz && (p.z || 0) < zon - 0.5 * S; });
+      const bm = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && t.boom; }).length, ist = Math.round(PARCA.length / 7) + 4;
+      const zon = Math.max(...PARCA.map((p) => p.z || 0)), aday = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && !t.boom && t.w === 1 && t.h === 1 && t.d === 1 && !p.rx && !p.rz && p.kir == null && !p.ezil && !p.patlarKir && !p.patlama && !p.devril && !t.carp && (p.z || 0) < zon - 0.5 * S; });
       if (bm < ist && aday.length) { const n = Math.min(aday.length, ist - bm), sec = new Set(); for (let i = 0; i < n; i++) sec.add(aday[Math.floor((i + 0.5) * aday.length / n)]); PARCA = PARCA.map((p) => (sec.has(p) ? Object.assign({}, p, { t: A.SEK.TUR.ksTNTC ? 'ksTNTC' : 'ksTNT' }) : p)); }
     }
     for (const p of PARCA) {

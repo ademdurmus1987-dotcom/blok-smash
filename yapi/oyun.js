@@ -86,7 +86,7 @@ function yilEsik() {
   const y3 = Math.ceil(g.ybot * 0.9), y2 = Math.ceil(g.ybot * 1.25), e3 = Math.min(0.6, Math.max(0.05, (g.max - y3) / g.max));
   return [e3, Math.max(0, Math.min(e3 - 0.05, (g.max - y2) / g.max))];
 }
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=56') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=58') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme

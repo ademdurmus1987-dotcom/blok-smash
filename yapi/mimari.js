@@ -470,7 +470,7 @@ export function mimari(L) {
     katman(K, t0 >= 2 ? HAFIF : PALET[tad]);
     doldur(K, ext, tek ? ALT : 50, t0);
     katman(K, t0 >= 2 ? HAFIF : PALET[tad]);   // dolguyla gelen parcalar da bantlara
-    tntYay(K, Math.round(K.c.length / 14) + 2 * Math.min(3, t0));   // v13.2: ~14 blokta bir TNT (+ yeniden kurulusta 2'ser)
+    tntYay(K, t0 >= 2 ? Math.round(K.c.length / 8) + 2 * Math.min(4, t0) : Math.round(K.c.length / 14) + 2 * t0);   // t0>=2: ~8 blokta bir (2. tur sonrasi)   // v13.2: ~14 blokta bir TNT (+ yeniden kurulusta 2'ser)
   } else if (t0 >= 1 && K.dp === 2) { K.c = K.c.filter((c) => c[2] === 0); K.dp = 1; }
   if (ro === 'rahat') { tntEkle(K, 3 + Math.floor(r() * 3), r); ad = 'Barutlu ' + ad; ip = 'Rahat bölüm: TNT\'leri patlat, zincirleme yıkım!'; }
   else if (ro === 'altin') tntEkle(K, 1, r);
