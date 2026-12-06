@@ -117,7 +117,7 @@ try { const a = await (await fetch('bolumler.json?v=3')).json(); Object.assign(B
 const TOPLAM = () => BV.toplam;
 const bvNo = (L) => Math.floor((L - 1) / BV.parca);
 function bolumYukle(L) {
-  if (mimMi(L)) return Promise.resolve();   // v13.1: mimari bolum kodla kurulur (veri acilista)
+  if (mimMi(L) && !SKS[L]) return Promise.resolve();   // v13.1: mimari bolum kodla kurulur (veri acilista)
   if (SKS[L] && PLTA) return PLTA.onyukle(SKS[L][0]);   // v9.0: sekil bolumu
   if (K || L <= BV.el || L > BV.toplam || Q.get('uret') === 'eski') return Promise.resolve();
   const n = bvNo(L); if (BV.p.has(n)) return Promise.resolve();
@@ -1101,10 +1101,14 @@ function tanitY(L) {
     for (let j = 0; j < n; j++) for (let k = 0; k < Dp; k++) { if (j % 2 === 0) { o.push([0, j * h, k, tur(j), 0]); o.push([w, j * h, k, tur(j + 1), 0]); } else o.push([w / 2, j * h, k, tur(j), 0]); } }
   else if (h > 1.5) { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) for (let k = 0; k < Dp; k++) o.push([i * w, j * h, k, tur(i + j), 0]); }   // uzun boylu: 4 x 2 sutun
   else { const B = ozel ? 4 : 5; for (let l = 0; l < B; l++) for (let n = 0; n < B - l; n++) for (let k = 0; k < Dp; k++) o.push([(l / 2 + n) * w, l * h, k, tur(l), 0]); }   // kup: piramit
-  if (MIMM && MIMM.ZENGIN && L >= 15) {   // v13.2: tanitim bolumu de dolu duvar (55+ parca): sutun x kat x derinlik
-    o.length = 0; const C = Math.max(2, Math.round(6.5 / w)), R = Math.max(2, Math.min(Math.floor(8.6 / h), Math.round(7 / h))); let D = d > 1.2 ? 2 : 2;
-    const say = () => { let n = 0; for (let j = 0; j < R; j++) n += (w > 1.5 && j % 2 ? C - 1 : C); return n; }; while (say() * D < 55 && D < (d > 1.2 ? 2 : 3)) D++;
-    for (let j = 0; j < R; j++) { const kay = w > 1.5 && j % 2 ? w / 2 : 0, n = w > 1.5 && j % 2 ? C - 1 : C; for (let i = 0; i < n; i++) for (let k = 0; k < D; k++) o.push([kay + i * w, j * h, k, tur(i + j), 0]); }
+  if (MIMM && MIMM.ZENGIN && L >= 15) {   // v13.2: tanitim bolumu de dolu duvar (55+ parca): yeni blok dama duzeninde, aralari kasa / cam / TNT
+    o.length = 0; const C = Math.max(3, Math.round(6 / w)), R = Math.max(2, Math.min(Math.floor(8.6 / h), Math.round(6 / h))), D = 2;
+    const sertT = /Sutun|Tas|Kemer|Yildiz|oyA/.test(T[0]);   // agir (kirilmaz) yeni blok ustte: alt kat kirilinca duser
+    const DOL = ['ksSandikC', 'ksSiseYC', 'ksSandikKC', 'ksBuzC'], tam = Math.abs(h - Math.round(h)) < 1e-6 && Math.abs(w - Math.round(w)) < 1e-6; let say = 0;
+    for (let j = 0; j < R; j++) { const kay = w > 1.5 && j % 2 && !tam ? w / 2 : 0, n = kay ? C - 1 : C;
+      for (let i = 0; i < n; i++) { const yeni = !tam || (sertT ? j === R - 1 || (j === R - 2 && i % 2 === 0) : w > 1.5 ? j % 2 === 0 : h > 1.5 ? (i + 2 * j) % 3 === 0 : (i + j) % 2 === 0), x0 = kay + i * w;
+        for (let k = 0; k < D; k++) { if (yeni) { o.push([x0, j * h, k, tur(i + j), 0]); continue; }
+          for (let a = 0; a < w; a++) for (let b = 0; b < h; b++) { say++; o.push([x0 - (w - 1) / 2 + a, j * h + b, k, say % 5 === 2 ? 'ksTNTC' : DOL[(a + b + i + k) % DOL.length], 0]); } } } }
   }
   const ad = (AILE[aileOf(T[0])] || ['Yeni Blok'])[0], Y = { ad: ad + ' Kulesi', veri: 1, tanit: 1, engel: [], top: Math.max(6, Math.min(12, Math.round(o.length / 4) + 4), L > 25 && TBOT[L] ? TBOT[L] + 2 : 0), ybot: L > 25 ? TBOT[L] || 0 : 0, make: () => o.map((c) => c.slice()) };
   TANY.set(L, Y); return Y;
@@ -4295,7 +4299,7 @@ function merkezBagla() {
     ses: (k, v, r) => { if (AC && !SV.sessiz) { out(); play(k, v, r || 1); } }, zor: zorMu, LV: () => LV,
     plan: (L) => (EGRI && L > BV.el ? EG.planY(L, bvY(L), BV.el) : null), EG,   // v8.0: harita ve bolum karti icin bolum turu
     sesAg: () => (AC && !SV.sessiz ? (out(), { AC, out: MASTER }) : null),   // v4.8: kazanma sahnesinin kodla uretilen sesleri icin
-    bolge: (L) => { const fo = fonOf(L); return FONAD[fo.f] || (fo.yeni ? [fo.ad, fo.f === 'y_buz' ? 'k' : 's'] : ['', 'c']); }, bolumAdi: (L) => { if (mimMi(L)) return mimY(L).ad; if (SKS[L]) return SKS[L][1]; if (L > BV.el && L <= BV.toplam && BV.ad[L - BV.el - 1]) return BV.ad[L - BV.el - 1]; try { return levelOf(L).ad || ''; } catch (e) { return ''; } } });
+    bolge: (L) => { const fo = fonOf(L); return FONAD[fo.f] || (fo.yeni ? [fo.ad, fo.f === 'y_buz' ? 'k' : 's'] : ['', 'c']); }, bolumAdi: (L) => { if (mimMi(L) && !SKS[L]) return mimY(L).ad; if (SKS[L]) return SKS[L][1]; if (L > BV.el && L <= BV.toplam && BV.ad[L - BV.el - 1]) return BV.ad[L - BV.el - 1]; try { return levelOf(L).ad || ''; } catch (e) { return ''; } } });
 }
 // ================= v3.13: muzik =================
 // (Adem 11 Kas) kodla calinan eski notalar yerine Adem'in Gemini ile urettigi muzikler (ses/muzik/):
