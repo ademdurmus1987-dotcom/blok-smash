@@ -31,7 +31,7 @@ import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek Instance
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
 import { merkezKur } from './merkez.js?v=64';
-import * as EG from './egri.js?v=7';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
+import * as EG from './egri.js?v=8';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
 import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
@@ -39,7 +39,7 @@ import { patlamaKur } from './fx/patlama.js?v=4';
 import { ENG4, ENG4HAVUZ, ENG4KART, engel4Kur } from './engel4.js?v=7';   // v12: 6 yeni engel (eski havuz ?eng4=0)   // v11.11: guclu vurus efektleri (eski ?efk=0)
 import { sesSinirKur } from './fx/ses.js?v=1';
 import { hisKur } from './fx/his.js?v=1';
-import { C3, cila3Kur } from './cila3.js?v=2';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
+import { C3, cila3Kur } from './cila3.js?v=3';   // v12.70 deneme ?cila3=1: kirik parca, vurus hissi, HUD, ses cilasi
 import { vurusKur } from './fx/vurus.js?v=3';   // v7.0 (Adem 18 Kas): vurus hissi B+A (sok halkasi, bum, yildizlar, kombo sayaci, son blok agir cekim). Kapatma: ?vurus=0   // v4.2 Faz 1C: malzemeye gore vurus/kirilma geri bildirimi   // v4.0 Faz 1B: ses turu basina tekrar araligi ve es zamanli ses siniri   // v3.16: bolum dizilisi bastan, yeni sekil kartlari   // v3.0: ana sayfa, kartlar, kazanma/kaybetme sahneleri
 
 const $ = (id) => document.getElementById(id);
@@ -60,6 +60,28 @@ const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
 // v12.99 (Adem: 'platforma bazen cok az urun diziliyor'): 15. bolumden sonra 24 ve daha az parcali yapilar, yakindaki dolu bir tasarimin kaydiyla degisir. Eski: ?dolu=0
 if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"23":84,"28":35,"33":37,"34":41,"48":52,"68":69,"72":71,"73":70,"75":79,"78":80,"83":82,"87":88,"93":100,"98":99,"105":115,"113":112,"128":127,"143":142,"175":177,"188":189,"413":412,"977":979,"995":993,"1015":1032,"1034":1035,"1054":1045,"1073":1074,"1090":1087,"1111":1110,"1120":1117,"1129":1138,"1140":1134,"1150":1149,"1159":1160,"1168":1165,"1174":1180,"1185":1189,"1192":1194,"1202":1200,"1214":1249,"1223":1178,"1231":1228,"1242":1224,"1251":1281,"1262":1264,"1271":1269,"1279":1280,"1291":1311,"1300":1301,"1309":1310,"1320":1302,"1327":1345,"1337":1360,"1347":1463,"1354":1352,"1364":1363,"1373":1365,"1382":1435,"1393":1392,"1404":1401,"1413":1405,"1422":1439,"1432":1458,"1440":1448,"1451":1449,"1459":1472,"1468":1473,"1477":1474,"1487":1489,"1495":1492,"1504":1505,"1515":1503,"1524":1523,"1535":1533,"1543":1542,"1551":1570,"1560":1558,"1568":1565,"1579":1569,"1587":1614,"1595":1604,"1605":1649,"1613":1611,"1622":1621,"1631":1642,"1641":1640,"1651":1650,"1661":1663,"1671":1682,"1680":1677,"1692":1701,"1698":1681,"1709":1710,"1714":1705,"1724":1751,"1735":1733,"1743":1741,"1752":1750,"1761":1748,"1770":1787,"1781":1782,"1788":1789,"1792":1785,"1795":1799,"1803":1832,"1812":1807,"1819":1805,"1830":1839,"1891":1890,"1955":1962,"1988":1983,"1991":1968}, A = Object.assign({}, SKS); for (const L in D) if (SKS[L] && A[D[L]]) SKS[L] = A[D[L]].slice(0, 4).concat(SKS[L].slice(4)); }
+// v13.1 (Adem 6 Ara: '2000 bolum denetim, el yapimi hibrit mimari'): 26-50 ve Kaptan bolumleri el yapimi, 51-2000 48 mimari sablondan (yapi/mimari.js).
+// Bot atisi ve denetim duzeltmeleri yapi/mimari/veri.json'da. 1-25 (ogretici ve Adem'in tasarimlari) aynen. Eski hal (sekil / kayitli bolumler): ?mimari=0
+const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
+const MIMM = MIMQ ? await import('./mimari.js?v=1') : null;
+if (MIMM) { try { MIMM.veriAyar(await (await fetch('mimari/veri.json?v=1')).json()); } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; }
+const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
+const MYC = new Map();
+function mimY(L) {
+  if (MYC.has(L)) return MYC.get(L);
+  const v = MIMM.mimari(L), har = !!((v.pl && v.pl.some((p) => p.kay || p.asn)) || v.don || v.denge), bot = v.bot || Math.max(5, Math.round(v.c.length / 3.4));
+  const top = EGRI ? Math.max(EG.sekilTop(L, bot, har ? 'kay' : 'sabit', EG.planY(L, v).tip), bot + 2) : Math.max(bot + 3, Math.round(bot * 1.4));   // gecilebilir: en az bot + 2
+  const Y = { ad: v.ad, veri: 1, mimari: 1, ybot: v.bot || 0, sablon: v.sablon, rol: v.rol, a: 'mim_' + v.sablon, ip: v.ip, engel: v.engel.map((e) => Object.assign({}, e)), top, ek: 0, make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) };
+  if (v.pl) Y.pl = v.pl.map((p) => JSON.parse(JSON.stringify(p))); if (v.don) Y.don = v.don; if (v.denge) Y.denge = 1;
+  MYC.set(L, Y); return Y;
+}
+// v13.1: bolume gore 1-2-3 yildiz esigi (olculen bot atisi): 3 yildiz en cok bot x 0.9, 2 yildiz bot x 1.25 atis. Botu olculmemis bolumde eski oran (kalan top %40 / %15). Eski: ?yildiz=eski
+const YILQ = Q.get('yildiz') !== 'eski';
+function yilEsik() {
+  if (!YILQ || !g || !g.ybot || !g.max) return [0.4, 0.15];
+  const y3 = Math.ceil(g.ybot * 0.9), y2 = Math.ceil(g.ybot * 1.25), e3 = Math.min(0.6, Math.max(0.05, (g.max - y3) / g.max));
+  return [e3, Math.max(0, Math.min(e3 - 0.05, (g.max - y2) / g.max))];
+}
 const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=52') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
@@ -91,6 +113,7 @@ try { const a = await (await fetch('bolumler.json?v=3')).json(); Object.assign(B
 const TOPLAM = () => BV.toplam;
 const bvNo = (L) => Math.floor((L - 1) / BV.parca);
 function bolumYukle(L) {
+  if (mimMi(L)) return Promise.resolve();   // v13.1: mimari bolum kodla kurulur (veri acilista)
   if (SKS[L] && PLTA) return PLTA.onyukle(SKS[L][0]);   // v9.0: sekil bolumu
   if (K || L <= BV.el || L > BV.toplam || Q.get('uret') === 'eski') return Promise.resolve();
   const n = bvNo(L); if (BV.p.has(n)) return Promise.resolve();
@@ -1174,7 +1197,7 @@ function uretBolum(L) {
 const ENGACIL = [['kurek', 12], ['kalkan', 21], ['cark', 24], ['kayan', 31], ['capa', 42], ['surgu', 55], ['yukari', 68], ['papagan', 82], ['gulle', 97], ['balon', 113], ['fici3', 131], ['yengec', 152], ['ahtapot', 174], ['donerkapi', 198], ['martilar', 226]];   // v12.1: engelin ilk geldigi bolum
 const ENGFAZLA = Q.get('engel2') !== 'eski', ENGHAVUZ = ['kurek', 'kalkan', 'kayan', 'capa', 'surgu', 'yukari'].concat(ENG4 ? ENG4HAVUZ : []);
 function engelEk(L, Y) {
-  const ve = Y.engel || []; if (ve.length || L < (SKS[L] ? 26 : 12) || Y.anahtar || Y.denge || (Y.pl && Y.pl.length > 1)) return ve;
+  const ve = Y.engel || []; if (Y.mimari) return ve;   /* v13.1: mimari bolumun engeli sirayla secildi (5 bolumde tekrar yok) */ if (ve.length || L < (SKS[L] ? 26 : 12) || Y.anahtar || Y.denge || (Y.pl && Y.pl.length > 1)) return ve;
   const r = mul32(L * 7919 + 31);
   // v12.1 (Adem: 'zorluk egrisi mutlaka olsun'): engeller sirayla acilir (her biri kendi bolumunde kartla tanitilir), siklik ilerledikce artar
   if (ENG4) { const ac = ENGACIL.filter(([, l]) => l <= L), yeni = ac.find(([, l]) => l === L); if (yeni) return [{ t: yeni[0], hiz: 0.85, ek: 2 }];
@@ -1198,7 +1221,7 @@ function engelOf(L, Y) {
 }
 const UCACHE = new Map(); let DENE = null;   // v5.0: DENE: dogrulayicinin verdigi bolum (YP.dene)
 function asansorMu(L) { return Q.get('asansor') === '1' || (Q.get('asansor') !== '0' && L >= 5 && L % 4 === 1); }
-function levelOf(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
+function levelOf(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (mimMi(L)) return mimY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
 // v6.13: kup listesindeki 5. alan platform numarasi (0, 1, ...); bolumun pl dizisi platformlarin yeri ve hareketi
 
 // ---------------- fizik ----------------
@@ -1948,7 +1971,7 @@ function kaptanHediye() { const t = GGT[Math.floor(Math.random() * GGT.length)],
 const BASYAZI = Q.get('yazi') === '1';
 function bolumBasla(Y) {
   syncMeshes(); fragIsit();
-  g = { don: Y.don || 0, L: LV, ad: Y.ad, total: cubes.length, left: cubes.length, shots: shotsFor(cubes.length, Y), max: shotsFor(cubes.length, Y), state: 'play', t: 0, busy: 0, quiet: 0, combo: null, armed: false, bonus: 0, gold: 0 };
+  g = { don: Y.don || 0, L: LV, ad: Y.ad, total: cubes.length, left: cubes.length, shots: shotsFor(cubes.length, Y), max: shotsFor(cubes.length, Y), state: 'play', t: 0, busy: 0, quiet: 0, combo: null, armed: false, bonus: 0, gold: 0, ybot: Y.ybot || 0 };
   FUSE.length = 0;
   egriBasla(Y);   // v8.0: bolum turu, hazine hedefleri, Foxi yardimi
   if (M && !K && !PILOTQ) try { hikayeKart(LV, SV, save, muzikKis); } catch (e) {}   // v12.42
@@ -4137,7 +4160,7 @@ function hud(reset) {
   const hz = g.hedef != null; if (reset) { const tn = $('kc').previousSibling; if (tn && tn.nodeType === 3) tn.nodeValue = hz ? ' · Hazine ' : ' · Küp '; }
   setNum('kc', hz ? g.hedef : g.left, !reset); setNum('tc', g.shots, !reset);
   $('pb').style.width = Math.round(100 * (hz ? 1 - g.hedef / g.hedef0 : 1 - g.left / g.total)) + '%';
-  if (C3F && !K && !PILOTQ) C3F.yildizCubuk(g.shots, g.max, g.bonus);   // v12.70: 1-2-3 yildiz esikleri (win() ile ayni oranlar)
+  if (C3F && !K && !PILOTQ) C3F.yildizCubuk(g.shots, g.max, g.bonus, yilEsik());   // v12.70: 1-2-3 yildiz esikleri (win() ile ayni oranlar)
 }
 function praise(t, s, big) { return;   // v6.14: (Adem) Harika/Super/Efsane/BOOM yazilari istenmiyor
  const p = $('praise'); p.innerHTML = ''; void p.offsetWidth; p.innerHTML = '<div class="p' + (big ? ' big' : '') + '"><b>' + t + '</b>' + (s ? '<i>' + s + '</i>' : '') + '</div>'; }
@@ -4153,7 +4176,7 @@ function win() {
   const maxOnce = SV.max; SV.max = Math.max(SV.max, Math.min(LV + 1, TOPLAM())); SV.L = Math.min(LV + 1, TOPLAM());
   const yeniK = TEST ? null : KARAKTERLER.find((k) => !acikMi(k.id, maxOnce) && acikMi(k.id, SV.max));   // v2.1: bu bolumle yeni karakter kazanildi mi
   tilkiDurum('kazan');
-  const r = g.shots / g.max, st = Math.min(3, (r >= 0.4 ? 3 : r >= 0.15 ? 2 : 1) + g.bonus);
+  const r = g.shots / g.max, YE = yilEsik(), st = Math.min(3, (r >= YE[0] ? 3 : r >= YE[1] ? 2 : 1) + g.bonus);   // v13.1: bolume gore esik
   if (!SV.yil) SV.yil = {}; const ilk = !SV.yil[LV]; SV.yil[LV] = Math.max(SV.yil[LV] || 0, st);
   gorevArt('kazan', 1); if (st >= 3) gorevArt('y3', 1); gorevArt('top', g.shots);
   // her kalan top 5 altin (en cok 60); bolum odulu 10 + yildiz basina 10; tekrar oynanan bolumde yari odul
@@ -4262,7 +4285,7 @@ function merkezBagla() {
     ses: (k, v, r) => { if (AC && !SV.sessiz) { out(); play(k, v, r || 1); } }, zor: zorMu, LV: () => LV,
     plan: (L) => (EGRI && L > BV.el ? EG.planY(L, bvY(L), BV.el) : null), EG,   // v8.0: harita ve bolum karti icin bolum turu
     sesAg: () => (AC && !SV.sessiz ? (out(), { AC, out: MASTER }) : null),   // v4.8: kazanma sahnesinin kodla uretilen sesleri icin
-    bolge: (L) => { const fo = fonOf(L); return FONAD[fo.f] || (fo.yeni ? [fo.ad, fo.f === 'y_buz' ? 'k' : 's'] : ['', 'c']); }, bolumAdi: (L) => { if (SKS[L]) return SKS[L][1]; if (L > BV.el && L <= BV.toplam && BV.ad[L - BV.el - 1]) return BV.ad[L - BV.el - 1]; try { return levelOf(L).ad || ''; } catch (e) { return ''; } } });
+    bolge: (L) => { const fo = fonOf(L); return FONAD[fo.f] || (fo.yeni ? [fo.ad, fo.f === 'y_buz' ? 'k' : 's'] : ['', 'c']); }, bolumAdi: (L) => { if (mimMi(L)) return mimY(L).ad; if (SKS[L]) return SKS[L][1]; if (L > BV.el && L <= BV.toplam && BV.ad[L - BV.el - 1]) return BV.ad[L - BV.el - 1]; try { return levelOf(L).ad || ''; } catch (e) { return ''; } } });
 }
 // ================= v3.13: muzik =================
 // (Adem 11 Kas) kodla calinan eski notalar yerine Adem'in Gemini ile urettigi muzikler (ses/muzik/):
@@ -4874,7 +4897,7 @@ function start(L) {
   L = Math.max(1, Math.min(K ? 1e9 : TOPLAM(), Math.floor(+L) || 1)); const n = ++STARTN;   // v5.0: oyun TOPLAM bolum
   if (!K && !PILOTQ && !TEST && L !== LV && !$('load') && ykGoster(SV.dost)) { requestAnimationFrame(() => setTimeout(() => { if (n === STARTN) start(L); }, 40)); return; }   // v12.57: baska bolume geciste hikaye karti; kurulum kart ekrana cizildikten sonra (agir kurulum ekrani kilitler)
   if (SKS[L] && PLTA && !PLTA.hazir(SKS[L][0])) { bolumYukle(L).then(() => { if (n === STARTN) start(L); }); return; }   // v9.0: sekil bolumunun verisi once iner
-  if (!K && !SKS[L] && L > BV.el && !BV.p.has(bvNo(L)) && Q.get('uret') !== 'eski') { bolumYukle(L).then(() => { if (n === STARTN) start(L); }); return; }   // bolum parcasi once iner
+  if (!K && !SKS[L] && !mimMi(L) && L > BV.el && !BV.p.has(bvNo(L)) && Q.get('uret') !== 'eski') { bolumYukle(L).then(() => { if (n === STARTN) start(L); }); return; }   // bolum parcasi once iner
   const ks = gerekliModel(L);
   const bitti = () => { if (n !== STARTN) return; start0(L); ykKapat(); loadPieces(ks);
     setTimeout(() => { if (n === STARTN && L < TOPLAM()) bolumYukle(L + 1).then(() => { const s2 = gerekliModel(L + 1); modelYukle(s2).then(() => loadPieces(s2)); }); }, 2500); };   // sonraki bolum arkada hazirlanir, gecis beklemesiz olur

@@ -67,11 +67,12 @@ export function cila3Kur({ THREE, scene, cam, S }) {
 
   // ---------------- 5) HUD: yildiz esikli cubuk ----------------
   let YB = null;
-  function yildizCubuk(shots, max, bonus) {
+  function yildizCubuk(shots, max, bonus, E = [0.4, 0.15]) {   // v13.1: E = [3 yildiz, 2 yildiz] kalan top orani (bolume gore)
     if (!YB) { const tc = document.querySelector('#top .topc'); if (!tc) return; YB = document.createElement('div'); YB.id = 'c2yb';
       YB.innerHTML = '<i class="d"></i><b class="e" style="left:15%"></b><b class="e" style="left:40%"></b><span class="y y1" style="left:0">★</span><span class="y y2" style="left:15%">★</span><span class="y y3" style="left:40%">★</span>';
       tc.appendChild(YB); }
-    const r = max > 0 ? Math.max(0, Math.min(1, shots / max)) : 0, st = Math.min(3, (r >= 0.4 ? 3 : r >= 0.15 ? 2 : 1) + (bonus || 0));
+    if (YB.dataset.e !== E.join()) { YB.dataset.e = E.join(); const b = YB.querySelectorAll('.e'); b[0].style.left = YB.querySelector('.y2').style.left = (E[1] * 100).toFixed(1) + '%'; b[1].style.left = YB.querySelector('.y3').style.left = (E[0] * 100).toFixed(1) + '%'; }
+    const r = max > 0 ? Math.max(0, Math.min(1, shots / max)) : 0, st = Math.min(3, (r >= E[0] ? 3 : r >= E[1] ? 2 : 1) + (bonus || 0));
     YB.querySelector('.d').style.width = (r * 100).toFixed(1) + '%';
     for (let i = 1; i <= 3; i++) YB.querySelector('.y' + i).classList.toggle('on', i <= st);
   }

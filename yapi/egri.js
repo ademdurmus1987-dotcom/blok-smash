@@ -21,6 +21,8 @@ export const AYAR = {
   egim: 0.36, olcek: 420,
   // dunya icindeki yer (L % 10): 1 nefes ... 0 zor
   testere: [0.86, 1.18, 1.06, 1.0, 0.98, 0.95, 1.0, 0.96, 0.94, 0.97],
+  // v13.1 DALGA (Adem 6 Ara: '3-4 akici -> 1 zor -> 1 rahatlatici'): her 10 bolum: x1 rahat, x2-x4 akici, x5 ZOR, x6 rahat (TNT agirlikli), x7-x9 akici, x0 ZOR. Eski: ?dalga=0
+  dalga: [0.84, 1.25, 1.06, 1.0, 0.97, 0.86, 1.25, 1.04, 1.0, 0.97],
   araZor: 0.9,        // 3. seferden sonra tek dunyalarin 5. bolumu de zor (orta doruk)
   kaptan: 0.82,
   tur: { normal: 1, hazine: 0.62, zincir: 0.8, kaptan: 1, altin: 1.35 },
@@ -41,6 +43,8 @@ export const dunyaIci = (L) => ((L - 1) % AYAR.dunya) + 1;   // 1..10
 export const genel = (L) => sabit(1 - AYAR.egim * (1 - Math.exp(-Math.max(0, L - 25) / AYAR.olcek)));
 
 // bolumun plani: yalniz bolum numarasindan (harita, kart ve oyun ayni sonucu gorur)
+const DALGA = !(typeof location !== 'undefined' && /[?&]dalga=0/.test(location.search));
+export const testere = (L) => (DALGA ? AYAR.dalga : AYAR.testere)[L % AYAR.dunya];
 const HAZINE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hazine') === '1';
 export function plan(L, el = 25) {
   if (L <= el) return { L, tip: 'normal', etiket: L >= 5 && L % 5 === 0 ? 'zor' : null, el: 1 };
@@ -49,13 +53,14 @@ export function plan(L, el = 25) {
   if (L % AYAR.sefer === 0) { tip = 'kaptan'; etiket = 'cokzor'; }
   else if (p === 0) etiket = s >= 8 && dn % 2 === 1 ? 'cokzor' : 'zor';   // ileri seferlerde her 20 bolumde bir 'cok zor'
   else if (L % AYAR.sefer === 1 && L > AYAR.sefer) tip = 'altin';
-  else if (p === 5 && s >= 3 && dn % 2 === 1) etiket = 'zor';
+  else if (p === 5 && (DALGA || (s >= 3 && dn % 2 === 1))) etiket = 'zor';
   else if (p === 4 && L >= AYAR.tanit.hazine) tip = dn % 2 ? 'zincir' : 'hazine';
   else if (p === 7 && L >= AYAR.tanit.zincir) tip = dn % 2 ? 'hazine' : 'zincir';
   const tanidik = (t) => L >= AYAR.tanit[t];
   if ((tip === 'hazine' || tip === 'zincir') && !tanidik(tip)) { const o = tip === 'hazine' ? 'zincir' : 'hazine'; tip = tanidik(o) ? o : 'normal'; }   // henuz tanitilmayan tur yerine digeri
   if (tip === 'hazine' && !HAZINE) tip = 'normal';   // v10.27 (Adem: 'sari kareler var, kaldiralim'): isaretli hazine avi bolumu kapali, normal bolum. Eski: ?hazine=1
-  return { L, tip, etiket, sefer: s, yer: p || 10 };
+  const rahat = DALGA && !etiket && tip === 'normal' && (p === 1 || p === 6);   // v13.1 dalga: zordan sonra rahatlatan (TNT agirlikli) bolum
+  return { L, tip, etiket, sefer: s, yer: p || 10, rahat };
 }
 
 // bolum verisiyle uyum: hazine avi anahtarli kapi ve tahterevalli bolumlerinde zincir olur
@@ -71,7 +76,7 @@ export function topSay(L, v, P = planY(L, v)) {
   const n = v.c.length, sert = v.c.filter((c) => SERT.has(c[3])).length;
   const hareket = (v.pl && v.pl.some((p) => p.kay || p.asn) ? 1 : 0) + (v.don || v.denge ? 1 : 0);
   let t = n / 2.9 + 3 + sert / 6 + (v.engel || []).length + hareket;   // yapinin kendi yuku (eski topHesap temeli, zorluk carpani yok)
-  let k = AYAR.testere[L % AYAR.dunya];
+  let k = testere(L);
   if (P.tip === 'kaptan') k = AYAR.kaptan; else if (P.etiket && L % AYAR.dunya === 5) k = AYAR.araZor;
   if (P.etiket === 'cokzor' && P.tip !== 'kaptan') k *= 0.95;
   t *= genel(L) * k * AYAR.tur[P.tip];
@@ -102,9 +107,9 @@ export const ETIKET = { zor: 'Zor bölüm', cokzor: 'Çok zor bölüm' };
 // Top: botun atisi x1.2 x genel egri + 2 (hareketli platformda +2); en az botun %75'i (normal bolumlerin tabani gibi), en az 12.
 const FIZESKI = typeof location !== 'undefined' && /[?&]fiz=eski/.test(location.search);
 export function sekilTop(L, bot, hareket, tip) {
-  const k = genel(L) * AYAR.testere[L % AYAR.dunya] * (tip && tip !== 'normal' ? AYAR.tur[tip] : 1);   // v12: zincir / kaptan / altin yagmuru sekil bolumlerinde de
+  const k = genel(L) * testere(L) * (tip && tip !== 'normal' ? AYAR.tur[tip] : 1);   // v12: zincir / kaptan / altin yagmuru sekil bolumlerinde de
   if (FIZESKI) return Math.max(tip === 'altin' ? 14 : 12, Math.round(bot * 1.2 * k) + 2 + (hareket && hareket !== 'sabit' ? 2 : 0), Math.ceil(bot * 0.75));
   // v12.1 (Adem: 'zorluk egrisi mutlaka olsun'): bot (kusursuz nisan) atisinin 26. bolumde ~1.45 kati, 1000'de ~1.13, 2000'de ~1.09 kati; en az botun %90'i
-  const k2 = (0.45 + genel(L)) * AYAR.testere[L % AYAR.dunya] * (tip && tip !== 'normal' ? AYAR.tur[tip] : 1);
+  const k2 = (0.45 + genel(L)) * testere(L) * (tip && tip !== 'normal' ? AYAR.tur[tip] : 1);
   return Math.max(tip === 'altin' ? 14 : L <= 25 ? 8 : 10, Math.round(bot * k2) + 2 + (hareket && hareket !== 'sabit' ? 2 : 0), Math.ceil(bot * 0.9));
 }
