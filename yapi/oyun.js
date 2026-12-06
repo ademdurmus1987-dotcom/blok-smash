@@ -31,7 +31,7 @@ import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek Instance
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
 import { merkezKur } from './merkez.js?v=64';
-import * as EG from './egri.js?v=8';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
+import * as EG from './egri.js?v=9';   // v8.0 (Adem 18 Kas): zorluk egrisi, bolum turleri (hazine, zincir, kaptan, altin yagmuru), Foxi yardimi. Kapatma: ?egri=0
 import { finalSahne } from './final.js?v=3';   // v5.0: son bolum gecilince
 import { BOLUMLER, uret2, AILE, aileOf, MEKBLOK } from './bolum.js?v=10';
 import { parcacikKur } from './fx/parcacik.js?v=2';   // v4.0 Faz 1A: tek cizim cagrili parcacik havuzu
@@ -63,8 +63,9 @@ if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"
 // v13.1 (Adem 6 Ara: '2000 bolum denetim, el yapimi hibrit mimari'): 26-50 ve Kaptan bolumleri el yapimi, 51-2000 48 mimari sablondan (yapi/mimari.js).
 // Bot atisi ve denetim duzeltmeleri yapi/mimari/veri.json'da. 1-25 (ogretici ve Adem'in tasarimlari) aynen. Eski hal (sekil / kayitli bolumler): ?mimari=0
 const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
-const MIMM = MIMQ ? await import('./mimari.js?v=1') : null;
-if (MIMM) { try { MIMM.veriAyar(await (await fetch('mimari/veri.json?v=1')).json()); } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
+const MIMM = MIMQ ? await import('./mimari.js?v=2') : null;
+let TBOT = {};   // v13.1: tanit bolumlerinin (26+) bot atisi -> top ve yildiz esigi
+if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=2')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
 function mimY(L) {
@@ -1097,7 +1098,7 @@ function tanitY(L) {
     for (let j = 0; j < n; j++) for (let k = 0; k < Dp; k++) { if (j % 2 === 0) { o.push([0, j * h, k, tur(j), 0]); o.push([w, j * h, k, tur(j + 1), 0]); } else o.push([w / 2, j * h, k, tur(j), 0]); } }
   else if (h > 1.5) { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) for (let k = 0; k < Dp; k++) o.push([i * w, j * h, k, tur(i + j), 0]); }   // uzun boylu: 4 x 2 sutun
   else { const B = ozel ? 4 : 5; for (let l = 0; l < B; l++) for (let n = 0; n < B - l; n++) for (let k = 0; k < Dp; k++) o.push([(l / 2 + n) * w, l * h, k, tur(l), 0]); }   // kup: piramit
-  const ad = (AILE[aileOf(T[0])] || ['Yeni Blok'])[0], Y = { ad: ad + ' Kulesi', veri: 1, tanit: 1, engel: [], top: Math.max(6, Math.min(12, Math.round(o.length / 4) + 4)), make: () => o.map((c) => c.slice()) };
+  const ad = (AILE[aileOf(T[0])] || ['Yeni Blok'])[0], Y = { ad: ad + ' Kulesi', veri: 1, tanit: 1, engel: [], top: Math.max(6, Math.min(12, Math.round(o.length / 4) + 4), L > 25 && TBOT[L] ? TBOT[L] + 2 : 0), ybot: L > 25 ? TBOT[L] || 0 : 0, make: () => o.map((c) => c.slice()) };
   TANY.set(L, Y); return Y;
 }
 function convertLevel(list, L) {
@@ -1845,7 +1846,7 @@ function buildMulti(Y, list, PD) {
     else {
       const body = new CANNON.Body({ mass: 0, material: PM.plat }); body.collisionFilterGroup = 4; platShapes(body, f.r, f.rz); world.addBody(body);
       const kt = KAIDE && KAIDE.tabla(f.r, f.rz), mesh = kt ? new THREE.Mesh(kt.geo, kt.mat) : new THREE.Mesh(fitPlatRect(pn, f.r, f.rz), MOD[pn].mat); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-      const leg = LEG.clone(); leg.visible = true; scene.add(leg); q = { body, mesh, leg };
+      const lu = LEG.userData; LEG.userData = {}; const leg = LEG.clone(); LEG.userData = lu; leg.visible = true;   /* v13.1: userData'daki mesh/doku JSON kopyasi THREE 'Unable to serialize Texture' uyarisi veriyordu */ scene.add(leg); q = { body, mesh, leg };
     }
     const yb = d.y || 0; Object.assign(q, { x, z, cx: x, r: f.r, rz: f.rz, kay: d.kay || null, ph: d.ph || 0, asn: d.asn || null, ah: 0, cy: yb, yb }); if (q.leg) legBoy(q.leg, yb);
     q.body.position.set(x, yb, z); if (q.mesh) q.mesh.position.set(x, yb, z); q.leg.position.set(x, 0, z);

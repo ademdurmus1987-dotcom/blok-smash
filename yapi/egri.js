@@ -44,7 +44,7 @@ export const genel = (L) => sabit(1 - AYAR.egim * (1 - Math.exp(-Math.max(0, L -
 
 // bolumun plani: yalniz bolum numarasindan (harita, kart ve oyun ayni sonucu gorur)
 const DALGA = !(typeof location !== 'undefined' && /[?&]dalga=0/.test(location.search));
-export const testere = (L) => (DALGA ? AYAR.dalga : AYAR.testere)[L % AYAR.dunya];
+export const testere = (L) => (DALGA && L > 25 ? AYAR.dalga : AYAR.testere)[L % AYAR.dunya];   // 1-25 (ogretici + ilk sekiller) eski egride kalir
 const HAZINE = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hazine') === '1';
 export function plan(L, el = 25) {
   if (L <= el) return { L, tip: 'normal', etiket: L >= 5 && L % 5 === 0 ? 'zor' : null, el: 1 };

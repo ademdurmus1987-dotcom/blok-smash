@@ -5,7 +5,7 @@
 //  - Dalga (egri.js): zor bolumde yuksek / sert / derin; rahat (x6) bolumde TNT agirlikli kucuk yapi.
 // Bu dosya yalniz hesap yapar (sahne yok): oyun (oyun.js mimY) ve araclar (uretici/mimari_*.mjs) ayni sonucu gorur.
 // Hucre: [i (genis parcada orta), j (alt kenar, kup cinsinden), k (derinlik), tur, platform]. Kapatma: adrese ?mimari=0 (eski sekil / kayitli bolumler).
-import { plan as egPlan } from './egri.js?v=8';
+import { plan as egPlan } from './egri.js?v=9';
 
 export const ILK = 26, SON = 2000;
 // parca olculeri (genislik, yukseklik) - kale.js / sekil.js ile ayni

@@ -650,3 +650,11 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 ## v13.0 (6 Ara)
 - Ustteki ek siseler kapali (?siseek=1). Cok adali bolumde suslu platform sekli yok (ic ice giriyordu).
 - Kirilan parcalar kenardan zemine duser (?dusus=eski). Dolgu esigi: tasarim disi yapilarda 40 parca (?dolu=0).
+
+## v13.1 (6 Ara) — 2000 bolum denetimi ve mimari sablonlar
+- 26-2000: yeni bolum kaynagi `yapi/mimari.js` (48 temiz sablon + 26-49 elle + 20 Kaptan taslagi x 2 tur). Kalibrasyon (bot atisi, tohum, engelsiz) `yapi/mimari/veri.json`. Eski kaynak: `?mimari=0`.
+- Dalga egrisi (26+): her 10 bolumde x1/x6 rahat (TNT agirlikli, "Barutlu"), x5 ve x0 ZOR. Eski: `?dalga=0`. 1-25 eski egride.
+- Yildiz esigi bolume gore (bot atisi: 3 yildiz <= 0.9 x bot, 2 yildiz <= 1.25 x bot). Eski: `?yildiz=eski`.
+- Tanit 96 (yalniz kemer, kendiliginden cokuyordu) mimari bolum oldu. Tanit 26/27/31/33 topu bot atisina gore (en az bot+2).
+- Cok platformlu bolumde ayak kopyasi artik THREE "Unable to serialize Texture" uyarisi vermiyor.
+- Denetim: `python3 -m http.server 8770` + `node yapi/uretici/denetim_2000.js ONEK bas son "&mimari=1"`, ozet `node yapi/uretici/denetim_ozet.mjs ONEK`, tablo `denetim_tablo.mjs`. Rapor: `DENETIM_2000_RAPOR.md`.

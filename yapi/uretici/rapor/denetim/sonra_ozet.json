@@ -1,0 +1,68 @@
+{
+ "onek": "sonra",
+ "olculen": 2000,
+ "kritikBolum": 0,
+ "kritik": {
+  "acilmadi": 0,
+  "bos": 0,
+  "tanimsiz": 0,
+  "yikilma": 0,
+  "tasma": 0,
+  "ortusme": 0,
+  "engelTemas": 0,
+  "gecilemez": 0,
+  "konsol": 0
+ },
+ "uyari": {
+  "asiriTop": 14,
+  "ucYildizZor": 0,
+  "asiriBlok": 1,
+  "sablonTekrar": 0,
+  "engelTekrar": 0
+ },
+ "cesit": 69,
+ "ortBlok": 37.8,
+ "enCokBlok": 168,
+ "egri": {
+  "zor": 355,
+  "kaptan": 40,
+  "rahat": 395
+ },
+ "liste": {
+  "K": {
+   "acilmadi": [],
+   "bos": [],
+   "tanimsiz": [],
+   "yikilma": [],
+   "tasma": [],
+   "ortusme": [],
+   "engelTemas": [],
+   "gecilemez": [],
+   "konsol": []
+  },
+  "U": {
+   "asiriTop": [
+    1,
+    16,
+    18,
+    24,
+    51,
+    101,
+    151,
+    201,
+    251,
+    301,
+    401,
+    901,
+    1201,
+    1951
+   ],
+   "ucYildizZor": [],
+   "asiriBlok": [
+    21
+   ],
+   "sablonTekrar": [],
+   "engelTekrar": []
+  }
+ }
+}
