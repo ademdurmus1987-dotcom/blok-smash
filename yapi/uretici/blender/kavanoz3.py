@@ -51,10 +51,10 @@ def kav3(ad, H, damla):
     renk = M.mix(kenar, renk, '#7c7c7c')                                             # kenar koyulugu
     xs = m('MULTIPLY', X, m('SIGN', m('MULTIPLY', Y, -1)))                           # on ve arka yuz ayna
     on = lambda xc, w: m('MAXIMUM', m('SUBTRACT', 1.0, m('POWER', m('DIVIDE', m('SUBTRACT', xs, xc), w), 2.0)), 0.0)
-    par = m('MULTIPLY', on(-0.19, 0.16), M.esle(Z, z0 + 0.05, z0 + 0.3, 0, 1))        # ana parlama (alt ucta sonumlenir)
-    par2 = m('MULTIPLY', on(0.27, 0.07), 0.8)
-    renk = M.mix(m('POWER', par, 1.1), renk, '#ffffff')
-    renk = M.mix(par2, renk, '#e6e6e6')
+    par = m('MULTIPLY', on(-0.2, 0.13), M.esle(Z, z0 + 0.05, z0 + 0.3, 0, 1))        # ana parlama (alt ucta sonumlenir)
+    par2 = m('MULTIPLY', on(0.27, 0.06), 0.55)
+    renk = M.mix(m('POWER', par, 1.5), renk, '#f2f2f2')
+    renk = M.mix(par2, renk, '#dcdcdc')
     # kapak: dikey cizgiler (renk / beyaz), ust yuz renkli, ust pah beyaza yakin
     kap = M.mix(cizgi, '#c6c6c6', '#ffffff')
     kap = M.mix(ust, kap, '#d2d2d2')

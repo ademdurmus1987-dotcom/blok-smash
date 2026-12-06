@@ -65,7 +65,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
     const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
-    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + (/^kav3/.test(f) ? '.glb?v=2' : '.glb?v=1') : royal(f);   // v12.91 ?buz5=1
+    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + (/^kav3/.test(f) ? '.glb?v=3' : '.glb?v=1') : royal(f);   // v12.91 ?buz5=1
     return Promise.all(DOSYA.map((f) => new Promise((ok) => {
       const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
         const gs = [], mats = []; gl.scene.updateMatrixWorld(true);

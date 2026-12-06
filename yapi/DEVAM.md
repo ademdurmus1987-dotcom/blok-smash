@@ -677,3 +677,4 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Damla isareti kaldirildi (kav3kd / kav3u2d silindi; tum kj* -> kav3k, kvU* -> kav3u2).
 - Sert beyaz serit + sivi cizgisi + bos cam bandi kaldirildi. Govde dolu parlak renk, kenarlara dogru koyulasir, solda yumusak beyaza kayan parlama, sagda ince ikinci yansima.
 - Model URL'si kav3 icin ?v=2. Surumler: blok8/blok6 v39, blok3b v90, oyun.js v364, sw.js bloksmash-v304.
+- v13.4b: Adem guclu parlamayi (belirgin beyaz serit) istemedi; onayladigi soluk/yumusak parlamaya donuldu. Model ?v=3, blok8/blok6 v40, blok3b v91, oyun.js v365, sw v305.
