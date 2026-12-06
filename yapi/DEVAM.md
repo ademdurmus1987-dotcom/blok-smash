@@ -646,3 +646,7 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Tam donen platformda isik yonden bagimsiz (eski: ?donisik=eski).
 - Catlak izi kup yuzunu asmaz. Mekanik karti platform cizimi ortalandi (CSS animasyonu SVG transform niteligini eziyordu).
 - 15 sonrasi 24 ve az parcali 34 bolum dolu tasarimla degisti (eski: ?dolu=0). Tanitim bolumleri (or. 33) ve 1-15 degismedi.
+
+## v13.0 (6 Ara)
+- Ustteki ek siseler kapali (?siseek=1). Cok adali bolumde suslu platform sekli yok (ic ice giriyordu).
+- Kirilan parcalar kenardan zemine duser (?dusus=eski). Dolgu esigi: tasarim disi yapilarda 40 parca (?dolu=0).

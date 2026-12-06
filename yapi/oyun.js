@@ -59,8 +59,8 @@ const SEKQ = !K && !PILOTQ && !Q.has('dene') && Q.get('sekil') !== '0' && (!TEST
 const FIZ2Q = Q.get('fiz') !== 'eski';
 const SKM = SEKQ ? await import('./pilot/sira.js?v=6') : {}, SKS = SKM.SEKIL || {}, DZB = (FIZ2Q && SKM.DUZBOT) || {};   // v12.1 DUZBOT: duzenekli bolumlerin yeni fizikle bot atisi
 // v12.99 (Adem: 'platforma bazen cok az urun diziliyor'): 15. bolumden sonra 24 ve daha az parcali yapilar, yakindaki dolu bir tasarimin kaydiyla degisir. Eski: ?dolu=0
-if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"23":84,"28":35,"33":37,"48":52,"72":71,"73":70,"93":100,"98":99,"143":142,"175":177,"188":189,"1641":1640,"1651":1650,"1698":1681,"1709":1710,"1743":1741,"1752":1750,"1761":1748,"1770":1787,"1781":1782,"1788":1789,"1792":1785,"1795":1799,"1803":1832,"1812":1807,"1819":1805,"1830":1839,"1891":1890,"1955":1962,"1988":1983,"1991":1968}, A = Object.assign({}, SKS); for (const L in D) if (SKS[L] && A[D[L]]) SKS[L] = A[D[L]].slice(0, 4).concat(SKS[L].slice(4)); }
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=51') : null;
+if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"23":84,"28":35,"33":37,"34":41,"48":52,"68":69,"72":71,"73":70,"75":79,"78":80,"83":82,"87":88,"93":100,"98":99,"105":115,"113":112,"128":127,"143":142,"175":177,"188":189,"413":412,"977":979,"995":993,"1015":1032,"1034":1035,"1054":1045,"1073":1074,"1090":1087,"1111":1110,"1120":1117,"1129":1138,"1140":1134,"1150":1149,"1159":1160,"1168":1165,"1174":1180,"1185":1189,"1192":1194,"1202":1200,"1214":1249,"1223":1178,"1231":1228,"1242":1224,"1251":1281,"1262":1264,"1271":1269,"1279":1280,"1291":1311,"1300":1301,"1309":1310,"1320":1302,"1327":1345,"1337":1360,"1347":1463,"1354":1352,"1364":1363,"1373":1365,"1382":1435,"1393":1392,"1404":1401,"1413":1405,"1422":1439,"1432":1458,"1440":1448,"1451":1449,"1459":1472,"1468":1473,"1477":1474,"1487":1489,"1495":1492,"1504":1505,"1515":1503,"1524":1523,"1535":1533,"1543":1542,"1551":1570,"1560":1558,"1568":1565,"1579":1569,"1587":1614,"1595":1604,"1605":1649,"1613":1611,"1622":1621,"1631":1642,"1641":1640,"1651":1650,"1661":1663,"1671":1682,"1680":1677,"1692":1701,"1698":1681,"1709":1710,"1714":1705,"1724":1751,"1735":1733,"1743":1741,"1752":1750,"1761":1748,"1770":1787,"1781":1782,"1788":1789,"1792":1785,"1795":1799,"1803":1832,"1812":1807,"1819":1805,"1830":1839,"1891":1890,"1955":1962,"1988":1983,"1991":1968}, A = Object.assign({}, SKS); for (const L in D) if (SKS[L] && A[D[L]]) SKS[L] = A[D[L]].slice(0, 4).concat(SKS[L].slice(4)); }
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=52') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -3120,6 +3120,7 @@ function fragPieces(c, p, q, dir) {
     const ol = off.length() || 1, v = off.clone().multiplyScalar((1.2 + Math.random() * 2.2) / ol).addScaledVector(dd, 1.8 + Math.random() * 2.6);
     v.y += 1.2 + Math.random() * 2.4; darHiz(v);
     const w = rndV(9), hs = Math.min(it.hs * Math.max(sc.x, sc.y, sc.z), S * 0.45) * 0.6, life = (c.landed ? HIS.kalis(malzOf(c.kind)) : PAT ? 3.2 : 2.2) + Math.random() * 0.7, st = {};   // v4.2: yere dusenin parcalari yerde birkac saniye kalir
+    if (DUSUS) { fx(grp, 2.8 + Math.random() * 0.5, (o, kk, dt) => { yereDus(o, v, w, hs, st, dt); const f = kk < 0.8 ? 1 : Math.max(0.001, (1 - kk) / 0.2); o.scale.copy(sc).multiplyScalar(f); if (C3F) C3F.opak(o, f); }, () => { PARN--; if (C3F) C3F.ver(grp); }); continue; }
     if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); o.scale.copy(sc).multiplyScalar(Math.max(0.001, f)); C3F.opak(o, f); }, (o) => { PARN--; C3F.ver(o); }); continue; }
     fx(grp, life, (o, kk, dt) => {
       if (st.in) softPiece(o, v, w, st, hs, dt);
@@ -3169,6 +3170,7 @@ function realPieces(c, p, q, dir, max) {
     const ol = off.length() || 1, v = off.clone().multiplyScalar((3.5 + Math.random() * 3) / ol).addScaledVector(dir, 2.5 + Math.random() * 3);
     v.y += 3 + Math.random() * 3.5; darHiz(v);
     const w = rndV(11), hs = Math.min(it.hs * sm, S * 0.45) * 0.55, life = 2.1 + Math.random() * 0.6;
+    if (DUSUS) { const sd = {}; fx(grp, 2.8 + Math.random() * 0.5, (o, kk, dt) => { yereDus(o, v, w, hs, sd, dt); const f = kk < 0.8 ? 1 : Math.max(0.001, (1 - kk) / 0.2); nd.scale.copy(fs).multiplyScalar(f); if (C3F) C3F.opak(nd, f); }, () => { PARN--; if (C3F) C3F.grupVer(nd); }); continue; }
     if (C3F) { C3F.zSinir(v, grp.position); fx(grp, C3F.omur(), (o, kk, dt) => { v.y -= 26 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(kk); nd.scale.copy(fs).multiplyScalar(Math.max(0.001, f)); C3F.opak(nd, f); }, () => { PARN--; C3F.grupVer(nd); }); continue; }
     const st = {};
     fx(grp, life, (o, kk, dt) => {
@@ -3276,6 +3278,17 @@ const R2 = Q.get('r2') === '1';
 // v12.98 (Adem: 'kirilma efekti kupun disina tasiyor'): parcalar yatayda %30, dikeyde %50 hizla sacilir, toz kucuk. Eski: ?yayil=eski
 const DAR = Q.get('yayil') !== 'eski';
 const darHiz = (v) => { if (DAR) { v.x *= 0.3; v.z *= 0.3; v.y *= 0.5; } return v; };
+// v13.0 (Adem: 'kirilan cisimler yere topraga dussun, platform uzerinde hemen yok olmasin'): parca platforma degerse one kayip kenardan zemine duser,
+// zeminde kalir, sonra kaybolur. Eski: ?dusus=eski
+const DUSUS = Q.get('dusus') !== 'eski';
+function yereDus(o, v, w, hs, st, dt) {
+  if (st.in) { softPiece(o, v, w, st, hs, dt); return; }
+  v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt;
+  if (softPiece(o, v, w, st, hs, dt)) return;
+  const fl = floorAt(o.position.x, o.position.z);
+  if (o.position.y < fl + hs && o.position.y > fl - 1.2) { o.position.y = fl + hs; v.y = v.y < -3 ? -v.y * 0.25 : 0;
+    if (fl > GY + 0.3) v.z = Math.max(v.z, 2.4); else { v.x *= 0.6; v.z *= 0.6; w.multiplyScalar(0.6); } }
+}
 const yeniParca = (geo, mat) => (C3F ? C3F.al(geo, mat) : new THREE.Mesh(geo, mat));
 function c3Boy(c) { const t = (c && SEK.TUR[c.kind]) || {}; return [S * (t.w || 1), S * (t.h || 1), S * (t.d || 1)]; }
 const c3Agir = (k) => !!k && (/^ks(Tas|Sutun|MorSutun|Kemer)/.test(k) || MATSND[k] === 'tas' || MATSND[k] === 'metal');
@@ -3322,6 +3335,7 @@ function kiymik(p, col, d) {
     const s0 = S * (0.1 + Math.random() * 0.07); m.scale.setScalar(s0); m.position.copy(p); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); scene.add(m);
     const v = new THREE.Vector3((d ? -d.x : 0) * 2 + (Math.random() - 0.5) * 9, 5 + Math.random() * 5, (d ? -d.z : 0) * 2 + (Math.random() - 0.5) * 9); darHiz(v);
     const w = new THREE.Vector3((Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 22);
+    if (DUSUS) { const sd = {}; fx(m, 2.4, (o, k, dt) => { yereDus(o, v, w, s0 * 0.5, sd, dt); const f = k < 0.8 ? 1 : Math.max(0.001, (1 - k) / 0.2); o.material.opacity = f; o.scale.setScalar(s0 * f); }); continue; }
     if (C3F) { C3F.zSinir(v, p); fx(m, C3F.omur(), (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(k); o.material.opacity = f; o.scale.setScalar(s0 * Math.max(0.001, f)); }); continue; }
     fx(m, 0.9, (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); if (o.position.y < GY + s0 * 0.5) { o.position.y = GY + s0 * 0.5; v.y = Math.abs(v.y) * 0.35; v.x *= 0.7; v.z *= 0.7; w.multiplyScalar(0.6); }
       o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; if (k > 0.65) { const f = (k - 0.65) / 0.35; o.material.opacity = 1 - f; o.scale.setScalar(s0 * (1 - 0.5 * f)); } });
@@ -3408,6 +3422,7 @@ function piece(m, p, dir, sz, spd, life) {
   const out = m.position.clone().sub(p).normalize(), v = out.multiplyScalar(spd * (0.6 + Math.random() * 0.8)).addScaledVector(dir, spd * (0.4 + Math.random() * 0.6)); v.y += 2.5 + Math.random() * 4; darHiz(v);
   const w = new THREE.Vector3((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
   scene.add(m);
+  if (DUSUS) { const st = {}; fx(m, 2.6, (o, k, dt) => { yereDus(o, v, w, sz * 0.45, st, dt); const f = k < 0.8 ? 1 : Math.max(0.001, (1 - k) / 0.2); o.scale.setScalar(sz * f); if (C3F) C3F.opak(o, f); }, C3F ? (o) => C3F.ver(o) : undefined); return; }
   if (C3F) {   // v12.70: 0.6-0.9 sn, carpismasiz, kameraya dogru sinirli, kuculup saydamlasarak; bitince havuza
     C3F.zSinir(v, m.position);
     fx(m, R2 ? 0.5 : C3F.omur(), (o, k, dt) => { v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt; const f = C3F.sol(k); o.scale.setScalar(sz * Math.max(0.001, f)); C3F.opak(o, f); }, (o) => C3F.ver(o));

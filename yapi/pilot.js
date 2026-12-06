@@ -226,7 +226,7 @@ export function pilotKur(A, ana) {
   // v12.74 (Adem: 'sise az, farkli boyda olsun'): 30. bolumden sonra her 4 bolumde bir (L % 4 === 2) yapinin duz ust yuzlerine farkli boyda siseler
   // (kucuk sise, orta, uzun, genis yuzeyde damacana). Yapi ayni kalir; siseler ek parca. Yalniz egik olmayan kutu govdeli tepe parcalarinin ustune. Kapatma: ?siseek=0
   function siseEk(B, adaKat) {
-    const L = A.LV || 0, T = A.SEK.TUR; if (A.Q.get('siseek') === '0' || L < 30 || L % 4 !== 2) return [];
+    const L = A.LV || 0, T = A.SEK.TUR; if (A.Q.get('siseek') !== '1' || L < 30 || L % 4 !== 2) return [];
     let r = (L * 7919) % 2147483647 || 1; const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
     const RENK = ['M', 'Y', 'B', 'K', 'T', 'P'].filter((c) => T['kvU' + c] && T['kvL' + c]), rk = () => RENK[Math.floor(rnd() * RENK.length)] || 'M';
     const kutu = (p) => { const t = T[tur(p.t)]; return t && !t.sekil && !p.rx && !p.rz && !((p.ry || 0) % 90) ? t : null; };   // silindir/kemer degil, egik degil
@@ -297,7 +297,7 @@ export function pilotKur(A, ana) {
       const ax = ada.x || 0, az = ada.z || 0, GL = []; adaKat[ada.id] = [];
       ada.katlar.forEach((k, ki) => {
         // v12.6 deneme (?plat5=1): tek katli adanin dikdortgen kati yeni sekle (dikdortgeni icine alan kare/altigen/yuvarlak/sekizgen/hap) doner; fizik ayni cokgen
-        const p5 = ana && A.p5Kat && ki === 0 && ada.katlar.length === 1 && k.sekil === 'kare' && !(B.hareket && ada === B.ada[0]) ? A.p5Kat(k, n) : null;
+        const p5 = ana && A.p5Kat && B.ada.length === 1 && ki === 0 && ada.katlar.length === 1 && k.sekil === 'kare' && !(B.hareket && ada === B.ada[0]) ? A.p5Kat(k, n) : null;
         const P = ccw(p5 ? p5.P : cevre(k)).map(([x, z]) => [x + ax, z + az]), Pl = ccw(p5 ? p5.P : cevre(k)), alt = ki === 0 ? k.ust - (k.kal || 0.75) : ada.katlar[ki - 1].ust;
         const body = ilk ? pb : yeniGovde(); katGovde(body, p5 ? Object.assign({}, k, { sekil: 'cokgen' }) : k, Pl, ana ? 0 : ax, ana ? 0 : az, alt, k.ust);   // v9.0 ana: govde adanin yerinde (temali platform govdenin yerine cizilir)
         if (ana) body.position.set(ax, 0, az); else katParca(GL, Pl, k.ust, alt);
