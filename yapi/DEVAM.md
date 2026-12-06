@@ -658,3 +658,9 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Tanit 96 (yalniz kemer, kendiliginden cokuyordu) mimari bolum oldu. Tanit 26/27/31/33 topu bot atisina gore (en az bot+2).
 - Cok platformlu bolumde ayak kopyasi artik THREE "Unable to serialize Texture" uyarisi vermiyor.
 - Denetim: `python3 -m http.server 8770` + `node yapi/uretici/denetim_2000.js ONEK bas son "&mimari=1"`, ozet `node yapi/uretici/denetim_ozet.mjs ONEK`, tablo `denetim_tablo.mjs`. Rapor: `DENETIM_2000_RAPOR.md`.
+
+## v13.2 (6 Ara) — anitsal olcek, Adem'in cizimleri geri
+- mimari.js: buyut/hafiflet/katman/doldur/tntYay (ZENGIN, ?zengin=0 eski). Tek platform 55-110 blok, cok platform 50-90. Buyuk engel (cark, donerkapi, ahtapot, kalkan) yalniz 7x7+ kulenin onunde.
+- oyun.js: topV2 = clamp(bot+3, 18, 28 | zor/kaptan/resim 32); engel ek topu 32'yi asmaz. levelOf sarmalayici cizim/tanit bolumlerine de uygular.
+- pilot.js: resim bolumunde (A.resimKir) tum parcalar tek vurusta kirilir (c.tkir/pkir), TNT'siz resmin arka sirasina gizli TNT (?resimkir=0 eski).
+- Kalibrasyon: yapi/uretici/mimari_kalibre.js + mimari_veri.mjs (tohum, bot, resimYok). 1986/1986 gecer. Denetim: Kritik 0 (DENETIM_2000_RAPOR.md).

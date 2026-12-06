@@ -1,3 +1,26 @@
+# Foxi Smash — v13.2 Anıtsal Ölçek (6 Ara 2026)
+
+Kural seti (Adem): 15–2000 arası kuleler 55–110 blok (çok platformlu 50–90), en az 3–4 malzeme katmanı, büyük engelin arkasında en az 7×7 kule, top 18–28 (zor/kaptan/dev resim en çok 32). 1–14 öğretici ve Asılı bölümler değişmedi.
+
+## Sonuç (2000 bölüm, `node yapi/uretici/denetim_2000.js sonra2_* ... "&mimari=1"`)
+- **Kritik = 0** (açılmayan, boş, tanımsız, kendiliğinden yıkılan, taşan, iç içe, engel teması, geçilemez, konsol hatası, **30 blok altı cılız = 0**, **32 üstü top = 0**).
+- 15–2000: ortalama 76 blok, tek platformlu kodla kurulan kulelerde en az 55; top ortalaması 23,6, en çok 32.
+- 1986 bölümün hepsi bot kalibrasyonundan geçti (bot kendi başına bitirir; top = bot atışı + 3, en az 18).
+- Uyarı (kritik değil): 55 altı 3 bölüm kaldı: 26 (Mor Sütun tanıtımı, 54), 166 ve 196 (Adem'in çizimleri, 51 ve 54; çizime dokunulmadı).
+
+## Adem'in çizimleri (172 resim, yapi/pilot/sira.js yapı < 900)
+v13.1'de kodla kurulan yapıların altında kalmıştı; v13.2'de geri geldi. Resim bölümlerinde (?resimkir=0 eski):
+- ağır taş / oyuncak parçalar top, patlama ve sert düşmeyle kırılır (görünüş aynı),
+- TNT'siz resmin **arka sıralarına** önden görünmeyen, yaklaşık 7 blokta bir TNT konur.
+- **134 resim yerinde.** 38 resim 32 atışta temizlenemediği ya da kendiliğinden yıkıldığı için o bölümlerde anıtsal kule var:
+  206, 246, 286, 416, 516, 526, 576, 616, 646, 786, 796, 826, 866, 916, 926, 986, 1026, 1056, 1096, 1106, 1136, 1186, 1256, 1276, 1306, 1316, 1346, 1356, 1396, 1406, 1486, 1556, 1586, 1626, 1716, 1726, 1746, 1756 (`yapi/mimari/veri.json` resimYok).
+
+## Kalibrasyon
+Geçmeyen kule bir sonraki turda `tohum + 1` ile yeniden kurulur: 1. tur malzeme bantları, 2. turdan sonra hafif malzeme ve ~8 blokta bir TNT. 7 tur + tek tek düzeltmeler: 37 Dönen Hisar (3 sıra, TNT çekirdek), Kale Kapısı (budama sonrası 52 → 64 blok).
+Engel ek topu 32 tavanını aşmaz. Geri dönüş: `?zengin=0` (v13.1 ölçeği), `?mimari=0` (eski kaynak), `?resimkir=0`.
+
+---
+
 # Foxi Smash — 2000 Bölüm Denetim Raporu (v13.1, 6 Ara 2026)
 
 Geri dönüş dalı: **`yedek-2000-oncesi`** (commit a394de4 = değişiklik öncesi main). Tek tek geri dönüş anahtarları: `?mimari=0` (eski bölüm kaynağı), `?dalga=0` (eski zorluk eğrisi), `?yildiz=eski` (eski yıldız eşiği).

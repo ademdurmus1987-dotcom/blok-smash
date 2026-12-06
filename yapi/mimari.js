@@ -411,17 +411,18 @@ function doldur(K, ext, alt, t0) {
     }
   }
   // hala azsa: her sutunun tepesine tam kat (en cok 9 kat yukseklik)
-  for (let n = 0; n < 4 && K.c.length < alt; n++) for (const pn of new Set(K.c.map((x) => x[4]))) {
+  const katEkle = () => { for (let n = 0; n < 4 && K.c.length < alt; n++) for (const pn of new Set(K.c.map((x) => x[4]))) {
     const [a, b] = ayak(K.c, pn); if (boyH(K.c, pn) >= 9) continue;
     for (let i = a; i <= b; i++) for (let k = 0; k < K.dp; k++) {
       const ust = K.c.filter((x) => x[4] === pn && x[2] === k && Math.abs(x[0] - i) <= (olc(x[3])[0] - 1) / 2 + 0.01).sort((p, q) => q[1] + olc(q[3])[1] - p[1] - olc(p[3])[1])[0];
       if (!ust || /TNT|Direk|Sutun/.test(ust[3])) continue; const j = ust[1] + olc(ust[3])[1]; if (j > 8.5) continue;
       K.c.push([i, j, k, PALET.ahsap[1 + (j > 5 ? 1 : 0)][(((i + k) % 3) + 3) % 3], pn]);
     }
-  }
-  for (let n = 0; n < 4; n++) { const hata = new Set(dogrula(K.c)); if (!hata.size) break; K.c = K.c.filter((x) => !hata.has('desteksiz ' + anahtar(x)) && !hata.has('ortusme ' + anahtar(x))); }
+  } };
+  const temizle = () => { for (let n = 0; n < 4; n++) { const hata = new Set(dogrula(K.c)); if (!hata.size) break; K.c = K.c.filter((x) => !hata.has('desteksiz ' + anahtar(x)) && !hata.has('ortusme ' + anahtar(x))); } };
+  katEkle(); temizle(); for (let n = 0; n < 2 && tek && K.c.length < alt; n++) { katEkle(); temizle(); }   // v13.2: budama 55 altina indirirse yeniden kat
   if (!tek && K.c.length > 92 && K.dp === 2) { K.c = K.c.filter((x) => x[2] === 0 || x[1] < 1); }   // cok adada toplam 50-90: arka sira yalniz zeminde
-  if (K.c.length > UST && K.dp >= 3) { K.c = K.c.filter((x) => x[2] < K.dp - 1); K.dp--; }
+  if (K.c.length > UST && K.dp >= 3) { K.c = K.c.filter((x) => x[2] < K.dp - 1); K.dp--; if (tek && K.c.length < alt) { katEkle(); temizle(); } }   // v13.2: katman atilinca 55 altina inerse tepeye kat
 }
 
 // ---------------- bolum ----------------
