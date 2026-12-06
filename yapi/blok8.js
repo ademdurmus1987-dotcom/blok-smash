@@ -35,6 +35,10 @@ const METAL = !/[?&]metal=0/.test(location.search);   // v12.69
 const LODQ = !/[?&]lod=0/.test(location.search);   // v12.69, kapatma ?lod=0
 const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas, TNT, yildiz, kalas, direk, kirmizi varil); kapatma ?b8yeni=0
 const SISE8 = !/[?&]sise=eski/.test(location.search);   // v12.74 (Adem): kendi oraninda sise seti (sise1 kucuk, sise2 orta, sise3 uzun, damacana), eski ?sise=eski
+// v13.3 (Adem 6 Ara, 8'li konsept): yeni nesil istiflenebilir cam kavanoz / uzun sise (uretici/blender/kavanoz3.py -> model/pbr/kav3*.glb):
+//   kj* kisa kavanoz (kjS damlali), kvU* 1x2 uzun sise (kvUT damlali), kvL* 1x3. Duz cizgili kapak, icte renkli sivi. Eskiye: ?kav3=0
+export const KAV3 = !/[?&]kav3=0/.test(location.search);
+const KAV3D = KAV3 ? ['kav3k', 'kav3kd', 'kav3u2', 'kav3u2d', 'kav3u3'] : [];
 const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik', 'varil'].concat(SISE8 ? ['sise1', 'sise2', 'sise3', 'damacana'] : []).concat(YENI ? ['tas1', 'tas2', 'tas3', 'tas4', 'tnt', 'yildiz', 'kalas1', 'kalas2', 'kalas3', 'direk', 'varilK'] : []);
 // v12.78 PBR (Adem 30 Kas: en cok gorunen 3 blok): Ahsap Kasa, Buz, Tas/Demir -> model/pbr/*.glb (uretici/blender/pbr_bloklar.py).
 // Her modelde 512'lik BaseColor (sRGB) + Normal + ORM (AO / Roughness / Metal; dogrusal) dokusu; olcu, pivot ve fizik Royal ile ayni.
@@ -48,10 +52,10 @@ const PBRQ = (/[?&]pbr=([^&]*)/.exec(location.search) || [])[1] || '';
 // v12.81 SON PAKET: sise (sise1..3, damacana) ve kavanoz (kav1): notr cam (Royal boyama kurali: gri -> blok rengi, beyaz parlama beyaz, mantar / hasir /
 //   pirinc kapak oldugu gibi) + Normal + AO + Roughness (cam 0.12-0.16, vernik). Eskiye: ?pbr=-sise
 const PBR = PBRQ !== '0' ? ['sandik', 'tnt', 'buz1', 'buz2', 'buz3', 'buz4', 'tas1', 'tas2', 'tas3', 'tas4', 'kup1', 'kup2', 'kup3', 'kup4', 'kalas1', 'kalas2', 'kalas3', 'varil', 'varilK', 'yildiz',
-  'sise1', 'sise2', 'sise3', 'damacana', 'kav1', 'direk', 'sutun', 'kiris3', 'kemer'].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
+  'sise1', 'sise2', 'sise3', 'damacana', 'kav1', 'direk', 'sutun', 'kiris3', 'kemer', ...KAV3D].filter((f) => !PBRQ.split(',').includes('-' + f.replace(/\d$/, '').replace(/^varilK$/, 'varil').replace(/^(damacana|kav)$/, 'sise'))) : [];
 // v12.84: tas kemer (kemer; blok6 kemerYap ile ayni profil, yontma tas + kilit tasi; ?pbr=-kemer),
 // sutun / mor sutun (sutun; notr lake, renk bugunku blok6 renginden) ve kiris kr3 (kiris3; kalas ahsabi + celik kelepce). Eskiye ?pbr=-sutun / -kiris
-for (const f of ['sutun', 'kiris3', 'kemer']) if (PBR.includes(f) && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok: inmezse blok6 cizimi kalir
+for (const f of ['sutun', 'kiris3', 'kemer', ...KAV3D]) if (PBR.includes(f) && !DOSYA.includes(f)) DOSYA.push(f);   // Royal karsiligi yok: inmezse blok6 cizimi kalir
 // v12.91 DENEME ?buz5=1 (Adem 2 Ara: 'gercek buz, referans buz gibi'): uretici/blender/buz5_set.py -> model/buz5/buz1..4.glb. Canli mavi, acik pah cercevesi, beyaz catlak agi.
 const BUZ5 = /[?&]buz5=1/.test(location.search);
 const KRISTAL = PBR.includes('buz1') && !PBRQ.split(',').includes('-kristal');
@@ -78,7 +82,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     const m = boyaliMat(k, hex, 1, dosya);
     Object.assign(m, { normalMap: k.normalMap, normalScale: k.normalScale ? k.normalScale.clone() : new THREE.Vector2(1, 1), aoMap: k.aoMap, aoMapIntensity: 0.6, roughnessMap: k.roughnessMap, metalnessMap: k.metalnessMap,
       roughness: 1, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.45 });
-    m.color.multiplyScalar(1.5); m.userData.pbr = 1; m.needsUpdate = true; return m;   // x1.5 olculdu: eski cam parlakligi (yansima 0.45'i asmadan)
+    m.color.multiplyScalar(1.5); if (/^kav3/.test(dosya)) { m.envMapIntensity = 0.35; m.clearcoatRoughness = 0.04; } m.userData.pbr = 1; m.needsUpdate = true; return m;   // x1.5 olculdu: eski cam parlakligi (yansima 0.45'i asmadan)
   }
   function pbrMat(k, dosya, boya) {   // boya: blok rengi (patili kup: doku notr, renk malzemeden -> doygunluk korunur)
     const buz = /^buz/.test(dosya), tas = /^tas/.test(dosya), kup = /^kup/.test(dosya) || dosya === 'sutun';   // sutun: kup gibi lake + renk
@@ -122,6 +126,11 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     }
     let m = /^oy([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup1', 1];
     m = /^uz([1-4])([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup' + m[1], 1];
+    if (KAV3 && PBR.includes('kav3k')) {   // v13.3
+      if (/^kj[A-Z]$/.test(k)) return [k === 'kjS' ? 'kav3kd' : 'kav3k', 1];
+      if (/^kvU[A-Z]$/.test(k)) return [k === 'kvUT' ? 'kav3u2d' : 'kav3u2', 1];
+      if (/^kvL[A-Z]$/.test(k)) return ['kav3u3', 1];
+    }
     if (SISE8) { if (/^ksSise[MYB]$/.test(k)) return ['sise1', 1]; if (/^kvU[A-Z]$/.test(k)) return ['sise2', 1]; if (/^kvL[A-Z]$/.test(k)) return ['sise3', 1]; if (/^kvB[A-Z]$/.test(k)) return ['damacana', 1]; }
     if (/^(kj[A-Z]|kvU[A-Z]|kvB[A-Z]|ksSise[MYB])$/.test(k)) return ['kav1', 1];
     if (!/[?&]b8buz=0/.test(location.search) && k === 'ksBuz') return ['buz1', 0];   // v12.69: gri cikma nedeni ornek.js program anahtari idi (duzeltildi); Royal buz varsayilan, eski kristal ?b8buz=0
@@ -182,7 +191,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     if (LODQ) {
       const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv; let en = -1, u0 = 0, v0 = 0;
       for (let i = 0; i < n.count; i++) { const sk = n.getX(i) - Math.abs(p.getY(i)) / boy.y; if (sk > en) { en = sk; u0 = uv.getX(i); v0 = uv.getY(i); } }
-      lod = d[0] === 'kav1' || d[0] === 'varil' || /^sise|^damacana/.test(d[0]) ? new THREE.CylinderGeometry(boy.x / 2 * 0.97, boy.x / 2 * 0.97, boy.y * 0.98, 12, 1) : new THREE.BoxGeometry(boy.x * 0.98, boy.y * 0.98, boy.z * 0.98);
+      lod = /^kav/.test(d[0]) || d[0] === 'varil' || /^sise|^damacana/.test(d[0]) ? new THREE.CylinderGeometry(boy.x / 2 * 0.97, boy.x / 2 * 0.97, boy.y * 0.98, 12, 1) : new THREE.BoxGeometry(boy.x * 0.98, boy.y * 0.98, boy.z * 0.98);
       const lu = lod.attributes.uv; for (let i = 0; i < lu.count; i++) lu.setXY(i, u0, v0); lod.computeBoundingBox(); lod.computeBoundingSphere();
     }
     return (HAZ[k] = { geo, lod, esik: 99999, mat, golgeKutu: 1, parca: new THREE.MeshStandardMaterial({ color: d[1] ? hex : d[0].startsWith('buz') ? '#3fd6f2' : S.pbr && d[0].startsWith('tas') ? '#4a5468' : '#c9742f', roughness: 0.5 }) });

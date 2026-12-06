@@ -664,3 +664,11 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - oyun.js: topV2 = clamp(bot+3, 18, 28 | zor/kaptan/resim 32); engel ek topu 32'yi asmaz. levelOf sarmalayici cizim/tanit bolumlerine de uygular.
 - pilot.js: resim bolumunde (A.resimKir) tum parcalar tek vurusta kirilir (c.tkir/pkir), TNT'siz resmin arka sirasina gizli TNT (?resimkir=0 eski).
 - Kalibrasyon: yapi/uretici/mimari_kalibre.js + mimari_veri.mjs (tohum, bot, resimYok). 1986/1986 gecer. Denetim: Kritik 0 (DENETIM_2000_RAPOR.md).
+
+## v13.3 (6 Ara 2026) — yeni nesil cam kavanoz / uzun sise serisi
+- Blender 5.3 PBR GLB: model/pbr/kav3k, kav3kd (damlali), kav3u2, kav3u2d (damlali), kav3u3 — uretici/blender/kavanoz3.py.
+- Esleme (blok8.js dosyaOf): kj* -> kav3k (kjS -> kav3kd), kvU* -> kav3u2 (kvUT -> kav3u2d), kvL* -> kav3u3. Geometri eski kutuya eksen eksen oturtulur: collider / pivot / kutle degismez.
+- camMat: kav3 icin envMapIntensity 0.35, clearcoatRoughness 0.04.
+- Kirilma FX (oyun.js kav3Fx): 7 cam kiymigi + sivi renginde damlalar, havuzlu (64), en gec 0.6 sn'de temizlenir.
+- Geri donus: ?kav3=0 (eski kavanozlar + eski cam FX).
+- Surumler: blok8 v38, blok6 v38, blok3b v89, oyun.js v363, sw.js bloksmash-v303.

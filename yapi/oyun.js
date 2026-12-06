@@ -12,7 +12,7 @@ import { KARAKTERLER, acikMi, seciliKarakter } from '../karakter/profil.js?v=2';
 import { sekilKur, YAPI } from './sekil.js?v=13';
 import { sekilKutuphanesi } from './gorsel/sekiller.js?v=4';   // v6.11: parlak sekil kutuphanesi
 import { hdrOrtam } from './gorsel/ortam.js?v=2';
-import { blok3bKur } from './blok3b.js?v=88';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
+import { blok3bKur } from './blok3b.js?v=89';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=11';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
 import { PLAT5, plat5Kur } from './plat5.js?v=10';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
@@ -3511,6 +3511,25 @@ function buzCatla(c, e) {
     fx(m, 0.55, (o, k, dt) => { o.position.addScaledVector(v, dt); o.scale.setScalar(s0 * (1 + k * 1.5)); o.material.opacity = 0.5 * (1 - k); }); }
   try { sfx('kir', 'buz'); } catch (er) {}
 }
+// v13.3 (Adem 6 Ara): yeni kavanoz / uzun sise (blok8 KAV3) kirilinca 7 parlak cam kirigi + sivi renginde kisa sicrama damlaciklari.
+// Havuzdan (en cok 64 parca, paylasimli geometri / malzeme), 0.6 sn icinde biter. Eski efekt: ?kav3=0
+const KAV3FX = Q.get('kav3') !== '0', K3H = [], K3G = { kirik: null, damla: new THREE.SphereGeometry(0.5, 8, 6) }, K3M = {};
+function k3Al(geo, mat) {
+  let o = K3H.find((q) => !q.visible && q.geometry === geo); if (!o && K3H.length < 64) { o = new THREE.Mesh(geo, mat); o.frustumCulled = false; scene.add(o); K3H.push(o); }
+  if (!o) o = K3H.find((q) => q.geometry === geo); if (!o) return null; o.material = mat; o.visible = true; return o;
+}
+function kav3Fx(p, col, dir, boy) {
+  if (!K3G.kirik) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.6, 0, -0.45, -0.4, 0.06, 0.5, -0.3, -0.06, 0, 0.6, 0, 0.5, -0.3, -0.06, -0.45, -0.4, 0.06], 3)); g.computeVertexNormals(); K3G.kirik = g; }
+  const cm = K3M.cam || (K3M.cam = new THREE.MeshStandardMaterial({ color: '#f2fbff', transparent: true, opacity: 0.85, roughness: 0.03, metalness: 0.25, envMap: SENV, envMapIntensity: 2.4, emissive: '#cdeeff', emissiveIntensity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+  const sm = K3M[col] || (K3M[col] = new THREE.MeshStandardMaterial({ color: col, roughness: 0.06, metalness: 0, envMap: SENV, envMapIntensity: 0.9, emissive: col, emissiveIntensity: 0.45 }));
+  const yay = (o, sz, v, w, omur) => { o.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * S * 0.5, (Math.random() - 0.1) * S * 0.5 * boy, (Math.random() - 0.5) * S * 0.5)); o.scale.setScalar(sz); o.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+    FX.push({ o, life: omur, max: omur, keep: 1, upd: (q, k, dt) => { v.y -= 22 * dt; q.position.addScaledVector(v, dt); if (w) { q.rotation.x += w * dt; q.rotation.z += w * 0.7 * dt; } q.scale.setScalar(sz * Math.max(0.001, k < 0.7 ? 1 : (1 - k) / 0.3)); }, son: (q) => { q.visible = false; } }); };   // keep: havuzda kalir
+  for (let i = 0; i < 7; i++) { const o = k3Al(K3G.kirik, cm); if (!o) break; const a = Math.random() * 6.283, h = 2 + Math.random() * 3;
+    yay(o, S * (0.3 + Math.random() * 0.18), new THREE.Vector3(Math.cos(a) * h, 3 + Math.random() * 4, Math.sin(a) * h * 0.7).addScaledVector(dir, 1.5), 10 + Math.random() * 8, 0.45 + Math.random() * 0.15); }
+  const nd = Math.round(14 * Math.min(1.6, boy));
+  for (let i = 0; i < nd; i++) { const o = k3Al(K3G.damla, sm); if (!o) break; const a = Math.random() * 6.283, h = 1 + Math.random() * 3.2;
+    yay(o, S * (0.1 + Math.random() * 0.1), new THREE.Vector3(Math.cos(a) * h, 2.5 + Math.random() * 4.5, Math.sin(a) * h * 0.7).addScaledVector(dir, 0.8), 0, 0.35 + Math.random() * 0.25); }
+}
 function malzemeFx(c, p, dir) {
   if (PARN > 150 || !c.kind) return; const T = SEK.TUR[c.kind]; if (!T) return;
   const ses = T.ses, renk = T.renk, par = (n, col, add, s0, ust) => { if (SADE) return; for (let i = 0; i < n; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: STAR, color: col, transparent: true, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false })); scene.add(m); m.position.copy(p);
@@ -3524,6 +3543,7 @@ function malzemeFx(c, p, dir) {
       fx(m, 1.0, (o, k, dt) => { o.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 2); o.scale.setScalar(s0 * (1 + k * 2.2)); o.material.opacity = 0.45 * (1 - k); }); } return; }
   // v6.8 (Adem 17 Kas, referans video: 'sise kirilinca icindeki sivi etrafa dagiliyor'): sise kirilinca sivisi parlak damlalar halinde
   // her yone sacilir (hizina gore uzar), platforma/yere degince leke birakir; cam kiriklari renksiz, saydam. Eski: ?sivi=0.
+  if (KAV3FX && ses === 'cam' && /^kj[A-Z]|^kv[UL][A-Z]/.test(c.kind)) { kav3Fx(p, (T.renk2 || renk), dir, /^kvL/.test(c.kind) ? 1.6 : /^kvU/.test(c.kind) ? 1.3 : 1); return; }   // v13.3
   if (ses === 'cam' && /Sise|^kj|^kv[ULB]/.test(c.kind) && Q.get('sivi') !== '0') {   // v10.0: yeni kavanozlar da sivisini sacar
     if (PAT) {   // v11.11: yogun boya patlamasi + az cam kirigi
       const bk = /^kvB/.test(c.kind) ? 2.4 : /^kvL/.test(c.kind) ? 1.7 : /^kvU/.test(c.kind) ? 1.35 : 1; PAT.boya(patOn(p, S), dir, (SEK.TUR[c.kind] && SEK.TUR[c.kind].renk2) || renk, bk, (c.h || S) / S);
@@ -4937,7 +4957,7 @@ function kabarcik() {
   const t = AC.currentTime, r = 1 + (Math.random() - 0.5) * 0.06;
   tone('sine', 320 * r, 1100, t, 0.11, 0.6); tone('sine', 600 * r, 1500, t + 0.03, 0.07, 0.25);
 }
-window.YP = { get ASL() { return ASL; }, zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
+window.YP = { get ASL() { return ASL; }, zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, breakBlock, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
 if (K) K.bagla({ THREE, CANNON, GLTFLoader, scene, world, cam, ren, sun, rim, MOD, PM, platBody, GB, cubes, balls, S, TC, KEEP, NENV, SV, save, $, Q, TEST,
   get g() { return g; }, get LV() { return LV; }, get GY() { return GY; }, set GY(v) { GY = v; GB.position.y = v; }, get shake() { return shake; }, set shake(v) { shake = v; },
   set TOPY(v) { TOPY = v; }, set R(v) { R = v; }, set RZ(v) { RZ = v; }, LEG, DIRT, KIND, splashSnd: (v) => AC && (K ? play('su', v + 0.2) : splashSnd(v)), dongu, play: (k, v, r) => AC && play(k, v, r),
