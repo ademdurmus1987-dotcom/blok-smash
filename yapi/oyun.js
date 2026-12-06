@@ -65,13 +65,16 @@ if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"
 const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
 const MIMM = MIMQ ? await import('./mimari.js?v=2') : null;
 let TBOT = {};   // v13.1: tanit bolumlerinin (26+) bot atisi -> top ve yildiz esigi
-if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=2')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
+let VBOT = {}, VRES = {};   // v13.2: butun 15+ bolumlerin bot atisi (mimari, cizim, tanit); VRES: bot bitiremeyen cizim -> mimari yapi
+// v13.2 top kurali (Adem 6 Ara: '43-46 top sisirme; 18-28, en zor 32'): bot atisi + 3, 18..28 (zor / kaptan 32)
+function topV2(L, bot) { const ro = MIMM.rol(L), cap = ro === 'zor' || ro === 'kaptan' ? 32 : 28; return Math.min(cap, Math.max(18, Math.round(bot) + 3)); }
+if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=2')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
 function mimY(L) {
   if (MYC.has(L)) return MYC.get(L);
   const v = MIMM.mimari(L), har = !!((v.pl && v.pl.some((p) => p.kay || p.asn)) || v.don || v.denge), bot = v.bot || Math.max(5, Math.round(v.c.length / 3.4));
-  const top = EGRI ? Math.max(EG.sekilTop(L, bot, har ? 'kay' : 'sabit', EG.planY(L, v).tip), bot + 2) : Math.max(bot + 3, Math.round(bot * 1.4));   // gecilebilir: en az bot + 2
+  const top = MIMM.ZENGIN ? topV2(L, bot) : EGRI ? Math.max(EG.sekilTop(L, bot, har ? 'kay' : 'sabit', EG.planY(L, v).tip), bot + 2) : Math.max(bot + 3, Math.round(bot * 1.4));   // gecilebilir: en az bot + 2
   const Y = { ad: v.ad, veri: 1, mimari: 1, ybot: v.bot || 0, sablon: v.sablon, rol: v.rol, a: 'mim_' + v.sablon, ip: v.ip, engel: v.engel.map((e) => Object.assign({}, e)), top, ek: 0, make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) };
   if (v.pl) Y.pl = v.pl.map((p) => JSON.parse(JSON.stringify(p))); if (v.don) Y.don = v.don; if (v.denge) Y.denge = 1;
   MYC.set(L, Y); return Y;
@@ -1098,6 +1101,11 @@ function tanitY(L) {
     for (let j = 0; j < n; j++) for (let k = 0; k < Dp; k++) { if (j % 2 === 0) { o.push([0, j * h, k, tur(j), 0]); o.push([w, j * h, k, tur(j + 1), 0]); } else o.push([w / 2, j * h, k, tur(j), 0]); } }
   else if (h > 1.5) { for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) for (let k = 0; k < Dp; k++) o.push([i * w, j * h, k, tur(i + j), 0]); }   // uzun boylu: 4 x 2 sutun
   else { const B = ozel ? 4 : 5; for (let l = 0; l < B; l++) for (let n = 0; n < B - l; n++) for (let k = 0; k < Dp; k++) o.push([(l / 2 + n) * w, l * h, k, tur(l), 0]); }   // kup: piramit
+  if (MIMM && MIMM.ZENGIN && L >= 15) {   // v13.2: tanitim bolumu de dolu duvar (55+ parca): sutun x kat x derinlik
+    o.length = 0; const C = Math.max(2, Math.round(6.5 / w)), R = Math.max(2, Math.min(Math.floor(8.6 / h), Math.round(7 / h))); let D = d > 1.2 ? 2 : 2;
+    const say = () => { let n = 0; for (let j = 0; j < R; j++) n += (w > 1.5 && j % 2 ? C - 1 : C); return n; }; while (say() * D < 55 && D < (d > 1.2 ? 2 : 3)) D++;
+    for (let j = 0; j < R; j++) { const kay = w > 1.5 && j % 2 ? w / 2 : 0, n = w > 1.5 && j % 2 ? C - 1 : C; for (let i = 0; i < n; i++) for (let k = 0; k < D; k++) o.push([kay + i * w, j * h, k, tur(i + j), 0]); }
+  }
   const ad = (AILE[aileOf(T[0])] || ['Yeni Blok'])[0], Y = { ad: ad + ' Kulesi', veri: 1, tanit: 1, engel: [], top: Math.max(6, Math.min(12, Math.round(o.length / 4) + 4), L > 25 && TBOT[L] ? TBOT[L] + 2 : 0), ybot: L > 25 ? TBOT[L] || 0 : 0, make: () => o.map((c) => c.slice()) };
   TANY.set(L, Y); return Y;
 }
@@ -1222,7 +1230,8 @@ function engelOf(L, Y) {
 }
 const UCACHE = new Map(); let DENE = null;   // v5.0: DENE: dogrulayicinin verdigi bolum (YP.dene)
 function asansorMu(L) { return Q.get('asansor') === '1' || (Q.get('asansor') !== '0' && L >= 5 && L % 4 === 1); }
-function levelOf(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (mimMi(L)) return mimY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
+function levelOf(L) { const Y = levelOf0(L); if (MIMM && MIMM.ZENGIN && L >= 15 && Y && !Y.mimari && (Y.sekil != null || Y.tanit) && VBOT[L] && !Y.v2) { Y.top = topV2(L, VBOT[L]); Y.ybot = VBOT[L]; Y.v2 = 1; } return Y; }
+function levelOf0(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (mimMi(L)) return mimY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
 // v6.13: kup listesindeki 5. alan platform numarasi (0, 1, ...); bolumun pl dizisi platformlarin yeri ve hareketi
 
 // ---------------- fizik ----------------

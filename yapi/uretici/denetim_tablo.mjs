@@ -4,7 +4,7 @@ const KOK = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const DIR = path.join(KOK, 'yapi/uretici/rapor/denetim');
 const [A = 'once', B = 'sonra'] = process.argv.slice(2);
 const a = JSON.parse(fs.readFileSync(path.join(DIR, A + '_ozet.json'), 'utf8')), b = JSON.parse(fs.readFileSync(path.join(DIR, B + '_ozet.json'), 'utf8'));
-const AD = { acilmadi: 'Açılmayan bölüm', bos: '0 bloklu bölüm', tanimsiz: 'Tanımsız blok', yikilma: 'Kendiliğinden yıkılan (2 sn, atışsız)', tasma: 'Platformdan taşan blok', ortusme: 'İç içe giren blok', engelTemas: 'Engelle başlangıçta çarpışan', gecilemez: 'Geçilemez top (top < bot atışı)', konsol: 'Konsol hatası',
+const AD = { acilmadi: 'Açılmayan bölüm', bos: '0 bloklu bölüm', tanimsiz: 'Tanımsız blok', yikilma: 'Kendiliğinden yıkılan (2 sn, atışsız)', tasma: 'Platformdan taşan blok', ortusme: 'İç içe giren blok', engelTemas: 'Engelle başlangıçta çarpışan', gecilemez: 'Geçilemez top (top < bot atışı)', konsol: 'Konsol hatası', ciliz: '30 blok altı cılız kule (15+)', topFazla: 'Top > 32 (15+)', az55: 'Tek platformda 55 blok altı (15+)',
   asiriTop: 'Aşırı top (> 2,2 × bot)', ucYildizZor: '3 yıldız neredeyse imkânsız', asiriBlok: 'Mobil için aşırı blok (> 110)', sablonTekrar: '5 bölüm içinde aynı şablon', engelTekrar: '5 bölüm içinde aynı engel' };
 let o = '| Ölçüt | Önce | Sonra |\n|---|---:|---:|\n';
 o += `| **KRİTİK bölüm sayısı** | **${a.kritikBolum}** | **${b.kritikBolum}** |\n`;

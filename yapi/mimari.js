@@ -7,7 +7,7 @@
 // Hucre: [i (genis parcada orta), j (alt kenar, kup cinsinden), k (derinlik), tur, platform]. Kapatma: adrese ?mimari=0 (eski sekil / kayitli bolumler).
 import { plan as egPlan } from './egri.js?v=9';
 
-export const ILK = 26, SON = 2000;
+export const ILK = 15, SON = 2000;   // v13.2: 15'ten itibaren (1-14 ogretici korunur)
 // parca olculeri (genislik, yukseklik) - kale.js / sekil.js ile ayni
 const OL = { ksKalas1C: [1, 0.5], ksKalas2C: [2, 0.5], ksKalas3C: [3, 0.5], ksTas2C: [2, 1], ksTas3C: [3, 1], ksTas4C: [4, 1], ksBuz3C: [3, 1], ksKemerC: [3, 2], ksDirekC: [1, 2], ksSutunC: [1, 2], ksMorSutunC: [1, 2] };
 export const olc = (t) => OL[t] || (/^uz(\d)/.test(t) ? [+t[2], 1] : [1, 1]);
@@ -198,7 +198,9 @@ function sira() {
   }
   return SIRA;
 }
-export const sablonOf = (L) => (L >= 51 && L <= SON ? sira()[L] || null : null);
+// 15-25 (v13.2): ilk sekil bolumlerinin yerine sakin, ogretici sablonlar (art arda tekrar yok)
+const ILKS = { 15: 'piramit', 16: 'ikizKule', 17: 'kaleBurcu', 18: 'ev', 19: 'kopru', 20: 'tapinak', 21: 'merdiven', 22: 'avize', 23: 'ciftPlatform', 24: 'kuleKume', 25: 'gemi' };
+export const sablonOf = (L) => (ILKS[L] || (L >= 51 && L <= SON ? sira()[L] || null : null));
 
 let ENGS = null;
 function engelSira() {
@@ -315,6 +317,113 @@ export function dogrula(c) {
   return hata;
 }
 
+// ---------------- v13.2 ANITSAL OLCEK (Adem 6 Ara: '15-30 blokluk ince kule olmasin; 5-8 genis, 6-9 kat, 2-3 derin, 55-110 blok;
+// her kulede 3-4 blok turu katmanli; cark arkasinda en az 7x7; top 18-28, en zor 32') ----------------
+// buyut: sablon her parca (sx, sy) kez kopyalanarak buyutulur (piksel buyutme; destek iliskisi korunur, acik kalan kemer ucu birim blokla desteklenir)
+// katman: birim bloklar yukseklige gore alt / orta / ust malzeme bandina boyanir (palet seviyeye gore). doldur: az kalirsa 3. derinlik, tac, yan kule.
+// Kapatma: ?zengin=0 (v13.1 sade yapilar).
+export const ZENGIN = !(typeof location !== 'undefined' && /[?&]zengin=0/.test(location.search));
+export const ALT = 55, UST = 110;
+const BUYUK_ENGEL = new Set(['cark', 'donerkapi', 'ahtapot', 'kalkan']);
+function ayak(c, pn) { let a = 1e9, b = -1e9; for (const x of c) if (x[4] === pn) { const w = olc(x[3])[0]; a = Math.min(a, x[0] - (w - 1) / 2); b = Math.max(b, x[0] + (w - 1) / 2); } return [Math.round(a), Math.round(b)]; }
+const boyH = (c, pn) => Math.max(0, ...c.filter((x) => x[4] === pn).map((x) => x[1] + olc(x[3])[1]));
+const anahtar = (x) => x[3] + '@' + x[0] + ',' + x[1] + ',' + x[2];
+function buyut(K, hedefW, hedefH, enW = 8, enH = 9.5) {
+  const pns = [...new Set(K.c.map((x) => x[4]))], yeni = [];
+  for (const pn of pns) {
+    const [a, b] = ayak(K.c, pn), W = b - a + 1, H = boyH(K.c, pn);
+    const n0 = K.c.filter((x) => x[4] === pn).length * pns.length;
+    let sx = W * 2 <= enW && W < hedefW ? 2 : 1, sy = H * 2 <= enH && H < hedefH ? 2 : 1;
+    if (n0 * sx * sy > UST && sy === 2) sy = n0 * sx * 1.6 <= UST ? 2 : 1;   // ust sinir: once yukseklik payi
+    if (n0 * sx * sy > UST * 1.15 && sx === 2) sx = 1;
+    for (const x of K.c.filter((x) => x[4] === pn)) { const [w, h] = olc(x[3]), l = x[0] - (w - 1) / 2 - a;
+      for (let p = 0; p < sx; p++) for (let q = 0; q < sy; q++) yeni.push([a + l * sx + p * w + (w - 1) / 2, x[1] * sy + q * h, x[2], x[3], pn]); }
+    if (K.zayif && pn === pns[0]) K.zayif = [a + (K.zayif[0] - a) * sx, K.zayif[1] * sy];
+  }
+  K.c = yeni; destekle(K);
+}
+// desteksiz parcalarin eksik ayagini alttan birim blokla doldur (kemer ucu, kopyalanan genis parca)
+function destekle(K) {
+  for (let n = 0; n < 6; n++) {
+    const h = new Set(dogrula(K.c).filter((e) => e.startsWith('desteksiz')).map((e) => e.slice(10))); if (!h.size) return;
+    const dolu = new Set(); for (const x of K.c) { const [w, hh] = olc(x[3]), i0 = x[0] - (w - 1) / 2; for (let i = 0; i < w; i++) for (let y = x[1]; y < x[1] + hh - 1e-6; y += 0.5) dolu.add(x[4] + ',' + x[2] + ',' + Math.round(i0 + i) + ',' + Math.round(y * 2)); }
+    const ek = [];
+    for (const x of K.c) { if (!h.has(anahtar(x))) continue; const [w] = olc(x[3]), i0 = x[0] - (w - 1) / 2;
+      for (const i of w === 1 ? [i0] : [i0, i0 + w - 1]) { const q = (y) => x[4] + ',' + x[2] + ',' + Math.round(i) + ',' + Math.round(y * 2);
+        for (let y = x[1] - 1; y >= -1e-6; y -= 1) { if (dolu.has(q(y)) || dolu.has(q(y + 0.5))) break; ek.push([i, y, x[2], 'ksSandikC', x[4]]); dolu.add(q(y)); dolu.add(q(y + 0.5)); } } }
+    if (!ek.length) return; K.c.push(...ek);
+  }
+}
+// malzeme paletleri: [alt, orta, ust] (orta bantta cam sise, ustte buz / fici / yildiz)
+const PALET = {   // alt bant kirilabilir (sandik / buz / cam): platformda kalan agir blok bot ve oyuncu icin itilemez
+  ahsap: [['ksSandikC', 'ksBuzC', 'ksSandikMC'], ['ksFiciC', 'ksSiseYC', 'ksSandikKC'], ['ksSiseMC', 'ksBuzC', 'ksYildizC']],
+  tas: [['ksBuzC', 'ksSandikMC', 'ksSandikC'], ['ksSandikC', 'ksSiseMC', 'ksFiciC'], ['ksBuzC', 'ksYildizC', 'ksFiciKC']],
+  buz: [['ksBuzC', 'ksSiseBC', 'ksSandikC'], ['ksBuzC', 'oyLC', 'ksSiseBC'], ['oyLC', 'ksBuzC', 'ksYildizC']],
+  oyuncak: [['ksSiseYC', 'ksSandikKC', 'ksBuzC'], ['oyKC', 'ksSiseYC', 'oyYC', 'oyMC'], ['oyLC', 'oySC', 'ksYildizC']],
+  korsan: [['ksSandikMC', 'ksBuzC', 'ksSandikC'], ['ksFiciC', 'ksSandikC', 'ksSiseMC'], ['ksYildizC', 'ksFiciKC', 'ksBuzC']],
+  pastel: [['ksSiseBC', 'ksSandikC', 'ksBuzC'], ['oyBC', 'ksSiseBC', 'oyNC'], ['oyLC', 'oyPC', 'ksYildizC']]
+};
+const HAFIF = [['ksSandikC', 'ksSiseYC'], ['ksSiseYC', 'ksSandikC', 'ksSiseBC'], ['ksBuzC', 'ksSiseMC', 'ksFiciC']];
+// agir (kirilmaz) tas parcalar: zor / kaptan disinda kirilir esleriyle: tas kiris -> buz kiris, sutun -> ahsap direk, kemer -> buz kemer (iki ayak + buz lento)
+const AGIR = { ksTas2C: 'uz2L', ksTas3C: 'ksBuz3C', ksTas4C: 'uz4L', ksSutunC: 'ksDirekC', ksMorSutunC: 'ksDirekC' };
+function hafiflet(K) {
+  const yeni = [];
+  for (const x of K.c) {
+    if (/^ksKemerC$/.test(x[3])) { const l = x[0] - 1; yeni.push([l, x[1], x[2], 'ksSandikC', x[4]], [l + 2, x[1], x[2], 'ksSandikC', x[4]], [l, x[1] + 1, x[2], 'ksSandikMC', x[4]], [l + 2, x[1] + 1, x[2], 'ksSandikMC', x[4]]); continue; }
+    if (AGIR[x[3]]) x[3] = AGIR[x[3]]; yeni.push(x);
+  }
+  K.c = yeni;
+}
+const OZEL = /TNT|oyAC|Kemer|Sutun|Direk|Kalas|uz\d|ksTas\dC|ksBuz3C/;
+function katman(K, pal) {
+  const H = {}; for (const pn of new Set(K.c.map((x) => x[4]))) H[pn] = boyH(K.c, pn);
+  for (const x of K.c) { const [w, h] = olc(x[3]); if (w !== 1 || h !== 1 || OZEL.test(x[3])) continue;
+    const f = (x[1] + 0.5) / H[x[4]], b = f < 0.34 ? 0 : f < 0.7 ? 1 : 2, P = pal[b]; x[3] = P[(((Math.round(x[0] * 2) + Math.round(x[1]) * 3 + x[2]) % P.length) + P.length) % P.length]; }
+}
+// TNT dagitimi (zincirleme yikim): alt ve orta banttaki birim bloklardan, genislik boyunca esit aralikli; once on sira, sonra arka
+function tntYay(K, n) {
+  const H = {}; for (const pn of new Set(K.c.map((x) => x[4]))) H[pn] = boyH(K.c, pn);
+  const ad = K.c.filter((x) => olc(x[3])[0] === 1 && olc(x[3])[1] === 1 && !OZEL.test(x[3]) && !/Yildiz/.test(x[3]) && (x[1] + 0.5) / H[x[4]] < 0.7);
+  if (!ad.length || n <= 0) return;
+  const xs = ad.map((x) => x[0] + x[4] * 100), a = Math.min(...xs), b = Math.max(...xs);
+  for (let m = 0; m < n; m++) {
+    const hx = a + (b - a) * (n === 1 ? 0.5 : m / (n - 1)), hj = m % 2 ? 1 : (m % 3 ? 3 : 0);
+    const c = ad.filter((x) => x[3] !== 'ksTNTC').sort((p, q) => (Math.abs(p[0] + p[4] * 100 - hx) + Math.abs(p[1] - hj) * 0.7 + p[2] * 0.4) - (Math.abs(q[0] + q[4] * 100 - hx) + Math.abs(q[1] - hj) * 0.7 + q[2] * 0.4))[0];
+    if (c) { c[3] = 'ksTNTC'; K.tnt.push(c); }
+  }
+}
+// az parcali yapiya 3. derinlik, tepeye mazgal tac; dar ise iki yana kule
+function doldur(K, ext, alt, t0) {
+  const tek = new Set(K.c.map((x) => x[4])).size === 1 && !(ext.pl && ext.pl.length > 1);
+  if (K.c.length < alt && K.dp <= 2) { const d = K.dp; for (const x of K.c.filter((x) => x[2] === d - 1)) K.c.push([x[0], x[1], d, x[3], x[4]]); K.dp = d + 1; }
+  if (K.c.length < alt && tek && !ext.don && !ext.denge) {
+    const [a0, b0] = ayak(K.c, K.c[0][4]), W = b0 - a0 + 1, H = boyH(K.c, K.c[0][4]);
+    if (W <= 4) { const h = Math.max(3, Math.min(7, Math.round(H * 0.6))); for (const i0 of [a0 - 2, b0 + 1]) { for (let i = i0; i <= i0 + 1; i++) for (let j = 0; j < h; j++) for (let k = 0; k < K.dp; k++) K.c.push([i, j, k, 'ksSandikC', K.c[0][4]]); } }
+  }
+  if (K.c.length < alt) for (const pn of new Set(K.c.map((x) => x[4]))) {
+    const [a, b] = ayak(K.c, pn);
+    for (let i = a; i <= b; i += 2) {
+      const ust = K.c.filter((x) => x[4] === pn && x[2] === 0 && Math.abs(x[0] - i) < 0.01 && olc(x[3])[0] === 1).sort((p, q) => q[1] - p[1])[0];
+      if (!ust || /TNT|Yildiz|oyA|Fici|Direk|Sutun/.test(ust[3])) continue;
+      const j = ust[1] + olc(ust[3])[1];
+      if (K.c.some((x) => x[4] === pn && x[1] >= j - 1e-6 && Math.abs(x[0] - i) <= (olc(x[3])[0] - 1) / 2 + 0.01)) continue;
+      for (let k = 0; k < K.dp; k++) K.c.push([i, j, k, 'ksSandikC', pn]);
+    }
+  }
+  // hala azsa: her sutunun tepesine tam kat (en cok 9 kat yukseklik)
+  for (let n = 0; n < 4 && K.c.length < alt; n++) for (const pn of new Set(K.c.map((x) => x[4]))) {
+    const [a, b] = ayak(K.c, pn); if (boyH(K.c, pn) >= 9) continue;
+    for (let i = a; i <= b; i++) for (let k = 0; k < K.dp; k++) {
+      const ust = K.c.filter((x) => x[4] === pn && x[2] === k && Math.abs(x[0] - i) <= (olc(x[3])[0] - 1) / 2 + 0.01).sort((p, q) => q[1] + olc(q[3])[1] - p[1] - olc(p[3])[1])[0];
+      if (!ust || /TNT|Direk|Sutun/.test(ust[3])) continue; const j = ust[1] + olc(ust[3])[1]; if (j > 8.5) continue;
+      K.c.push([i, j, k, PALET.ahsap[1 + (j > 5 ? 1 : 0)][(((i + k) % 3) + 3) % 3], pn]);
+    }
+  }
+  for (let n = 0; n < 4; n++) { const hata = new Set(dogrula(K.c)); if (!hata.size) break; K.c = K.c.filter((x) => !hata.has('desteksiz ' + anahtar(x)) && !hata.has('ortusme ' + anahtar(x))); }
+  if (!tek && K.c.length > 92 && K.dp === 2) { K.c = K.c.filter((x) => x[2] === 0 || x[1] < 1); }   // cok adada toplam 50-90: arka sira yalniz zeminde
+  if (K.c.length > UST && K.dp >= 3) { K.c = K.c.filter((x) => x[2] < K.dp - 1); K.dp--; }
+}
+
 // ---------------- bolum ----------------
 const DUZ = {};   // denetimden sonra elle duzeltme: { L: tohum ek } (mimari_veri.js)
 let VERI = { bot: {}, tohum: {} };
@@ -352,14 +461,25 @@ export function mimari(L) {
     const yeni = []; for (const c of K.c) { if (/Kemer/.test(c[3])) { for (let a = -1; a <= 1; a++) for (let b = 0; b < 2; b++) yeni.push([c[0] + a, c[1] + b, c[2], (a + b) % 2 ? 'ksSandikMC' : 'ksSandikC', c[4]]); } else yeni.push(c); }
     K.c = yeni; for (const c of K.c) if (c[3] === 'oyAC') c[3] = 'ksSandikKC'; delete ext.don;
   }
-  if (t0 >= 1 && K.dp === 2) { K.c = K.c.filter((c) => c[2] === 0); K.dp = 1; }
+  const e0 = engelSira()[L], buyukE = !!(e0 && BUYUK_ENGEL.has(e0) && !(VERI.engelYok && VERI.engelYok[L]));
+  if (ZENGIN) {   // v13.2 anitsal olcek + katmanli malzeme + doluluk
+    const tek = new Set(K.c.map((x) => x[4])).size === 1 && !(ext.pl && ext.pl.length > 1);
+    buyut(K, tek ? (buyukE ? 7 : 5) : 3, tek ? (buyukE ? 7 : 6) : 5, tek ? 8 : 5, tek ? 9.5 : 8);
+    const tad = Object.keys(TEMA).find((k) => TEMA[k] === K.T) || 'ahsap';
+    hafiflet(K);
+    katman(K, t0 >= 2 ? HAFIF : PALET[tad]);
+    doldur(K, ext, tek ? ALT : 50, t0);
+    katman(K, t0 >= 2 ? HAFIF : PALET[tad]);   // dolguyla gelen parcalar da bantlara
+    tntYay(K, Math.round(K.c.length / 14) + 2 * Math.min(3, t0));   // v13.2: ~14 blokta bir TNT (+ yeniden kurulusta 2'ser)
+  } else if (t0 >= 1 && K.dp === 2) { K.c = K.c.filter((c) => c[2] === 0); K.dp = 1; }
   if (ro === 'rahat') { tntEkle(K, 3 + Math.floor(r() * 3), r); ad = 'Barutlu ' + ad; ip = 'Rahat bölüm: TNT\'leri patlat, zincirleme yıkım!'; }
   else if (ro === 'altin') tntEkle(K, 1, r);
   agirTNT(K, !EL[L] && ro !== 'kaptan' && r() < 0.3);   // net zayif nokta: agir yapida her zaman, digerlerinde ara sira
   const Y = { ad, ip, sablon, rol: ro, c: K.c, engel: [] };
   if (ext.pl) Y.pl = ext.pl; if (ext.don) Y.don = ext.don; if (ext.denge) Y.denge = 1;
   if (!EL[L] && ro !== 'kaptan') hareket(Y, K, null, ro, r, L);
-  const e = engelSira()[L]; if (e && !(VERI.engelYok && VERI.engelYok[L]) && !Y.denge && !(Y.pl && Y.pl.length > 1)) Y.engel = [{ t: e, hiz: +(0.9 + 0.4 * zorluk(L)).toFixed(2), ek: ENG2.has(e) ? 2 : 1 }];
+  const [ea, eb] = ayak(K.c, K.c[0][4]), sigar = !ZENGIN || !buyukE || (eb - ea + 1 >= 7 && boyH(K.c, K.c[0][4]) >= 7 && !Y.don);   // buyuk engel (cark ...) yalniz en az 7x7 yapinin onunde
+  const e = sigar ? e0 : null; if (e && !(VERI.engelYok && VERI.engelYok[L]) && !Y.denge && !(Y.pl && Y.pl.length > 1)) Y.engel = [{ t: e, hiz: +(0.9 + 0.4 * zorluk(L)).toFixed(2), ek: ENG2.has(e) ? 2 : 1 }];
   Y.bot = VERI.bot[L] || 0;
   MC.set(L, Y); return Y;
 }

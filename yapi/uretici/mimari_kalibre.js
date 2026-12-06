@@ -29,7 +29,7 @@ const TOHUM = "(() => { let a = 12345; Math.random = () => { a = (a + 0x6D2B79F5
     let r = null;
     for (let dene = 0; dene < 2 && !r; dene++) {
       try { if (!pg || sayac >= 120) await ac(L); const h0 = hatalar.length;
-        r = await Promise.race([pg.evaluate((L) => DN.kalibre(L), L), new Promise((_, rej) => setTimeout(() => rej(new Error('zaman asimi')), 240000))]);
+        r = await Promise.race([pg.evaluate(([L, S]) => DN.kalibre(L, S), [L, +(process.env.SINIR || 40)]), new Promise((_, rej) => setTimeout(() => rej(new Error('zaman asimi')), 240000))]);
         r.hata2 = hatalar.slice(h0); sayac++;
       } catch (e) { console.log('tekrar', L, String(e).slice(0, 160)); pg = null; r = null; }
     }

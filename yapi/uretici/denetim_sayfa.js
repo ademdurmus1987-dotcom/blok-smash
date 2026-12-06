@@ -99,7 +99,9 @@ function hedef() {
   const on = k.filter((c) => c.body.position.z >= zm - 0.01);
   const cx = k.reduce((s, c) => s + c.body.position.x, 0) / k.length;
   on.sort((a, b) => (a.body.position.y - b.body.position.y) * 2 + (Math.abs(a.body.position.x - cx) - Math.abs(b.body.position.x - cx)) * 0.6);
-  const t = k.length <= 6 ? k.sort((a, b) => a.body.position.y - b.body.position.y)[0] : on[0];
+  // v13.2: oyuncu gibi once gorunen (on yarida) TNT'yi vur; yoksa alt orta
+  const tnt = on.filter((c) => /TNT/.test(c.kind || '')).sort((a, b) => a.body.position.y - b.body.position.y)[0];
+  const t = tnt || (k.length <= 6 ? k.sort((a, b) => a.body.position.y - b.body.position.y)[0] : on[0]);
   return t.body.position;
 }
 function botBekle(enCok = 12) {

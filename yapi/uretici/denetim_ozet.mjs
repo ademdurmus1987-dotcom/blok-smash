@@ -21,14 +21,15 @@ let MIM = null; { const f = path.join(KOK, 'yapi/mimari/veri.json'); if (fs.exis
 function botOf(r) {
   if (r.bot) return r.bot;
   if (MIM && MIM.tanitBot && MIM.tanitBot[r.L]) return MIM.tanitBot[r.L];
-  if (r.kay === 'mimari') return (MIM && MIM.bot[r.L]) || 0;
+  if (MIM && MIM.bot && MIM.bot[r.L]) return MIM.bot[r.L];
+  if (r.kay === 'mimari') return 0;
   if (r.kay === 'sekil' && SKS[r.L]) return SKS[r.L][2];
   if (r.kay === 'kayit' && PV.has(r.L)) return PV.get(r.L).bot || 0;
   return 0;
 }
 
-const K = { acilmadi: 0, bos: 0, tanimsiz: 0, yikilma: 0, tasma: 0, ortusme: 0, engelTemas: 0, gecilemez: 0, konsol: 0 };
-const U = { asiriTop: 0, ucYildizZor: 0, asiriBlok: 0, sablonTekrar: 0, engelTekrar: 0 };
+const K = { acilmadi: 0, bos: 0, tanimsiz: 0, yikilma: 0, tasma: 0, ortusme: 0, engelTemas: 0, gecilemez: 0, konsol: 0, ciliz: 0, topFazla: 0 };
+const U = { az55: 0, asiriTop: 0, ucYildizZor: 0, asiriBlok: 0, sablonTekrar: 0, engelTekrar: 0 };
 const liste = { K: {}, U: {} }; for (const k in K) liste.K[k] = []; for (const k in U) liste.U[k] = [];
 const kritikL = new Set();
 const ek = (t, k, L) => { (t === 'K' ? K : U)[k]++; liste[t][k].push(L); if (t === 'K') kritikL.add(L); };
@@ -47,6 +48,9 @@ for (let L = 1; L <= 2000; L++) {
   if ((r.hata2 || []).length) ek('K', 'konsol', L);
   const bot = botOf(r);
   if (bot && r.top < bot) ek('K', 'gecilemez', L);
+  if (L >= 15 && r.n < 30) ek('K', 'ciliz', L);   // v13.2: 15'ten sonra 30 blok alti cilız kule
+  if (L >= 15 && r.top > 32) ek('K', 'topFazla', L);   // v13.2: top 18-28 (en zor 32)
+  if (L >= 15 && r.n < 55 && !(r.pls > 1)) ek('U', 'az55', L);
   if (bot && r.top > Math.max(12, 2.2 * bot)) ek('U', 'asiriTop', L);
   if (bot && Math.floor(0.6 * r.top) < 0.55 * bot) ek('U', 'ucYildizZor', L);
   if (r.n > 110) ek('U', 'asiriBlok', L);
