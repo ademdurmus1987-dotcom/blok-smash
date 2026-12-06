@@ -352,7 +352,13 @@ export function pilotKur(A, ana) {
     }
     // parcalar
     let tepe = 0, rmax = 0;
-    const PARCA = ana ? B.parca.concat(siseEk(B, adaKat)) : B.parca;   // v12.74: secili bolumlerde yapinin ustune siseler
+    let PARCA = ana ? B.parca.concat(siseEk(B, adaKat)) : B.parca;   // v12.74: secili bolumlerde yapinin ustune siseler
+    // v13.2 (Adem: resimler kalsin, top 32'yi gecmesin): TNT'siz resimde arka siralara (onden gorunmez) aralikli TNT konur; ?resimkir=0 eski
+    if (ana && A.resimKir && A.resimKir()) {
+      const bm = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && t.boom; }).length, ist = Math.round(PARCA.length / 9) + 3;
+      const zon = Math.max(...PARCA.map((p) => p.z || 0)), aday = PARCA.filter((p) => { const t = A.SEK.TUR[p.t]; return t && !t.boom && t.w === 1 && t.h === 1 && t.d === 1 && !p.rx && !p.rz && (p.z || 0) < zon - 0.5 * S; });
+      if (bm < ist && aday.length) { const n = Math.min(aday.length, ist - bm), sec = new Set(); for (let i = 0; i < n; i++) sec.add(aday[Math.floor((i + 0.5) * aday.length / n)]); PARCA = PARCA.map((p) => (sec.has(p) ? Object.assign({}, p, { t: A.SEK.TUR.ksTNTC ? 'ksTNTC' : 'ksTNT' }) : p)); }
+    }
     for (const p of PARCA) {
       const [aid, ki] = String(p.p || (B.ada[0].id + '.0')).split('.'), pi = adaKat[aid][+ki || 0], kat = A.PLS[pi];
       const t = A.SEK.TUR[p.t]; if (!t) { console.warn('pilot: bilinmeyen tur', p.t); continue; }
@@ -361,7 +367,10 @@ export function pilotKur(A, ana) {
       c.pid = p.id || p.t;
       if (p.bos && p.t === 'ksKemer') kemerBos(c);
       if (p.kutu) { const b = c.body, h = S / 2; while (b.shapes.length) b.removeShape(b.shapes[0]); b.addShape(new CANNON.Box(new CANNON.Vec3(h, h, h))); b.updateMassProperties(); b.aabbNeedsUpdate = true; }   // v8.6: fici kutu carpismali (duvar bolumleri)
-      if (p.km) { c.body.mass *= p.km; c.body.updateMassProperties(); }   // v8.4: parca basina kutle carpani (resim bolumlerinde 3 sira tas)   // v8.3: kemer acikligi gercek bosluk (top icinden gecer)
+      const rz = ana && A.resimKir && A.resimKir() && !t.boom, rk = rz && /^ks(Tas|Kemer|Sutun|MorSutun)|^oyA/.test(p.t);   // v13.2 (Adem: resimler kalsin, top 32'yi gecmesin): resim bolumunde agir tas top/patlama/dusmeyle kirilir. ?resimkir=0 eski
+      if (rz) { c.tkir = 1; c.pkir = 1; }   // v13.2: resim bolumunde her parca tek vurusta kirilir (oyuncak/buz ikinci vurus beklemez)
+      if (rk) { if (!(p.kir != null ? p.kir : t.carp)) carpmaKir(c, 6); }
+      if (p.km && !rk) { c.body.mass *= p.km; c.body.updateMassProperties(); }   // v8.4: parca basina kutle carpani (resim bolumlerinde 3 sira tas)   // v8.3: kemer acikligi gercek bosluk (top icinden gecer)
       if (t.govde) Object.assign(c.body, t.govde);   // tur basina govde ayari (domino: az sonum, gec uyku)
       const esik = p.kir != null ? p.kir : t.carp;
       if (esik) carpmaKir(c, esik);

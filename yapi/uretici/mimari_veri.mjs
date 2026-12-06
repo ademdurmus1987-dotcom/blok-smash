@@ -15,7 +15,7 @@ const son = new Map();
 const dosyalar = fs.readdirSync(DIR).filter((f) => /^kalibre_k\d+_/.test(f)).sort((a, b) => +a.match(/^kalibre_k(\d+)/)[1] - +b.match(/^kalibre_k(\d+)/)[1]);
 for (const f of dosyalar) for (const s of fs.readFileSync(path.join(DIR, f), 'utf8').split('\n')) if (s.trim()) { const r = JSON.parse(s); r._k = +f.match(/^kalibre_k(\d+)/)[1]; son.set(r.L, r); }
 const tekrar = [], sayac = { temiz: 0, yikilma: 0, tasma: 0, ortusme: 0, engel: 0, bot: 0, hata: 0, resim: 0 };
-const cap = (L) => { const ro = M.rol(L); return ro === 'zor' || ro === 'kaptan' ? 32 : 28; };
+const cap = (L, resim) => { const ro = M.rol(L); return resim || ro === 'zor' || ro === 'kaptan' ? 32 : 28; };   // resim (dev cizim) 32
 for (const [L, r] of son) {
   if (L < M.ILK || L > M.SON) continue;
   if (V.tur[L] === r._k) { if (!V.bot[L]) tekrar.push(L); continue; }   // bu kayit zaten islendi
@@ -25,7 +25,7 @@ for (const [L, r] of son) {
   let sorun = null;
   if (r.dur.dus || r.dur.kay) sorun = 'yikilma'; else if (r.tas.n) sorun = 'tasma'; else if (r.tem.enDerin > 0.2) sorun = 'ortusme';
   else if (r.tem.engel && !V.engelYok[L]) { V.engelYok[L] = 1; sayac.engel++; delete V.bot[L]; tekrar.push(L); continue; }
-  else if (!r.bot.kazandi || r.bot.atis + 3 > cap(L)) sorun = 'bot';
+  else if (!r.bot.kazandi || r.bot.atis + 3 > cap(L, resim)) sorun = 'bot';
   if (sorun) {
     sayac[sorun]++; delete V.bot[L]; tekrar.push(L);
     if (resim) { V.resimYok[L] = 1; sayac.resim++; } else if (!tanit) V.tohum[L] = (V.tohum[L] || 0) + 1;

@@ -67,7 +67,7 @@ const MIMM = MIMQ ? await import('./mimari.js?v=2') : null;
 let TBOT = {};   // v13.1: tanit bolumlerinin (26+) bot atisi -> top ve yildiz esigi
 let VBOT = {}, VRES = {};   // v13.2: butun 15+ bolumlerin bot atisi (mimari, cizim, tanit); VRES: bot bitiremeyen cizim -> mimari yapi
 // v13.2 top kurali (Adem 6 Ara: '43-46 top sisirme; 18-28, en zor 32'): bot atisi + 3, 18..28 (zor / kaptan 32)
-function topV2(L, bot) { const ro = MIMM.rol(L), cap = ro === 'zor' || ro === 'kaptan' ? 32 : 28; return Math.min(cap, Math.max(18, Math.round(bot) + 3)); }
+function topV2(L, bot, dev) { const ro = MIMM.rol(L), cap = dev || ro === 'zor' || ro === 'kaptan' ? 32 : 28; return Math.min(cap, Math.max(18, Math.round(bot) + 3)); }
 if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=2')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
@@ -86,7 +86,7 @@ function yilEsik() {
   const y3 = Math.ceil(g.ybot * 0.9), y2 = Math.ceil(g.ybot * 1.25), e3 = Math.min(0.6, Math.max(0.05, (g.max - y3) / g.max));
   return [e3, Math.max(0, Math.min(e3 - 0.05, (g.max - y2) / g.max))];
 }
-const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=52') : null;
+const PLTM = PILOTQ || SEKQ ? await import('./pilot.js?v=56') : null;
 const ASLQ = +(Q.get('asili') || 0), ASLM = ASLQ ? await import('./asili.js?v=4') : null; let ASL = null;   // v12.85 ASILI / SALLANAN BOLUM testi: ?asili=1|2|3 (asili.js); kayit yapilmaz
  let PLT = null, PLTA = null;   // PILOT (PLT: bu bolumu kuran pilot motoru; PLTA: ana kipteki motor)
 const TOP5 = Q.get('top5') !== '0';   // v12.5 VARSAYILAN (Adem onayladi), eski araba ?top5=0   // v12.4 deneme: Blender top arabasi (model/top5/araba.glb), parlak vernikli malzeme
@@ -1234,7 +1234,7 @@ function engelOf(L, Y) {
 }
 const UCACHE = new Map(); let DENE = null;   // v5.0: DENE: dogrulayicinin verdigi bolum (YP.dene)
 function asansorMu(L) { return Q.get('asansor') === '1' || (Q.get('asansor') !== '0' && L >= 5 && L % 4 === 1); }
-function levelOf(L) { const Y = levelOf0(L); if (MIMM && MIMM.ZENGIN && L >= 15 && Y && !Y.mimari && (Y.sekil != null || Y.tanit) && VBOT[L] && !Y.v2) { Y.top = topV2(L, VBOT[L]); Y.ybot = VBOT[L]; Y.v2 = 1; } return Y; }
+function levelOf(L) { const Y = levelOf0(L); if (MIMM && MIMM.ZENGIN && L >= 15 && Y && !Y.mimari && (Y.sekil != null || Y.tanit) && VBOT[L] && !Y.v2) { Y.top = topV2(L, VBOT[L], Y.sekil != null); Y.ybot = VBOT[L]; Y.v2 = 1; } return Y; }
 function levelOf0(L) { if (PILOTQ && PLT) return PLT.Y;   /* PILOT */ if (ASLM && ASLM.ASILI_TEST[ASLQ]) return asiliY(); if (DENEQ) return DENEQ; if (K) return K.bolum(L); if (TANITQ && TANIT[L]) return tanitY(L); if (SKS[L]) return sekilY(L); if (mimMi(L)) return mimY(L); if (Q.get('eski') === '1' ? L <= LSIRA.length : L <= BOLUMLER.length) return Q.get('eski') === '1' ? LSIRA[L - 1] : BOLUMLER[L - 1]; if (DENE && DENE.L === L) return DENE.Y; { const v = bvY(L); if (v) return v; } if (!UCACHE.has(L)) UCACHE.set(L, uretBolum(L)); return UCACHE.get(L); }
 // v6.13: kup listesindeki 5. alan platform numarasi (0, 1, ...); bolumun pl dizisi platformlarin yeri ve hareketi
 
@@ -3230,9 +3230,9 @@ function blast(b) {
     // v6.15: (Adem) vurulunca mantiga uygun olan kirilir: tahta sandik, kirmizi tahta kasa, buz, cam, kabak, jole, hediye kutusu.
     // Metal, celik, tas, tugla, altin ve tas piramit kirilmaz, sadece itilir (yere dusunce kirilir).
     if (KIND[c0.kind] && KIND[c0.kind].boom && c0.fuse == null) { c0.fuse = 0; FUSE.push(c0); }
-    else if (SAGBUZ && MATSND[c0.kind] === 'buz' && (!c0.catlak || c0.catlakA === g.shots)) { if (!c0.catlak) { c0.catlak = 1; c0.catlakA = g.shots; buzCatla(c0); } }   // v10.0: buz ilk vurusta catlar, kirilmaz
-    else if (FIZ2 && OYUNCAK(c0.kind) && !c0.vur) { c0.vur = 1; sfx('kir', c0.kind); const pv = new THREE.Vector3().copy(c0.body.position); HIS.vurus(pv, b.dir, malzOf(c0.kind), 0.5); kiymik(pv, bColor(c0), b.dir); catlakIz(c0, b.blast); }   // v12.1 (Adem: 'kirilma biraz zor olmali, fizik devreye girsin'): oyuncak kup/cubuk ilk vurusta itilir, ikinci vurusta kirilir
-    else if (KIRILGAN.has(c0.kind)) breakBlock(c0, b.dir, 14);
+    else if (SAGBUZ && !c0.tkir && MATSND[c0.kind] === 'buz' && (!c0.catlak || c0.catlakA === g.shots)) { if (!c0.catlak) { c0.catlak = 1; c0.catlakA = g.shots; buzCatla(c0); } }   // v10.0: buz ilk vurusta catlar, kirilmaz
+    else if (FIZ2 && !c0.tkir && OYUNCAK(c0.kind) && !c0.vur) { c0.vur = 1; sfx('kir', c0.kind); const pv = new THREE.Vector3().copy(c0.body.position); HIS.vurus(pv, b.dir, malzOf(c0.kind), 0.5); kiymik(pv, bColor(c0), b.dir); catlakIz(c0, b.blast); }   // v12.1 (Adem: 'kirilma biraz zor olmali, fizik devreye girsin'): oyuncak kup/cubuk ilk vurusta itilir, ikinci vurusta kirilir
+    else if (KIRILGAN.has(c0.kind) || c0.tkir) breakBlock(c0, b.dir, 14);   // v13.2 tkir: resim bolumunun agir tasi (pilot.js)
     else sfx(c0.kind === 'celik' || c0.kind === 'metal' || c0.kind === 'altin' ? 'metal' : 'kir', c0.kind);
     if (!KAL()) buzz(28);
     if (c0.kind === 'kola') kolaFis(c0);
@@ -3950,7 +3950,7 @@ function updateFuse(dt) {
     const kd = KIND[c.kind], p = new THREE.Vector3().copy(c.body.position);
     if (c.out || (c.gone && !kd.esya)) continue;
     if (kd.esya) { breakJar(c); if (!c.gone) knock(c, true); else { c.out = true; world.removeBody(c.body); scene.remove(c.mesh); } continue; }
-    if (kd.kir) { breakBlock(c, null, 12); wakeAll(); g.busy = Math.max(g.busy, 1); }
+    if (kd.kir || c.tkir) { breakBlock(c, null, 12); wakeAll(); g.busy = Math.max(g.busy, 1); }
     else { knock(c, true); explode(p, kd); }
   }
 }
@@ -3972,7 +3972,7 @@ function explode(p, kd) {
     o.body.applyImpulse(new CANNON.Vec3(V2.x * dv * m, V2.y * dv * m, V2.z * dv * m));
     o.body.angularVelocity.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
     if (o.asili && L < RR * 0.8) o.asili.kop = true;   // v12.85: TNT yakinindaki asili blok kancadan kurtulur (uzaktaki sarsilip sallanir)
-    const ok = o.kind && KIND[o.kind]; if (ok && (ok.boom || ok.kir) && o.fuse == null && L < RR * 0.6) { o.fuse = ok.boom ? 0.14 + Math.random() * 0.08 : 0.02; FUSE.push(o); }
+    const ok = o.kind && KIND[o.kind]; if (ok && (ok.boom || ok.kir || o.tkir) && o.fuse == null && L < RR * 0.6) { o.fuse = ok.boom ? 0.14 + Math.random() * 0.08 : 0.02; FUSE.push(o); }
   }
 }
 function updateCubes(dt) {
@@ -4986,7 +4986,7 @@ world.addEventListener('postStep', () => {
 });
 // PILOT: pilot.js'in kullandigi motor parcalari (yalniz ?pilot=N kipinde cagrilir)
 function pilotBag() {
-  return { p5Kat: P5 ? (k, n) => P5.katSekil(k, n) : null, THREE, CANNON, scene, world, PM, platBody, GB, SIRK, LEG, legBoy, PLS, cubes, balls, S, KAIDE, SEK, KIND, SEKSH, MATSND, KIRILGAN, FLOAT, ORNEK, ren, cam, TC, Q, $, canvasTex, ENV,
+  return { resimKir: () => !!(MIMM && MIMM.ZENGIN && LV >= 15 && Q.get('resimkir') !== '0'), p5Kat: P5 ? (k, n) => P5.katSekil(k, n) : null, THREE, CANNON, scene, world, PM, platBody, GB, SIRK, LEG, legBoy, PLS, cubes, balls, S, KAIDE, SEK, KIND, SEKSH, MATSND, KIRILGAN, FLOAT, ORNEK, ren, cam, TC, Q, $, canvasTex, ENV,
     get PANG() { return PANG; },
     parcaKur, bolumBasla, fit, breakBlock, wakeAll, start, modal, closeModal, sfx, buzz, kamera(p, a) { CPITCH = KAM4 ? KPIT : p; CAZ = a; }, get CAZ() { return CAZ; },
     HAVUZ, setLeg, zoneAt, GRI, CILA_T, fonAd: () => (fonOf(LV) || {}).f || '', fonZem: () => (fonOf(LV) || {}).zem || '', get ZW() { return ZW; }, get g() { return g; }, get LV() { return LV; }, get GY() { return GY; }, set R(v) { R = v; }, set RZ(v) { RZ = v; }, set RZB(v) { RZB = v; }, set TOPY(v) { TOPY = v; } };
