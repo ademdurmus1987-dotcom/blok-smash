@@ -162,6 +162,7 @@ export const SABLON = [
     K.kutu(0, 3, 0, 1, 0); K.kol(0, 2, 2); K.kol(3, 2, 2); const j = K.kiris(0, 4, 4); K.p(1, 2, K.T.v); K.u(1, j).u(2, j); K.zayif = [0, 2]; } }
 ];
 export const SABLON_SAY = SABLON.length;
+const YEDEK = ['ikizKule', 'ciftPlatform', 'basamak', 'hac', 'bayrak', 'agac', 'avize', 'gemi', 'pencere', 'yildizKule', 'kuyu', 'domino'];
 const SB = Object.fromEntries(SABLON.map((s) => [s.id, s]));
 
 // ---------------- engeller (oyun.js ENGACIL ile ayni acilis sirasi) ----------------
@@ -260,7 +261,7 @@ export const EL = {
   33: E('Domino Bahçesi', 'İlk sütunu devir: sıra halinde yıkılır.', 'tas', (K) => { for (const i of [0, 2, 4, 6]) { K.p(i, 0, 'ksSutunC'); K.u(i, 2); } K.p(6, 3, 'ksYildizC'); }),
   34: E('İkiz Fıçı Kulesi', 'Fıçılar yuvarlanır: alttaki fıçıya vur.', 'korsan', (K) => { for (const pn of [0, 1]) { K.p(0, 0, 'ksFiciC', pn).p(1, 0, 'ksFiciKC', pn); K.p(0, 1, 'ksTas2C', pn); K.kutu(0, 1, 2, 4, pn); } }, { pl: [{ x: -4.3, z: 0 }, { x: 4.3, z: 0, asn: { a: 1.0, h: 0.9 } }] }),
   35: E('Kristal Piramit', 'Piramidin çekirdeğinde TNT: alt ortaya vur.', 'buz', (K) => { for (let l = 0; l < 6; l++) for (let n = 0; n < 6 - l; n++) K.p(n + l / 2, l, l % 2 ? 'ksBuzC' : 'oyLC'); K.c.find((c) => c[0] === 2.5 && c[1] === 1 && c[2] === 0)[3] = 'ksTNTC'; }),
-  36: E('Kemer Köprü', 'Köprü tek kemere dayanır: kemerin ayağına vur.', 'tas', (K) => { K.u(0, 0).u(0, 1).u(6, 0).u(6, 1); K.p(2, 0, 'ksKemerC'); K.u(1, 0).u(1, 1).u(5, 0).u(5, 1); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas3C'); K.kutu(2, 4, 3, 4, 0); }),
+  36: E('Kemer Köprü', 'Köprü tek kemere dayanır: sağ ayaktaki TNT\'yi vur.', 'tas', (K) => { K.kutu(0, 1, 0, 1, 0); K.p(2, 0, 'ksKemerC'); K.kutu(5, 6, 0, 1, 0); K.s(5, 0, 'ksTNTC'); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas3C'); K.kutu(2, 4, 3, 4, 0); }),
   37: E('Dönen Hisar', 'Hisar dönerken açılan kapıdan içerdeki hazineyi vur.', 'tas', (K) => { K.dp = 4; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { const ic = i > 0 && i < 3 && k > 0 && k < 3; if (ic && j > 0) continue; K.p(i, j, ic ? 'oyAC' : (i + j + k) % 2 ? 'ksTasC' : 'ksSandikC', 0, k, k); } }, { don: 0.4 }),
   38: E('Sandık Merdiveni', 'Merdivenin en yüksek basamağının altı boş kalırsa her şey yuvarlanır.', 'ahsap', (K) => { for (let i = 0; i < 6; i++) K.kutu(i, i, 0, i, 0); K.p(5, 6, 'ksTNTC'); }),
   39: E('Tahterevalli', 'Sol kuleyi düşür, tahta eğilir ve sağdakiler kayar.', 'oyuncak', (K) => { K.kutu(0, 1, 0, 3, 0); K.kutu(4, 5, 0, 3, 0); K.kutu(2, 3, 0, 0, 0); }, { denge: 1 }),
@@ -281,22 +282,22 @@ export const EL = {
 const KAPTAN = [
   E('Kaptan Rako\'nun Kalesi', 'Kale kapısının arkasında TNT çekirdeği var.', 'korsan', (K) => { K.kutu(0, 6, 0, 1, 0); K.s(3, 1, 'ksTNTC'); K.kutu(0, 1, 2, 6, 0); K.kutu(5, 6, 2, 6, 0); K.p(2, 2, 'ksKemerC'); K.kutu(2, 4, 4, 5, 0); K.p(3, 6, 'ksYildizC'); }),
   E('Kara Bayrak Kulesi', 'Üç ada, ortadaki bayrak kulesinin dibi kilit.', 'korsan', (K) => { K.kutu(0, 1, 0, 3, 0); K.kutu(0, 2, 0, 1, 1); K.p(1, 2, 'ksDirekC', 1).p(1, 4, 'ksDirekC', 1); K.u(1, 6, 1); K.kutu(0, 1, 0, 3, 2); }, { pl: [{ x: -5.4, z: 0 }, { x: 0, z: 0, y: 0.5 }, { x: 5.4, z: 0 }] }),
-  E('Buz Kraliçesinin Sarayı', 'Saray kaygan buzda: alt sıradaki kristale vur.', 'buz', (K) => { K.dp = 3; K.kutu(0, 5, 0, 0, 0); K.kutu(0, 1, 1, 5, 0); K.kutu(4, 5, 1, 5, 0); K.kutu(2, 3, 1, 2, 0); K.s(2, 1, 'ksTNTC'); K.p(1, 6, 'oyAC').p(4, 6, 'oyAC'); }, { don: 0.3 }),
-  E('Taş Devin Kapısı', 'Dev kapı iki kemere dayanır: ortadaki ayağı kır.', 'tas', (K) => { K.p(0, 0, 'ksKemerC').p(3, 0, 'ksKemerC').p(6, 0, 'ksTasC').p(6, 1, 'ksTasC'); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas3C'); K.p(1, 3, 'ksKemerC').p(4, 3, 'ksKemerC'); K.p(0, 5, 'ksTas4C').p(4, 5, 'ksTas3C'); K.p(3, 6, 'ksYildizC'); }),
+  E('Buz Kraliçesinin Sarayı', 'Saray kaygan buzda: alt ortadaki TNT\'yi vur.', 'buz', (K) => { K.kutu(0, 5, 0, 0, 0); K.kutu(0, 1, 1, 4, 0); K.kutu(4, 5, 1, 4, 0); K.kutu(2, 3, 1, 2, 0); K.s(2, 1, 'ksTNTC'); K.p(1, 5, 'oyAC').p(4, 5, 'oyAC'); }, { don: 0.3 }),
+  E('Taş Devin Kapısı', 'Dev kapının sol ayağında TNT: patlat, kemer devrilir.', 'tas', (K) => { K.kutu(0, 1, 0, 3, 0); K.p(2, 0, 'ksKemerC'); K.kutu(5, 6, 0, 3, 0); K.kutu(2, 4, 2, 3, 0); K.s(1, 0, 'ksTNTC'); K.p(3, 4, 'ksYildizC'); }),
   E('Barut Deposu', 'Depo barut dolu: tek TNT bütün zinciri tutuşturur.', 'korsan', (K) => { K.dp = 3; for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) K.p(i, j, (i + j) % 3 === 1 && k === 1 ? 'ksTNTC' : (i + j + k) % 2 ? 'ksSandikC' : 'ksFiciC', 0, k, k); K.p(0, 4, 'ksTas4C', 0, 0, 2); K.u(4, 4); }),
   E('Renkli Kale', 'Burçlar mor sütunlara dayanır: sütunlardan birini devir.', 'oyuncak', (K) => { K.kutu(0, 6, 0, 1, 0); for (const i of [0, 6]) { K.p(i, 2, 'ksMorSutunC'); K.u(i, 4).u(i, 5); } K.kutu(2, 4, 2, 4, 0); K.p(3, 5, 'ksYildizC'); }),
   E('Batık Gemi', 'Gövde iki taşa oturur: kıç taşını vur, gemi yan yatar.', 'korsan', (K) => { K.kutu(1, 5, 0, 0, 0); K.p(0, 1, 'ksTas4C').p(4, 1, 'ksTas3C'); K.p(2, 2, 'ksDirekC').p(2, 4, 'ksDirekC').p(5, 2, 'ksDirekC'); K.u(2, 6); K.u(5, 4); K.kutu(1, 1, 2, 3, 0); K.kutu(3, 3, 2, 4, 0); }, { pl: [{ x: 0, z: 0, kay: { a: 1.0, h: 0.8 } }] }),
   E('İkiz Fener', 'İki fener iki adada: alttaki TNT\'ler kilit.', 'pastel', (K) => { for (const pn of [0, 1]) { K.kutu(0, 2, 0, 0, pn); K.s(1, 0, 'ksTNTC', pn); K.kutu(0, 1, 1, 6, pn); K.p(0, 7, 'oyAC', pn).p(1, 7, 'oyAC', pn); } }, { pl: [{ x: -4.4, z: 0, asn: { a: 1.0, h: 0.9 } }, { x: 4.4, z: 0, ph: Math.PI, asn: { a: 1.0, h: 0.9 } }] }),
   E('Tapınak Muhafızı', 'Sütunlar çatıyı taşır: ön sütunu devir.', 'tas', (K) => { for (const i of [0, 2, 4, 6]) { K.p(i, 0, 'ksSutunC').p(i, 2, 'ksSutunC'); } K.p(0, 4, 'ksTas4C').p(4, 4, 'ksTas3C'); for (let l = 0; l < 3; l++) for (let n = 0; n < 7 - 2 * l; n++) K.u(l + n, 5 + l); }),
   E('Avizeli Salon', 'Avizeyi taşıyan orta sütunu vur.', 'ahsap', (K) => { for (const i of [0, 3, 4, 7]) K.kutu(i, i, 0, 2, 0); K.p(0, 3, 'ksTas4C').p(4, 3, 'ksTas4C'); for (const i of [1, 3, 4, 6]) K.kutu(i, i, 4, 4, 0); K.p(1, 5, 'ksTas3C').p(4, 5, 'ksTas3C'); K.p(3, 6, 'ksFiciC').p(4, 6, 'ksFiciKC'); }),
-  E('Kaplumbağa Kalesi', 'Kabuk sert taş: alt ayaklardaki sandıkları sök.', 'tas', (K) => { K.kutu(0, 1, 0, 1, 0); K.kutu(5, 6, 0, 1, 0); K.p(2, 0, 'ksKemerC'); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas3C'); K.kutu(1, 5, 3, 3, 0, () => 'ksTasC'); K.kutu(2, 4, 4, 4, 0); K.p(3, 5, 'ksYildizC'); }, { don: 0 }),
-  E('Kraken Yuvası', 'Yuvanın ortasındaki TNT\'yi aç: dokunaçlar dağılır.', 'oyuncak', (K) => { K.dp = 3; K.kutu(1, 5, 0, 1, 0); K.s(3, 0, 'ksTNTC', 0, 1, 1); for (const i of [0, 6]) K.kutu(i, i, 0, 4, 0); K.kutu(2, 4, 2, 3, 0); K.p(3, 4, 'ksYildizC'); }, { don: 0.3 }),
-  E('Altın Hazine Odası', 'Hazine duvarların arkasında: ön duvarı kır.', 'tas', (K) => { K.dp = 3; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) { const ic = i > 0 && i < 5 && k > 0; K.p(i, j, ic ? (j < 2 ? 'oyAC' : 'ksSandikC') : 'ksTasC', 0, k, k); } K.p(0, 4, 'ksTas4C', 0, 0, 2).p(4, 4, 'ksTas2C', 0, 0, 2); }),
+  E('Kaplumbağa Kalesi', 'Kabuk ayaklara oturur: ön ayaktaki TNT\'yi vur.', 'tas', (K) => { K.kutu(0, 1, 0, 1, 0); K.kutu(5, 6, 0, 1, 0); K.p(2, 0, 'ksKemerC'); K.s(1, 0, 'ksTNTC'); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas3C'); K.kutu(1, 5, 3, 3, 0, () => 'ksSandikC'); K.kutu(2, 4, 4, 4, 0); K.p(3, 5, 'ksYildizC'); }),
+  E('Kraken Yuvası', 'Yuvanın ortasındaki TNT\'yi aç: dokunaçlar dağılır.', 'oyuncak', (K) => { K.kutu(1, 5, 0, 1, 0); K.s(3, 0, 'ksTNTC'); for (const i of [0, 6]) K.kutu(i, i, 0, 3, 0); K.kutu(2, 4, 2, 3, 0); K.p(3, 4, 'ksYildizC'); }, { pl: [{ x: 0, z: 0, asn: { a: 1.0, h: 0.9 } }] }),
+  E('Altın Hazine Odası', 'Hazine ön duvarın arkasında: duvardaki TNT\'yi patlat.', 'tas', (K) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 5; i++) { K.p(i, j, j === 0 && i === 2 ? 'ksTNTC' : (i + j) % 2 ? 'ksSandikC' : 'ksSandikMC', 0, 0, 0); K.p(i, j, i > 0 && i < 4 && j < 2 ? 'oyAC' : 'ksSandikC', 0, 1, 1); } K.p(0, 3, 'ksTas4C').u(4, 3); }),
   E('Kanatlı Ejder Kalesi', 'Kanatlar ana kuleye yaslı: ana kulenin dibi kilit.', 'oyuncak', (K) => { K.kutu(2, 4, 0, 6, 0); K.s(3, 0, 'ksTNTC'); K.kutu(0, 1, 0, 2, 0); K.kutu(5, 6, 0, 2, 0); K.u(0, 3).u(6, 3); K.p(3, 7, 'ksYildizC'); }),
   E('Kum Kalesi Takımadası', 'Üç adalı kum kalesi: ortadaki kemer kapıyı yık.', 'pastel', (K) => { K.kutu(0, 1, 0, 2, 0); K.u(0, 0, 1).u(4, 0, 1).u(0, 1, 1).u(4, 1, 1); K.p(1, 0, 'ksKemerC', 1); K.p(0, 2, 'uz4E', 1); K.u(4, 2, 1); K.kutu(1, 3, 3, 4, 1); K.kutu(0, 1, 0, 2, 2); }, { pl: [{ x: -5.6, z: 0 }, { x: 0, z: 0 }, { x: 5.6, z: 0 }] }),
-  E('Fırtına Kulesi', 'Kule iner kalkarken alt kat TNT\'sine nişan al.', 'korsan', (K) => { K.kutu(0, 2, 0, 8, 0, (i, j) => (j === 1 && i === 1 ? 'ksTNTC' : j % 3 === 2 ? 'ksTasC' : (i + j) % 2 ? 'ksSandikC' : 'ksFiciC')); K.p(1, 9, 'ksYildizC'); }, { pl: [{ x: 0, z: 0, asn: { a: 1.3, h: 0.9 } }] }),
+  E('Fırtına Kulesi', 'Kule iner kalkarken alt kat TNT\'sine nişan al.', 'korsan', (K) => { K.kutu(0, 2, 0, 6, 0, (i, j) => (j === 1 && i === 1 ? 'ksTNTC' : (i + j) % 2 ? 'ksSandikC' : 'ksFiciC')); K.p(1, 7, 'ksYildizC'); }, { pl: [{ x: 0, z: 0, asn: { a: 1.2, h: 0.9 } }] }),
   E('Çifte Köprü Kalesi', 'Köprüler alt ayaklara dayanır: bir ayağı kır, iki köprü birden çöker.', 'tas', (K) => { for (const i of [0, 3, 4, 7]) K.kutu(i, i, 0, 1, 0); K.p(0, 2, 'ksTas4C').p(4, 2, 'ksTas4C'); K.kutu(1, 1, 3, 4, 0); K.kutu(6, 6, 3, 4, 0); K.kutu(3, 4, 3, 4, 0); K.p(1, 5, 'ksTas3C').p(4, 5, 'ksTas3C'); K.kutu(3, 4, 6, 7, 0); }),
-  E('Kristal Mağara', 'Kristaller kaygan: mağaranın ağzındaki TNT\'yi vur.', 'buz', (K) => { K.p(0, 0, 'ksKemerC').p(3, 0, 'ksKemerC'); K.u(6, 0).u(6, 1); K.s(6, 0, 'ksTNTC'); K.p(0, 2, 'uz4L').p(4, 2, 'ksBuz3C'); K.kutu(1, 5, 3, 4, 0); K.p(3, 5, 'oyAC'); }),
+  E('Kristal Mağara', 'Mağaranın ağzındaki TNT\'yi vur: kristaller kayar.', 'buz', (K) => { K.kutu(0, 1, 0, 1, 0); K.p(2, 0, 'ksKemerC'); K.kutu(5, 6, 0, 1, 0); K.s(1, 0, 'ksTNTC'); K.p(0, 2, 'uz4L').p(4, 2, 'ksBuz3C'); K.kutu(1, 5, 3, 4, 0); K.p(3, 5, 'oyAC'); }),
   E('Şato Muhafızları', 'Yan kuleler şatoyu korur: önce sağ kuleyi devir.', 'korsan', (K) => { K.kutu(0, 1, 0, 5, 1); K.kutu(0, 2, 0, 3, 0); K.p(0, 4, 'ksKemerC', 0); K.kutu(0, 1, 0, 5, 2); }, { pl: [{ x: 0, z: 0 }, { x: -5.2, z: 0, asn: { a: 0.9, h: 0.9 } }, { x: 5.2, z: 0, asn: { a: 0.9, h: 0.9 } }] }),
   E('Büyük Piramit', 'Piramidin çekirdeğinde altın: alt ortadaki TNT kilit.', 'tas', (K) => { for (let l = 0; l < 7; l++) for (let n = 0; n < 7 - l; n++) K.p(n + l / 2, l, l === 3 && n === 2 ? 'oyAC' : l % 2 ? 'ksTasC' : 'ksSandikC'); K.c.find((c) => c[0] === 3 && c[1] === 0 && c[2] === 0)[3] = 'ksTNTC'; })
 ];
@@ -331,17 +332,27 @@ export function mimari(L) {
     ad = kp.ad + (tur ? ' II' : ''); ip = kp.ip; sablon = 'kaptan' + (L / 50 - 1) % KAPTAN.length;
     if (tur) { // ikinci tur: ayna, sert, hareket
       const W = {}; for (const c of K.c) W[c[4]] = Math.max(W[c[4]] || 0, c[0] + (olc(c[3])[0] - 1) / 2); for (const c of K.c) c[0] = W[c[4]] - c[0];
-      sertlestir(K, 0.25, r); if (!ext.pl && !ext.don) ext.pl = [{ x: 0, z: 0, asn: { a: 1.1, h: 0.9 } }];
+      if (!t0) sertlestir(K, 0.25, r); if (!ext.pl && !ext.don && t0 === 0) ext.pl = [{ x: 0, z: 0, asn: { a: 1.1, h: 0.9 } }];
     }
   } else {
-    const s = SB[sablonOf(L)]; K = new Kur(r, TEMA[t0 >= 3 ? 'ahsap' : temaOf(L, r)]);   // 3. yeniden kurulustan sonra hafif ahsap (bot bitiremiyorsa) if (s.dar && (ro === 'zor' || r() < 0.4)) K.dp = Math.max(K.dp, 3);
+    let s = SB[sablonOf(L)];
+    if (t0 >= 3) {   // 3 yeniden kurulustan sonra da bot bitiremiyorsa: denetimde en cok gecilen sablonlardan, komsu 5 bolumde olmayan biri
+      const kom = new Set(); for (let m = -5; m <= 5; m++) if (m) kom.add(sablonOf(L + m));
+      const yedek = YEDEK.filter((id) => !kom.has(id) && !(ro === 'rahat' && SB[id].cok)); s = SB[yedek[(L + t0) % yedek.length]];
+    }
+    K = new Kur(r, TEMA[t0 >= 2 ? 'ahsap' : temaOf(L, r)]);   // 3. yeniden kurulustan sonra hafif ahsap (bot bitiremiyorsa) if (s.dar && (ro === 'zor' || r() < 0.4)) K.dp = Math.max(K.dp, 3);
     ext = s.f(K, d, r) || {}; sablon = s.id; ip = s.ip;
     ad = (s.id === 'kristal' ? '' : K.T.ad + ' ') + s.ad;
-    if (t0 >= 3) { /* sertlestirme yok */ } else if (ro === 'zor') sertlestir(K, 0.12 + 0.12 * zorluk(L), r); else if (d > 0.5) sertlestir(K, 0.06, r);
+    if (t0 >= 2) { /* sertlestirme yok */ } else if (ro === 'zor') sertlestir(K, 0.12 + 0.12 * zorluk(L), r); else if (d > 0.5) sertlestir(K, 0.06, r);
   }
   // denetimde bot bitiremediyse yeniden kurulurken kademeli hafifletme: 1+ tas birimler sandik (el yapimi / kaptan), 2+ tek sira derinlik
-  if (t0 >= 1 && (EL[L] || ro === 'kaptan')) for (const c of K.c) if (c[3] === 'ksTasC') c[3] = 'ksSandikC';
-  if (t0 >= 2 && K.dp === 2) { K.c = K.c.filter((c) => c[2] === 0); K.dp = 1; }
+  if (t0 >= 1 && (EL[L] || ro === 'kaptan')) for (const c of K.c) if (c[3] === 'ksTasC' || (t0 >= 2 && /^(oyAC|ksYildizC)$/.test(c[3]))) c[3] = t0 >= 2 && c[3] !== 'ksTasC' ? 'ksFiciC' : 'ksSandikC';
+  if (t0 >= 3 && (EL[L] || ro === 'kaptan')) tntEkle(K, 2, r);
+  if (t0 >= 1 && (EL[L] || ro === 'kaptan')) {   // kemer (cok agir) -> 3x2 sandik duvari; altin kup -> sandik; donen genis yapi durur
+    const yeni = []; for (const c of K.c) { if (/Kemer/.test(c[3])) { for (let a = -1; a <= 1; a++) for (let b = 0; b < 2; b++) yeni.push([c[0] + a, c[1] + b, c[2], (a + b) % 2 ? 'ksSandikMC' : 'ksSandikC', c[4]]); } else yeni.push(c); }
+    K.c = yeni; for (const c of K.c) if (c[3] === 'oyAC') c[3] = 'ksSandikKC'; delete ext.don;
+  }
+  if (t0 >= 1 && K.dp === 2) { K.c = K.c.filter((c) => c[2] === 0); K.dp = 1; }
   if (ro === 'rahat') { tntEkle(K, 3 + Math.floor(r() * 3), r); ad = 'Barutlu ' + ad; ip = 'Rahat bölüm: TNT\'leri patlat, zincirleme yıkım!'; }
   else if (ro === 'altin') tntEkle(K, 1, r);
   agirTNT(K, !EL[L] && ro !== 'kaptan' && r() < 0.3);   // net zayif nokta: agir yapida her zaman, digerlerinde ara sira

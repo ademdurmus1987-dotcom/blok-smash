@@ -64,7 +64,7 @@ if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"
 // Bot atisi ve denetim duzeltmeleri yapi/mimari/veri.json'da. 1-25 (ogretici ve Adem'in tasarimlari) aynen. Eski hal (sekil / kayitli bolumler): ?mimari=0
 const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
 const MIMM = MIMQ ? await import('./mimari.js?v=1') : null;
-if (MIMM) { try { MIMM.veriAyar(await (await fetch('mimari/veri.json?v=1')).json()); } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; }
+if (MIMM) { try { MIMM.veriAyar(await (await fetch('mimari/veri.json?v=1')).json()); } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) delete SKS[L]; delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
 function mimY(L) {
