@@ -41,23 +41,20 @@ def kav3(ad, H, damla):
     govde = ara(Z, z0 + 0.13, zs - 0.03)
     serit = ve(govde, ya(ve(lt(Y, 0), ara(X, -0.34, -0.215)), ve(gt(Y, 0), ara(X, 0.215, 0.34))))
     ince = ve(govde, ya(ve(lt(Y, 0), ara(X, -0.17, -0.135)), ve(gt(Y, 0), ara(X, 0.135, 0.17))))
-    # sivi: altta / ortada icten parlak, yukari dogru koyulasir
-    t = M.esle(Z, z0, zs, 0, 1)
-    renk = M.mix(t, '#e0e0e0', '#b0b0b0')
-    renk = M.mix(m('SUBTRACT', 1, sivi), renk, '#f6f6f6')       # sivi ustu bos cam (acik, yari beyaz: soluk renkli cam)
-    renk = M.mix(taban, renk, '#efefef')                          # kalin taban cami (acik)
-    renk = M.mix(hat, renk, '#ffffff')                            # sivi cizgisi
-    renk = M.mix(ya(serit, m('MULTIPLY', ince, 0.85)), renk, '#ffffff')   # dikey beyaz parlama
-    if damla:   # on ve arka yuzde net beyaz damla (yuvarlak gövde + sivri tepe)
-        zc, r, h = (z0 + 0.36 if H == 1 else z0 + 0.5 * H), 0.15, 0.27
-        dz = m('SUBTRACT', Z, zc)
-        daire = lt(m('ADD', m('MULTIPLY', X, X), m('MULTIPLY', dz, dz)), r * r)
-        uc = ve(ara(dz, 0, h), lt(m('ABSOLUTE', X), m('MULTIPLY', r * 0.98 / h, m('SUBTRACT', h, dz))))
-        sekil = ve(ya(daire, uc), gt(m('ABSOLUTE', Y), 0.2))
-        # ic parlama kavisi (konsept): damlanin sol altinda ince sivi rengi yay
-        dz2 = m('SUBTRACT', Z, zc + 0.01); rr = m('ADD', m('MULTIPLY', m('ADD', X, 0.012), m('ADD', X, 0.012)), m('MULTIPLY', dz2, dz2))
-        yay = ve(ara(rr, 0.07 ** 2, 0.092 ** 2), lt(X, 0.0), lt(dz2, 0.01))
-        renk = M.mix(ve(sekil, m('SUBTRACT', 1, yay)), renk, '#ffffff')
+    # v13.4 (Adem: "beyaz serit ne", referans: dolu parlak renkli sise): sivi cizgisi / bos cam / sert serit / damla YOK.
+    # Govde tamamen dolu renk; kenarlara dogru koyulasir (sahte fresnel), solda yumusak dikey parlama (keskin kenarsiz),
+    # sagda daha soluk ikinci yansima. Boyama kurali: g arttikca ayni renk acilir, en tepede beyaza kayar.
+    ax = m('ABSOLUTE', X)
+    kenar = m('POWER', m('MINIMUM', m('DIVIDE', ax, 0.445), 1.0), 3.0)            # 0 orta .. 1 kenar
+    t = M.esle(Z, z0, zt - 0.2, 0, 1)
+    renk = M.mix(t, '#b4b4b4', '#c8c8c8')                                            # alttan uste hafif acilma
+    renk = M.mix(kenar, renk, '#7c7c7c')                                             # kenar koyulugu
+    xs = m('MULTIPLY', X, m('SIGN', m('MULTIPLY', Y, -1)))                           # on ve arka yuz ayna
+    on = lambda xc, w: m('MAXIMUM', m('SUBTRACT', 1.0, m('POWER', m('DIVIDE', m('SUBTRACT', xs, xc), w), 2.0)), 0.0)
+    par = m('MULTIPLY', on(-0.19, 0.16), M.esle(Z, z0 + 0.05, z0 + 0.3, 0, 1))        # ana parlama (alt ucta sonumlenir)
+    par2 = m('MULTIPLY', on(0.27, 0.07), 0.8)
+    renk = M.mix(m('POWER', par, 1.1), renk, '#ffffff')
+    renk = M.mix(par2, renk, '#e6e6e6')
     # kapak: dikey cizgiler (renk / beyaz), ust yuz renkli, ust pah beyaza yakin
     kap = M.mix(cizgi, '#c6c6c6', '#ffffff')
     kap = M.mix(ust, kap, '#d2d2d2')
@@ -69,7 +66,7 @@ def kav3(ad, H, damla):
     renk_, nor, orm = P.pisir(dusuk, yuk, ad, ao_renk=0.3, ao_mesafe=0.1, kafes=0.02, isin=0.05, metal_renk=True)
     bpy.data.objects.remove(yuk, do_unlink=True); P.son_malzeme(dusuk, ad, renk_, nor, orm); P.disa(dusuk, ad)
 
-FORM = {'kav3k': (1, 0), 'kav3kd': (1, 1), 'kav3u2': (2, 0), 'kav3u2d': (2, 1), 'kav3u3': (3, 0)}
+FORM = {'kav3k': (1, 0), 'kav3u2': (2, 0), 'kav3u3': (3, 0)}   # v13.4: damlali esler kaldirildi
 if __name__ == '__main__':
     for a in (P.ARGS[1:] or list(FORM)):
         kav3(a, *FORM[a])

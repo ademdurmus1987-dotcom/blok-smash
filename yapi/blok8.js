@@ -37,8 +37,9 @@ const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas
 const SISE8 = !/[?&]sise=eski/.test(location.search);   // v12.74 (Adem): kendi oraninda sise seti (sise1 kucuk, sise2 orta, sise3 uzun, damacana), eski ?sise=eski
 // v13.3 (Adem 6 Ara, 8'li konsept): yeni nesil istiflenebilir cam kavanoz / uzun sise (uretici/blender/kavanoz3.py -> model/pbr/kav3*.glb):
 //   kj* kisa kavanoz (kjS damlali), kvU* 1x2 uzun sise (kvUT damlali), kvL* 1x3. Duz cizgili kapak, icte renkli sivi. Eskiye: ?kav3=0
+// v13.4 (Adem): damla isareti ve sert beyaz serit kaldirildi; dolu parlak renk + kenar koyulugu + yumusak parlama.
 export const KAV3 = !/[?&]kav3=0/.test(location.search);
-const KAV3D = KAV3 ? ['kav3k', 'kav3kd', 'kav3u2', 'kav3u2d', 'kav3u3'] : [];
+const KAV3D = KAV3 ? ['kav3k', 'kav3u2', 'kav3u3'] : [];
 const DOSYA = ['kup1', 'kup2', 'kup3', 'kup4', 'buz1', 'buz3', 'kav1', 'sandik', 'varil'].concat(SISE8 ? ['sise1', 'sise2', 'sise3', 'damacana'] : []).concat(YENI ? ['tas1', 'tas2', 'tas3', 'tas4', 'tnt', 'yildiz', 'kalas1', 'kalas2', 'kalas3', 'direk', 'varilK'] : []);
 // v12.78 PBR (Adem 30 Kas: en cok gorunen 3 blok): Ahsap Kasa, Buz, Tas/Demir -> model/pbr/*.glb (uretici/blender/pbr_bloklar.py).
 // Her modelde 512'lik BaseColor (sRGB) + Normal + ORM (AO / Roughness / Metal; dogrusal) dokusu; olcu, pivot ve fizik Royal ile ayni.
@@ -64,7 +65,7 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
   const M = {}, HAZ = {};
   function yukle() {
     const royal = (f) => 'model/royal/' + (f === 'sandik' && TAHTAESKI ? 'sandik_eski' : f) + '.glb?v=' + (f === 'sandik' ? 10 : 9);
-    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + '.glb?v=1' : royal(f);   // v12.91 ?buz5=1
+    const yol = (f) => BUZ5 && /^buz[1-4]$/.test(f) && PBR.includes(f) ? 'model/buz5/' + f + '.glb?v=1' : PBR.includes(f) && !(f === 'sandik' && TAHTAESKI) ? 'model/pbr/' + f + (/^kav3/.test(f) ? '.glb?v=2' : '.glb?v=1') : royal(f);   // v12.91 ?buz5=1
     return Promise.all(DOSYA.map((f) => new Promise((ok) => {
       const al = (url, yedek) => new GLTFLoader().load(url, (gl) => {
         const gs = [], mats = []; gl.scene.updateMatrixWorld(true);
@@ -127,8 +128,8 @@ export function blok8Kur({ THREE, GLTFLoader, mergeGeometries, SENV }) {
     let m = /^oy([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup1', 1];
     m = /^uz([1-4])([KMSYPTNBZHGE])$/.exec(k); if (m) return ['kup' + m[1], 1];
     if (KAV3 && PBR.includes('kav3k')) {   // v13.3
-      if (/^kj[A-Z]$/.test(k)) return [k === 'kjS' ? 'kav3kd' : 'kav3k', 1];
-      if (/^kvU[A-Z]$/.test(k)) return [k === 'kvUT' ? 'kav3u2d' : 'kav3u2', 1];
+      if (/^kj[A-Z]$/.test(k)) return ['kav3k', 1];
+      if (/^kvU[A-Z]$/.test(k)) return ['kav3u2', 1];
       if (/^kvL[A-Z]$/.test(k)) return ['kav3u3', 1];
     }
     if (SISE8) { if (/^ksSise[MYB]$/.test(k)) return ['sise1', 1]; if (/^kvU[A-Z]$/.test(k)) return ['sise2', 1]; if (/^kvL[A-Z]$/.test(k)) return ['sise3', 1]; if (/^kvB[A-Z]$/.test(k)) return ['damacana', 1]; }

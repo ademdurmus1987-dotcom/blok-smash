@@ -672,3 +672,8 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Kirilma FX (oyun.js kav3Fx): 7 cam kiymigi + sivi renginde damlalar, havuzlu (64), en gec 0.6 sn'de temizlenir.
 - Geri donus: ?kav3=0 (eski kavanozlar + eski cam FX).
 - Surumler: blok8 v38, blok6 v38, blok3b v89, oyun.js v363, sw.js bloksmash-v303.
+
+## v13.4 (6 Ara 2026) — kavanoz yuzeyi (Adem geri bildirimi)
+- Damla isareti kaldirildi (kav3kd / kav3u2d silindi; tum kj* -> kav3k, kvU* -> kav3u2).
+- Sert beyaz serit + sivi cizgisi + bos cam bandi kaldirildi. Govde dolu parlak renk, kenarlara dogru koyulasir, solda yumusak beyaza kayan parlama, sagda ince ikinci yansima.
+- Model URL'si kav3 icin ?v=2. Surumler: blok8/blok6 v39, blok3b v90, oyun.js v364, sw.js bloksmash-v304.
