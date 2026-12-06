@@ -1609,7 +1609,7 @@ function pervParca(k) { const m = new THREE.Mesh(PERV[k].geometry, PERV[k].mater
 function engKur(L, Y) {
   engTemizle(); if (K || Q.has('engsiz')) return;
   const list = engelOf(L, Y), d = zorluk(L); if (!list.length) return;
-  { const ek = list.filter((e) => e.ek).length; if (ek && g && !g.engEk) { g.engEk = ek; g.shots += ek; g.max += ek; hud(); } }   // v10.27: eklenen engel icin ek top
+  { let ek = list.filter((e) => e.ek).length; if (ek && g && !g.engEk && MIMM && MIMM.ZENGIN && LV >= 15) ek = Math.min(ek, Math.max(0, 32 - g.max));   /* v13.2: top tavani 32 (ek dahil) */ if (ek && g && !g.engEk) { g.engEk = ek; g.shots += ek; g.max += ek; hud(); } }   // v10.27: eklenen engel icin ek top
   const zE = RZ + 1.9, yc = Math.max(S * 1.7, TOPY * 0.5);
   for (const e of list) {
     const grp = new THREE.Group(), body = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: PM.plat }), x0 = (e.x || 0) * R, hz = (e.hiz || 1);
