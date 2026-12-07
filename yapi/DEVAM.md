@@ -689,3 +689,4 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
   Telefonda bu nokta koyu / siyah cikabiliyordu; blok one gecince ya da onundeki kirilinca rengi aniden degisiyordu. Bolum 8'de turuncu kup siyah kutu gorundu.
 - Cozum: LOD varsayilan KAPALI (eski: ?lod=1). Bolum 64: 150 bin -> 186 bin ucgen, cizim 174 -> 158.
 - Surumler: blok8/blok6 v41, blok3b v92, oyun.js v367, sw v307.
+- v13.6b: Adem'in telefonunda arka bloklar hala sade kutuydu: LOD artik ornek.js'te de (butun blok turleri: sandik, sutun, patili kup...) varsayilan KAPALI (?lod=1 eski). ornek.js v5, oyun.js v368, sw v308.

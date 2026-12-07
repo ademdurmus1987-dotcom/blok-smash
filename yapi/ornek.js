@@ -3,6 +3,8 @@
 // fizik, nisan (raycast), kirilma parcalari ve olcek/konum animasyonlari onlari kullanmaya devam eder; her karede matrisleri
 // instance tamponuna kopyalanir. Turun dusuk ucgenli surumu (lod) varsa: arkada kalan (onunde baska blok olan) bloklar ve
 // cok kalabalik bolumde hepsi dusuk surumle cizilir.
+// v13.6 (Adem 7 Ara: 'arka tarafta renk degisikligi'): arkada kalan blok sade (dusuk ucgen / tek renk) surume gecince rengi ve sekli degisiyordu. Varsayilan KAPALI; eski: ?lod=1
+const LOD = typeof location !== 'undefined' && /[?&]lod=1/.test(location.search);
 export function ornekKur({ THREE, scene, S, kontur = 0.04, rim = 0.28 }) {
   const T = new Map(), ONZ = new Map();
   // v5.2: koyu kontur (ters kabuk): blogun dusuk surumu normali yonunde biraz sisirilip arka yuzu koyu renkle cizilir.
@@ -49,7 +51,7 @@ export function ornekKur({ THREE, scene, S, kontur = 0.04, rim = 0.28 }) {
     for (const c of cubes) {
       const m = c.ik && c.mesh; if (!m || !m.parent || !m.visible || c.out) continue;
       const r = T.get(c.ik); if (!r) continue; const n = say.get(c.ik), o = r.o;
-      const d = o.lod && (n > (o.esik || 36) || ONZ.get(anahtar(m.position)) > m.position.z + S * 0.5) ? 1 : 0;
+      const d = LOD && o.lod && (n > (o.esik || 36) || ONZ.get(anahtar(m.position)) > m.position.z + S * 0.5) ? 1 : 0;   // v13.6: varsayilan sade surum yok
       m.updateMatrixWorld();
       const I = im(r, d, n); I.setMatrixAt(r.n[d]++, m.matrixWorld);
       if (r.gk) r.gk.setMatrixAt(r.g++, m.matrixWorld);
