@@ -1,3 +1,14 @@
+# Foxi Smash — v13.5 Anıtsal Vitrinler (7 Ara 2026)
+
+Adem'in 24 referans görseli: tam genişlik kirişler (taş / buz / ahşap) arasında kavanoz ve şişe rafları, fıçı / sütun ayaklar, TNT çekirdeği, yıldız tacı.
+- `yapi/mimari.js` 9 yeni şablon: Kavanoz Rafı, Buz Ayaklı Vitrin, Fıçı Burçlu Kale, Sütunlu Vitrin, Mozaik Vitrin, İkiz Vitrin, Barut Rafı, Kavanoz Piramidi, Fıçılı Kiler. 8 sütun × 9–10 kat, 2 sıra derin.
+- Şablon sırasında bölümlerin ~%75'i anıt vitrin; kodla kurulan 1853 bölümün **1192**'si anıt vitrin (kalanlar bot bitiremediği için hafif yedek şablona düştü). 18, 20, 22, 24 de vitrin.
+- 1738 bölüm 8 turda yeniden kalibre edildi; 1986 bölümün hepsini bot bitiriyor.
+- Final denetim (2000 bölüm, 390x844): **Kritik = 0, konsol = 0**, cılız 0, 32 üstü top 0. Ortalama blok 76 → 89, en çok 110 (kodla kurulan).
+- Geri dönüş: `?anit=0` (v13.4 şablonları).
+
+---
+
 # Foxi Smash — v13.2 Anıtsal Ölçek (6 Ara 2026)
 
 Kural seti (Adem): 15–2000 arası kuleler 55–110 blok (çok platformlu 50–90), en az 3–4 malzeme katmanı, büyük engelin arkasında en az 7×7 kule, top 18–28 (zor/kaptan/dev resim en çok 32). 1–14 öğretici ve Asılı bölümler değişmedi.

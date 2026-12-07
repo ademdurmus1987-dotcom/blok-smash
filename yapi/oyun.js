@@ -63,12 +63,12 @@ if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"
 // v13.1 (Adem 6 Ara: '2000 bolum denetim, el yapimi hibrit mimari'): 26-50 ve Kaptan bolumleri el yapimi, 51-2000 48 mimari sablondan (yapi/mimari.js).
 // Bot atisi ve denetim duzeltmeleri yapi/mimari/veri.json'da. 1-25 (ogretici ve Adem'in tasarimlari) aynen. Eski hal (sekil / kayitli bolumler): ?mimari=0
 const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
-const MIMM = MIMQ ? await import('./mimari.js?v=4') : null;
+const MIMM = MIMQ ? await import('./mimari.js?v=5') : null;
 let TBOT = {};   // v13.1: tanit bolumlerinin (26+) bot atisi -> top ve yildiz esigi
 let VBOT = {}, VRES = {};   // v13.2: butun 15+ bolumlerin bot atisi (mimari, cizim, tanit); VRES: bot bitiremeyen cizim -> mimari yapi
 // v13.2 top kurali (Adem 6 Ara: '43-46 top sisirme; 18-28, en zor 32'): bot atisi + 3, 18..28 (zor / kaptan 32)
 function topV2(L, bot, dev) { const ro = MIMM.rol(L), cap = dev || ro === 'zor' || ro === 'kaptan' ? 32 : 28; return Math.min(cap, Math.max(18, Math.round(bot) + 3)); }
-if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=4')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
+if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=5')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
 function mimY(L) {

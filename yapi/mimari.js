@@ -10,7 +10,7 @@ import { plan as egPlan } from './egri.js?v=9';
 export const ILK = 15, SON = 2000;   // v13.2: 15'ten itibaren (1-14 ogretici korunur)
 // parca olculeri (genislik, yukseklik) - kale.js / sekil.js ile ayni
 const OL = { ksKalas1C: [1, 0.5], ksKalas2C: [2, 0.5], ksKalas3C: [3, 0.5], ksTas2C: [2, 1], ksTas3C: [3, 1], ksTas4C: [4, 1], ksBuz3C: [3, 1], ksKemerC: [3, 2], ksDirekC: [1, 2], ksSutunC: [1, 2], ksMorSutunC: [1, 2] };
-export const olc = (t) => OL[t] || (/^uz(\d)/.test(t) ? [+t[2], 1] : [1, 1]);
+export const olc = (t) => OL[t] || (/^uz(\d)/.test(t) ? [+t[2], 1] : /^kvU/.test(t) ? [1, 2] : /^kvL/.test(t) ? [1, 3] : /^kvB/.test(t) ? [2, 2] : [1, 1]);
 
 function mul32(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -162,6 +162,94 @@ export const SABLON = [
     K.kutu(0, 3, 0, 1, 0); K.kol(0, 2, 2); K.kol(3, 2, 2); const j = K.kiris(0, 4, 4); K.p(1, 2, K.T.v); K.u(1, j).u(2, j); K.zayif = [0, 2]; } }
 ];
 export const SABLON_SAY = SABLON.length;
+// ---------------- v13.5 ANIT VITRINLERI (Adem 6 Ara, 24 referans gorsel: "boyle ihtisamli yapilar istiyorum, cilız olmasin") ----------------
+// 8 sutun x 9-10 kat, 2 sira derin; tam genislik kirisler (tas / buz / ahsap) arasinda kavanoz ve sise raflari, fici / tas / sutun ayaklar,
+// gomulu TNT cekirdegi, tepede yildiz taci. Buyutme / boyama uygulanmaz (tasarim oldugu gibi). Kapatma: ?anit=0
+const ANIT = !(typeof location !== 'undefined' && /[?&]anit=0/.test(location.search));
+const KR = ['K', 'M', 'S', 'Y', 'P', 'T'], OYR = ['oyKC', 'oyMC', 'oySC', 'oyYC', 'oyTC', 'oyPC', 'oyNC'];
+const karis = (r, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// renk deseni: 'grup' (ikiserli ayni renk), 'ayna' (ortaya gore simetrik), 'karisik'
+function renkler(r, n = 8) { const R = karis(r, KR), m = Math.floor(r() * 3);
+  return Array.from({ length: n }, (_, i) => m === 0 ? R[Math.floor(i / 2) % R.length] : m === 1 ? R[Math.min(i, n - 1 - i) % R.length] : R[i % R.length]); }
+// sutunu h yukseklik doldur: kvL (3) / kvU (2) / kj (1) kavanozlarla ya da birim blokla
+function sutun(K, i, j, h, tur, renk, k0, k1) {
+  let y = j, kal = h;
+  while (kal > 1e-6) { let t;
+    if (tur === 'kvL' && kal >= 3) t = 'kvL' + renk; else if ((tur === 'kvL' || tur === 'kvU') && kal >= 2) t = 'kvU' + renk; else if (/^(kvL|kvU|kj)$/.test(tur)) t = 'kj' + renk;
+    else t = olc(tur)[1] > kal ? 'ksSandikC' : tur;
+    K.p(i, y, t, 0, k0, k1); y += olc(t)[1]; kal -= olc(t)[1]; }
+}
+const raf = (K, j, h, f, i0 = 0, i1 = 7) => { for (let i = i0; i <= i1; i++) { const [tur, renk] = f(i); if (tur) sutun(K, i, j, h, tur, renk); } return j + h; };
+const kiris8 = (K, j, t, i0 = 0) => { K.p(i0, j, t).p(i0 + 4, j, t); return j + 1; };
+const KIRIS = ['ksTas4C', 'uz4L', 'uz4H'];
+const kirisSec = (r, n) => karis(r, KIRIS).concat(KIRIS).slice(0, n);
+const tac = (K, j, f) => { for (let i = 0; i <= 7; i++) { const t = f(i); if (t) K.p(i, j, t, 0, 0, 0); } };
+const ANITLAR = [
+  { id: 'kavanozRafi', ad: 'Kavanoz Rafı', ip: 'Rafların ortasında TNT var: orta sırayı patlat, raflar çöker.', f(K, d, r) {
+    K.dp = 2; const B = kirisSec(r, 4), R1 = renkler(r), R2 = renkler(r), R3 = renkler(r), O = karis(r, OYR);
+    let j = raf(K, 0, 2, (i) => ['kvU', R1[i]]); j = kiris8(K, j, B[0]);
+    j = raf(K, j, 1, (i) => [O[Math.floor(i / 2) % O.length]]); j = kiris8(K, j, B[1]);
+    j = raf(K, j, 2, (i) => (i === 3 || i === 4 ? ['ksTNTC'] : ['kvU', R2[i]])); j = kiris8(K, j, B[2]);
+    j = raf(K, j, 1, (i) => ['kj', R3[i]]); tac(K, j, (i) => (i === 3 || i === 4 ? 'ksYildizC' : i === 0 || i === 7 ? null : 'kj' + R1[7 - i]));
+    K.zayif = [3, 5]; } },
+  { id: 'kemerVitrin', ad: 'Buz Ayaklı Vitrin', ip: 'Alttaki TNT kulesi bütün rafları sarsar: ortaya vur.', f(K, d, r) {
+    K.dp = 2; const B = kirisSec(r, 3), R1 = renkler(r), R2 = renkler(r), R3 = renkler(r);
+    for (const i of [0, 2, 5, 7]) sutun(K, i, 0, 2, 'kvU', R3[i]); for (const i of [1, 6]) sutun(K, i, 0, 2, 'ksBuzC'); sutun(K, 3, 0, 2, 'ksTNTC'); sutun(K, 4, 0, 2, 'ksTNTC');
+    let j = kiris8(K, 2, B[0]);
+    j = raf(K, j, 2, (i) => (i === 3 || i === 4 ? ['ksTNTC'] : ['kvU', R2[i]])); j = kiris8(K, j, B[1]);
+    j = raf(K, j, 1, (i) => ['kj', R3[i]]); j = kiris8(K, j, B[2]);
+    tac(K, j, (i) => (i === 3 || i === 4 ? 'ksYildizC' : 'kj' + R1[i])); K.zayif = [3, 0]; } },
+  { id: 'ficiKale', ad: 'Fıçı Burçlu Kale', ip: 'Kale iki fıçı kulesine dayanır: ortadaki TNT çekirdeğini patlat.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), R2 = renkler(r), buz = r() < 0.5;
+    raf(K, 0, 1, () => ['ksSandikC']); for (const i of [0, 7]) sutun(K, i, 1, 6, i ? 'ksFiciKC' : 'ksFiciC');
+    raf(K, 1, 2, (i) => ['kvU', R1[i]], 1, 6); K.p(1, 3, buz ? 'ksBuz3C' : 'ksKalas3C').p(4, 3, buz ? 'ksBuz3C' : 'ksKalas3C');
+    const j3 = buz ? 4 : 3.5; raf(K, j3, 2, (i) => (i === 3 || i === 4 ? ['ksTNTC'] : ['kvU', R2[i]]), 1, 6);
+    if (buz) K.p(1, 6, 'ksBuz3C').p(4, 6, 'ksBuz3C'); else { raf(K, 5.5, 1, (i) => ['kj', R1[i]], 1, 6); K.p(1, 6.5, 'ksKalas3C').p(4, 6.5, 'ksKalas3C'); }
+    const j = kiris8(K, 7, 'ksTas4C'); tac(K, j, (i) => (i < 2 || i > 5 ? 'ksYildizC' : 'kj' + R2[i])); K.zayif = [3, 4]; } },
+  { id: 'sutunTapinak', ad: 'Sütunlu Vitrin', ip: 'Sütunların arasındaki şişeler ince: bir şişe sırasını kır, çatı kayar.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), O = karis(r, OYR), mor = r() < 0.5;
+    raf(K, 0, 1, (i) => [i === 1 || i === 6 ? 'ksTNTC' : 'ksBuzC']);
+    raf(K, 1, 4, (i) => (i % 2 === 0 ? [((i / 2) % 2) ^ mor ? 'ksMorSutunC' : 'ksSutunC'] : ['kvU', R1[i]]));
+    let j = kiris8(K, 5, r() < 0.5 ? 'uz4L' : 'uz4H');
+    j = raf(K, j, 1, (i) => (i >= 3 && i <= 4 ? ['ksTNTC'] : [O[i % O.length]]));
+    raf(K, j, 1, (i) => ['kj', R1[7 - i]], 1, 6); raf(K, j + 1, 1, (i) => ['kj', R1[i]], 2, 5); tac(K, j + 2, (i) => (i === 3 || i === 4 ? 'ksYildizC' : null));
+    K.zayif = [3, 6]; } },
+  { id: 'mozaikVitrin', ad: 'Mozaik Vitrin', ip: 'Mozaiğin üstündeki TNT sırası taş kirişi uçurur.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), O = karis(r, OYR).slice(0, 4), uz = r() < 0.5;
+    raf(K, 0, 1, () => ['ksSandikC']);
+    sutun(K, 0, 1, 6, uz ? 'kvL' : 'kvU', R1[0]); sutun(K, 7, 1, 6, uz ? 'kvL' : 'kvU', R1[7]); sutun(K, 1, 1, 6, 'kvU', R1[1]); sutun(K, 6, 1, 6, 'kvU', R1[6]);
+    for (let y = 1; y <= 6; y++) for (let i = 2; i <= 5; i++) K.p(i, y, (y === 2 || y === 5) && (i === 3 || i === 4) ? 'ksTNTC' : (y + i) % 3 === 0 ? O[(Math.floor((i - 2) / 2) + Math.floor((y - 1) / 2)) % O.length] : 'kj' + R1[(Math.floor((i - 2) / 2) * 2 + Math.floor((y - 1) / 2) + 3) % 8]);
+    let j = kiris8(K, 7, r() < 0.5 ? 'uz4L' : 'ksTas4C'); raf(K, j, 1, (i) => (i >= 2 && i <= 5 ? ['ksTNTC'] : ['kj', R1[i]]));
+    tac(K, j + 1, (i) => (i === 0 || i === 7 ? 'ksYildizC' : null)); K.zayif = [3, 8]; } },
+  { id: 'ikizVitrin', ad: 'İkiz Vitrin', ip: 'İki kule yan yana: alt sandıkları kır, şişeler devrilir.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), R2 = renkler(r), O = karis(r, OYR);
+    // sol kule (0-2): sandik, uzun sise, sise, oyuncak
+    raf(K, 0, 2, () => ['ksSandikC'], 0, 2); raf(K, 2, 3, (i) => ['kvL', R1[i]], 0, 2); raf(K, 5, 2, (i) => ['kvU', R2[i]], 0, 2); raf(K, 7, 2, (i) => ['kj', R1[7 - i]], 0, 2);
+    // sag kule (5-7): tas, buz, sise, kavanoz, oyuncak, yildiz
+    raf(K, 0, 1, () => ['ksSandikC'], 5, 7); raf(K, 1, 2, () => ['ksBuzC'], 5, 7); raf(K, 3, 2, (i) => ['kvU', R1[i]], 5, 7); raf(K, 5, 1, (i) => ['kj', R2[i]], 5, 7); raf(K, 6, 3, (i) => (i === 6 ? [O[1]] : ['kj', R2[7 - i]]), 5, 7);
+    K.s(1, 1, 'ksTNTC').s(6, 2, 'ksTNTC'); tac(K, 9, (i) => (i <= 2 || i >= 5 ? 'ksYildizC' : null)); K.zayif = [1, 1]; } },
+  { id: 'barutRafi', ad: 'Barut Rafı', ip: 'Uzun şişelerin ortasındaki TNT kulesi bütün rafı yıkar.', f(K, d, r) {
+    K.dp = 2; const B = kirisSec(r, 2), R1 = renkler(r), R2 = renkler(r), R3 = renkler(r);
+    raf(K, 0, 2, () => ['ksSandikC']);
+    let j = raf(K, 2, 3, (i) => (i === 3 || i === 4 ? ['ksTNTC'] : ['kvL', R1[i]])); j = kiris8(K, j, 'ksTas4C');
+    j = raf(K, j, 2, (i) => ['kvU', R2[i]]); j = kiris8(K, j, B[1]);
+    raf(K, j, 1, (i) => (i === 0 || i === 7 ? ['ksSandikC'] : ['kj', R3[i]])); tac(K, j + 1, (i) => (i === 0 || i === 7 || i === 3 || i === 4 ? 'ksYildizC' : null));
+    K.zayif = [3, 2]; } },
+  { id: 'piramitVitrin', ad: 'Kavanoz Piramidi', ip: 'Taş kirişin üstündeki TNT sırası piramidi havaya uçurur.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), R2 = renkler(r), O = karis(r, OYR);
+    let j = raf(K, 0, 2, (i) => ['kvU', R1[i]]); j = kiris8(K, j, 'ksTas4C'); j = kiris8(K, j, r() < 0.5 ? 'uz4L' : 'ksTas4C');
+    j = raf(K, j, 1, (i) => (i >= 2 && i <= 4 ? ['ksTNTC'] : [O[i % O.length]])); j = raf(K, j, 1, (i) => [O[(i + 3) % O.length]]);
+    raf(K, j, 1, (i) => ['kj', R2[i]], 1, 6); raf(K, j + 1, 1, (i) => ['kj', R1[i]], 2, 5); raf(K, j + 2, 1, (i) => ['kj', R2[7 - i]], 3, 4);
+    tac(K, j + 3, (i) => (i === 3 ? 'ksYildizC' : i === 4 ? 'ksYildizC' : null)); K.zayif = [3, 4]; } },
+  { id: 'ficiRafi', ad: 'Fıçılı Kiler', ip: 'Kilerin ortasındaki dört TNT rafları ikiye böler.', f(K, d, r) {
+    K.dp = 2; const R1 = renkler(r), R2 = renkler(r);
+    for (const i of [0, 7]) sutun(K, i, 0, 3, i ? 'ksFiciKC' : 'ksFiciC'); raf(K, 0, 3, (i) => [(i + 0) % 2 ? 'ksFiciKC' : 'ksFiciC'], 1, 6); K.s(2, 0, 'ksTNTC').s(5, 0, 'ksTNTC');
+    let j = kiris8(K, 3, 'uz4H');
+    j = raf(K, j, 2, (i) => (i === 3 || i === 4 ? ['ksTNTC'] : ['kvU', R1[i]])); j = kiris8(K, j, 'uz4H');
+    j = raf(K, j, 1, (i) => (i === 0 || i === 7 ? ['ksFiciC'] : ['kj', R2[i]])); j = kiris8(K, j, r() < 0.5 ? 'uz4L' : 'ksTas4C');
+    tac(K, j, (i) => (i === 3 || i === 4 ? 'ksYildizC' : i % 3 === 0 ? 'ksSandikC' : 'kj' + R1[i])); K.zayif = [3, 4]; } }
+];
+if (ANIT) for (const a of ANITLAR) SABLON.push(Object.assign({ anit: 1 }, a));
 const YEDEK = ['ikizKule', 'ciftPlatform', 'basamak', 'hac', 'bayrak', 'agac', 'avize', 'gemi', 'pencere', 'yildizKule', 'kuyu', 'domino'];
 const SB = Object.fromEntries(SABLON.map((s) => [s.id, s]));
 
@@ -190,6 +278,7 @@ function sira() {
     let aday = SABLON.filter((s) => !son.slice(-5).includes(s.id));
     if (ro === 'rahat') aday = aday.filter((s) => !s.cok && s.id !== 'tahterevalli');
     if (ro === 'zor') aday = aday.filter((s) => s.id !== 'domino');
+    if (ANIT) { const an = aday.filter((s) => s.anit); if (an.length && r() < 0.75) aday = an; }   // v13.5: bolumlerin ~%75'i anit vitrin
     // az kullanilani one al (esit dagilim)
     const say = (id) => SIRA['n_' + id] || 0, en = Math.min(...aday.map((s) => say(s.id)));
     const havuz = aday.filter((s) => say(s.id) <= en + 1);
@@ -200,6 +289,7 @@ function sira() {
 }
 // 15-25 (v13.2): ilk sekil bolumlerinin yerine sakin, ogretici sablonlar (art arda tekrar yok)
 const ILKS = { 15: 'piramit', 16: 'ikizKule', 17: 'kaleBurcu', 18: 'ev', 19: 'kopru', 20: 'tapinak', 21: 'merdiven', 22: 'avize', 23: 'ciftPlatform', 24: 'kuleKume', 25: 'gemi' };
+if (ANIT) Object.assign(ILKS, { 18: 'kavanozRafi', 20: 'sutunTapinak', 22: 'piramitVitrin', 24: 'ficiKale' });   // v13.5
 export const sablonOf = (L) => (ILKS[L] || (L >= 51 && L <= SON ? sira()[L] || null : null));
 
 let ENGS = null;
@@ -453,7 +543,8 @@ export function mimari(L) {
     K = new Kur(r, TEMA[t0 >= 2 ? 'ahsap' : temaOf(L, r)]);   // 3. yeniden kurulustan sonra hafif ahsap (bot bitiremiyorsa) if (s.dar && (ro === 'zor' || r() < 0.4)) K.dp = Math.max(K.dp, 3);
     ext = s.f(K, d, r) || {}; sablon = s.id; ip = s.ip;
     ad = (s.id === 'kristal' ? '' : K.T.ad + ' ') + s.ad;
-    if (t0 >= 2) { /* sertlestirme yok */ } else if (ro === 'zor') sertlestir(K, 0.12 + 0.12 * zorluk(L), r); else if (d > 0.5) sertlestir(K, 0.06, r);
+    if (s.anit) ext.anit = 1;
+    if (s.anit || t0 >= 2) { /* sertlestirme yok */ } else if (ro === 'zor') sertlestir(K, 0.12 + 0.12 * zorluk(L), r); else if (d > 0.5) sertlestir(K, 0.06, r);
   }
   // denetimde bot bitiremediyse yeniden kurulurken kademeli hafifletme: 1+ tas birimler sandik (el yapimi / kaptan), 2+ tek sira derinlik
   if (t0 >= 1 && (EL[L] || ro === 'kaptan')) for (const c of K.c) if (c[3] === 'ksTasC' || (t0 >= 2 && /^(oyAC|ksYildizC)$/.test(c[3]))) c[3] = t0 >= 2 && c[3] !== 'ksTasC' ? 'ksFiciC' : 'ksSandikC';
@@ -463,7 +554,10 @@ export function mimari(L) {
     K.c = yeni; for (const c of K.c) if (c[3] === 'oyAC') c[3] = 'ksSandikKC'; delete ext.don;
   }
   const e0 = engelSira()[L], buyukE = !!(e0 && BUYUK_ENGEL.has(e0) && !(VERI.engelYok && VERI.engelYok[L]));
-  if (ZENGIN) {   // v13.2 anitsal olcek + katmanli malzeme + doluluk
+  if (ext.anit) {   // v13.5 anit vitrin: tasarim oldugu gibi; bot bitiremezse kademeli hafifletme (agir tas -> buz, ek TNT)
+    if (t0 >= 1) { hafiflet(K); tntYay(K, 2 * t0); }
+    delete ext.anit;
+  } else if (ZENGIN) {   // v13.2 anitsal olcek + katmanli malzeme + doluluk
     const tek = new Set(K.c.map((x) => x[4])).size === 1 && !(ext.pl && ext.pl.length > 1);
     buyut(K, tek ? (buyukE ? 7 : 5) : 3, tek ? (buyukE ? 7 : 6) : 5, tek ? 8 : 5, tek ? 9.5 : 8);
     const tad = Object.keys(TEMA).find((k) => TEMA[k] === K.T) || 'ahsap';
@@ -476,6 +570,10 @@ export function mimari(L) {
   if (ro === 'rahat') { tntEkle(K, 3 + Math.floor(r() * 3), r); ad = 'Barutlu ' + ad; ip = 'Rahat bölüm: TNT\'leri patlat, zincirleme yıkım!'; }
   else if (ro === 'altin') tntEkle(K, 1, r);
   agirTNT(K, !EL[L] && ro !== 'kaptan' && r() < 0.3);   // net zayif nokta: agir yapida her zaman, digerlerinde ara sira
+  while (K.c.length > UST) {   // v13.5: 110 ust siniri: en tepedeki (once arka sira) parcadan budanir
+    const ust = (x) => x[1] + olc(x[3])[1]; const m = K.c.reduce((b, x) => (ust(x) > ust(b) + 1e-6 || (Math.abs(ust(x) - ust(b)) < 1e-6 && x[2] > b[2]) ? x : b));
+    K.c.splice(K.c.indexOf(m), 1);
+  }
   const Y = { ad, ip, sablon, rol: ro, c: K.c, engel: [] };
   if (ext.pl) Y.pl = ext.pl; if (ext.don) Y.don = ext.don; if (ext.denge) Y.denge = 1;
   if (!EL[L] && ro !== 'kaptan') hareket(Y, K, null, ro, r, L);
