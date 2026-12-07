@@ -691,3 +691,10 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - Surumler: blok8/blok6 v41, blok3b v92, oyun.js v367, sw v307.
 - v13.6b: Adem'in telefonunda arka bloklar hala sade kutuydu: LOD artik ornek.js'te de (butun blok turleri: sandik, sutun, patili kup...) varsayilan KAPALI (?lod=1 eski). ornek.js v5, oyun.js v368, sw v308.
 - v13.6c: ekranin altinda kucuk surum etiketi (v13.6c); telefonda yeni kodun yuklendigini dogrulamak icin. ornek.js v6, oyun.js v369, sw v309.
+- v13.7 (Adem 7 Ara, 5 istek):
+  1) Cilis kuleler: onden 30'dan az blok gorunen mimari bolumler 234 bolum anit vitrine cevrildi: veri.json anitZorla[L] (uretici/anit_zorla.mjs), kalibre k29-k32. 4 turda gecemeyen 17 bolum (asansor / kayan tablada devrilen) eski sablonunda ve eski bot verisiyle kaldi. Zorla anit 1. turda gecemezse platform sabit.
+  2) Oval platform: plat5 'daire' artik tam daire degil, yapinin derinligine oturan basik super elips (eski: ?daire0=1). Donen disk ayni.
+  3) Sutunda catlak izi: yuvarlak blokta (sil) iz capin %55'i, yuzeye teget (eski: ?catsil=0).
+  4) Kirilan parcalar yerinde duser: yana ~hic sacilmaz, yere degince durur, sonra soner (eski: ?yerinde=0).
+  5) Gokyuzu: yeni fonlarda yavas suzulen bulutlar + uzak martilar (canli.js gokKur/gokKare, kapali: ?gok=0).
+  Surumler: oyun.js v370, canli v5, plat5 v11, mimari v6, veri v6, ornek v7, sw v310. Ekran etiketi v13.7.

@@ -4,7 +4,7 @@
 import * as THREE from '../three.module.min.js';
 import * as CANNON from '../cannon.min.js';
 import { GLTFLoader } from '../GLTFLoader.js?v=2';   // v1.6: meshopt cozuculu surum (eski onbellek kalmasin)
-import { canliFon, canliKare } from './canli.js?v=4';   // v6.17: fondaki canli koyun ve kuslar
+import { canliFon, canliKare } from './canli.js?v=5';   // v6.17: fondaki canli koyun ve kuslar
 import { clone as skClone } from '../SkeletonUtils.js';
 import { mergeGeometries } from '../BufferGeometryUtils.js';
 import { Tilki, tilkiYukle } from '../karakter/karakter.js?v=1';   // v2.1: Korsan Tilki (kazanilan karakter)
@@ -15,7 +15,7 @@ import { hdrOrtam } from './gorsel/ortam.js?v=2';
 import { blok3bKur } from './blok3b.js?v=92';   // v6.1: ana oyun bloklari icin Blender modelleri (?b3=0 eski gorunum)
 import { ENG3, engel3Kur } from './engel3.js?v=11';   // v11.1: boyali engeller ve top (eski ?eng3=0)
 import { PLAT3, plat3Kur, P3ALTIN, P3YAN, P3KOYU, P3AK } from './plat3.js?v=7';
-import { PLAT5, plat5Kur } from './plat5.js?v=10';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
+import { PLAT5, plat5Kur } from './plat5.js?v=11';   // v12.6 deneme ?plat5=1: platform sekil cesitleri, Blender ayak, parlak vernik   // v11.2: boyali platform (eski ?plat3=0)
 import { TOP3, sekerMat, sekerDuz } from './seker.js?v=8';
 import { GOR, gorSec } from './gorunum.js?v=3';
 import { hikayeKart } from './hikaye.js?v=4';
@@ -26,7 +26,7 @@ import { YOLCULUK, yolculukOynat, yolOnYukle } from './yolculuk.js?v=3';   // v1
 import { topModeli3 } from './top4.js?v=1';   // v12.3 deneme: arkadan okunan top arabasi (?top4=1)   // v12.2 Gardirop (eski ?gor=0)   // v11.7 (eski ?top3=0)
 import { patiYukle } from './pati.js?v=2';   // v5.1: Adem'in patili oyuncak kupu
 import { kapaliHucre, kapaliMi } from './kapali.js?v=2';   // v5.1: kapali bloklar (kaliteli karsiligiyla kurulur)
-import { ornekKur } from './ornek.js?v=6';
+import { ornekKur } from './ornek.js?v=7';
 import { CILA } from './cila.js?v=1';   // v5.1: bloklar tur basina tek InstancedMesh
 import { kaleYapi, hazineYapi } from './kale.js?v=4';
 import { kaideKur } from './kaide.js?v=6';   // v4.4: turkuaz-bakir kaide platform ve yeni top arabasi   // v4.3: Korsan Kalesi ve Hazine Kulesi yapilari   // v3.1: kodla cizilen 3B sekiller ve uc yeni yapi
@@ -63,12 +63,12 @@ if (!/[?&]dolu=0/.test(location.search)) { const D = {"19":29,"20":30,"22":104,"
 // v13.1 (Adem 6 Ara: '2000 bolum denetim, el yapimi hibrit mimari'): 26-50 ve Kaptan bolumleri el yapimi, 51-2000 48 mimari sablondan (yapi/mimari.js).
 // Bot atisi ve denetim duzeltmeleri yapi/mimari/veri.json'da. 1-25 (ogretici ve Adem'in tasarimlari) aynen. Eski hal (sekil / kayitli bolumler): ?mimari=0
 const MIMQ = !K && !PILOTQ && !Q.has('dene') && Q.get('mimari') !== '0' && (!TEST || Q.get('mimari') === '1');
-const MIMM = MIMQ ? await import('./mimari.js?v=5') : null;
+const MIMM = MIMQ ? await import('./mimari.js?v=6') : null;
 let TBOT = {};   // v13.1: tanit bolumlerinin (26+) bot atisi -> top ve yildiz esigi
 let VBOT = {}, VRES = {};   // v13.2: butun 15+ bolumlerin bot atisi (mimari, cizim, tanit); VRES: bot bitiremeyen cizim -> mimari yapi
 // v13.2 top kurali (Adem 6 Ara: '43-46 top sisirme; 18-28, en zor 32'): bot atisi + 3, 18..28 (zor / kaptan 32)
 function topV2(L, bot, dev) { const ro = MIMM.rol(L), cap = dev || ro === 'zor' || ro === 'kaptan' ? 32 : 28; return Math.min(cap, Math.max(18, Math.round(bot) + 3)); }
-if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=5')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
+if (MIMM) { try { const v = await (await fetch('mimari/veri.json?v=6')).json(); MIMM.veriAyar(v); TBOT = v.tanitBot || {}; VBOT = v.bot || {}; VRES = v.resimYok || {}; } catch (e) {} for (let L = MIMM.ILK; L <= MIMM.SON; L++) if (!(MIMM.ZENGIN && L >= 26 && SKS[L] && SKS[L][0] < 900 && !(VRES[L]))) delete SKS[L];   /* v13.2: Adem'in 172 cizimi (yapi < 900) yerinde kalir */ delete TANIT[96]; }   // 96: yalniz kemerden kule kendiliginden cokuyordu (denetim); kemer 29'da tanitilir
 const mimMi = (L) => !!MIMM && L >= MIMM.ILK && L <= MIMM.SON;
 const MYC = new Map();
 function mimY(L) {
@@ -1996,7 +1996,7 @@ function bolumBasla(Y) {
       const ak = new THREE.Sprite(new THREE.SpriteMaterial({ map: dostRozet(), transparent: true, depthWrite: false })); ak.scale.setScalar(S * 0.95); ak.position.z = S * 0.62; ak.renderOrder = 5; c.mesh.add(ak);
       ak.onBeforeRender = () => { const t = performance.now() / 1000, k = 1 + 0.12 * Math.sin(t * 5); ak.scale.setScalar(S * 0.95 * k); par.material.opacity = 0.55 + 0.35 * Math.sin(t * 5); };
       c.dostA = 1; g.dost = { d, acik: false }; dostKafes(true); if (KURT2) yolOnYukle(KURTV(d)); else dostOnYukle(d); } }
-  if (K) K.sahne(); else { const tm = TEMA_YAPI, fo = fonOf(LV); $('bg').style.backgroundImage = 'url(fon/' + (fo.yeni ? 'yeni/' + fo.r + '.webp?v=2' : fo.f + (BOSFON.has(fo.f) && !fo.vid ? '_bos.webp?v=1' : '.webp?v=2')) + ')'; $('bg').style.backgroundSize = fo.bs || ''; $('bg').style.backgroundPosition = fo.bp || ''; $('bg').classList.toggle('koyu', Q.get('koyufon') === '1' && !!fo.yeni && LV % 5 === 0)   /* v11.5 (Adem: '1520. bolumde ekran kararmasi'): 5'in katlarinda fon karartmasi kapali, eski ?koyufon=1 */; setPlat(tm[1]); setDirt(fo); setSea(fo); if (fo.yeni) DIRT.visible = false; canliFon(fo.yeni ? { f: fo.f, vid: 1 } : fo); videoFon(fo); fonIsi(fo); for (const q of PLS) if (q.yb && q.leg) legBoy(q.leg, q.yb); if (fo.yeni) temaKur(); }   // v6.11: (Adem) karli koyde platform koyun icinde duruyordu: fon buyuyup koy yukari, platformun arkasina alindi
+  if (K) K.sahne(); else { const tm = TEMA_YAPI, fo = fonOf(LV); $('bg').style.backgroundImage = 'url(fon/' + (fo.yeni ? 'yeni/' + fo.r + '.webp?v=2' : fo.f + (BOSFON.has(fo.f) && !fo.vid ? '_bos.webp?v=1' : '.webp?v=2')) + ')'; $('bg').style.backgroundSize = fo.bs || ''; $('bg').style.backgroundPosition = fo.bp || ''; $('bg').classList.toggle('koyu', Q.get('koyufon') === '1' && !!fo.yeni && LV % 5 === 0)   /* v11.5 (Adem: '1520. bolumde ekran kararmasi'): 5'in katlarinda fon karartmasi kapali, eski ?koyufon=1 */; setPlat(tm[1]); setDirt(fo); setSea(fo); if (fo.yeni) DIRT.visible = false; canliFon(fo.yeni ? { f: fo.f, vid: 1, gok: 1, r: fo.r, px: fonPx } : fo); videoFon(fo); fonIsi(fo); for (const q of PLS) if (q.yb && q.leg) legBoy(q.leg, q.yb); if (fo.yeni) temaKur(); }   // v6.11: (Adem) karli koyde platform koyun icinde duruyordu: fon buyuyup koy yukari, platformun arkasina alindi
   let ipu = ''; if (Y.ip && Y.a && !K) { if (!SV.ark) SV.ark = []; if (!SV.ark.includes(Y.a)) { SV.ark.push(Y.a); ipu = '<i>' + Y.ip + '</i>'; } }   // v5.0: yeni yapi tipinin cozum ipucu (ilk karsilasmada)
   const nm = $('nm'); const dfo = !PILOTQ && !K && FONYENI ? fonOf(LV) : null, dyeni = dfo && (LV === 1 || fonOf(LV - 1) !== dfo);   // v6.6: dunya adi; dunyanin ilk bolumunde 'YENI DUNYA'
   const eu = egriYazi(); if (eu) ipu = eu + ipu;
@@ -3314,15 +3314,20 @@ const C3F = C3 ? cila3Kur({ THREE, scene, cam, S }) : null;
 const R2 = Q.get('r2') === '1';
 // v12.98 (Adem: 'kirilma efekti kupun disina tasiyor'): parcalar yatayda %30, dikeyde %50 hizla sacilir, toz kucuk. Eski: ?yayil=eski
 const DAR = Q.get('yayil') !== 'eski';
-const darHiz = (v) => { if (DAR) { v.x *= 0.3; v.z *= 0.3; v.y *= 0.5; } return v; };
+// v13.7 (Adem 7 Ara: 'kirilan parcaciklar hareket etmemeli, oldugu yere dusecek sonra yok olacak'): parca yana neredeyse hic sacilmaz, kucuk bir
+// sicramayla oldugu yerin altina duser; yere / platforma degince durur (kaymaz, sekmez, platformdan one kaymaz), sonra soner. Eski: ?yerinde=0
+const YERINDE = Q.get('yerinde') !== '0';
+const darHiz = (v) => { if (YERINDE) { v.x *= 0.1; v.z = Math.max(v.z * 0.1, 0.9); v.y = Math.min(v.y * 0.3, 1.6); } else if (DAR) { v.x *= 0.3; v.z *= 0.3; v.y *= 0.5; } return v; };
 // v13.0 (Adem: 'kirilan cisimler yere topraga dussun, platform uzerinde hemen yok olmasin'): parca platforma degerse one kayip kenardan zemine duser,
 // zeminde kalir, sonra kaybolur. Eski: ?dusus=eski
 const DUSUS = Q.get('dusus') !== 'eski';
 function yereDus(o, v, w, hs, st, dt) {
   if (st.in) { softPiece(o, v, w, st, hs, dt); return; }
+  if (st.yer) { const f0 = floorAt(o.position.x, o.position.z) + hs; if (o.position.y > f0 + 0.02) { st.yer = 0; v.set(0, 0, 0); } else { o.position.y = f0; return; } }   // v13.7: yerde duruyor (platform inerse birlikte iner)
   v.y -= 24 * dt; o.position.addScaledVector(v, dt); o.rotation.x += w.x * dt; o.rotation.y += w.y * dt; o.rotation.z += w.z * dt;
   if (softPiece(o, v, w, st, hs, dt)) return;
   const fl = floorAt(o.position.x, o.position.z);
+  if (o.position.y < fl + hs && o.position.y > fl - 1.2 && YERINDE) { o.position.y = fl + hs; v.set(0, 0, 0); w.set(0, 0, 0); st.yer = 1; return; }
   if (o.position.y < fl + hs && o.position.y > fl - 1.2) { o.position.y = fl + hs; v.y = v.y < -3 ? -v.y * 0.25 : 0;
     if (fl > GY + 0.3) v.z = Math.max(v.z, 2.4); else { v.x *= 0.6; v.z *= 0.6; w.multiplyScalar(0.6); } }
 }
@@ -3437,12 +3442,16 @@ function catlakIz(c, p, bk) {
   // v12.9c (Adem: 'top degdigi yeri degil baska kosesini catlatir'): iz, topun degdigi noktaya en yakin yuzde ve o noktada; eski: ?cat2=0
   const t = SEK.TUR[c.kind] || {}, hx = S * (t.w || 1) / 2, hy = S * (t.h || 1) / 2, hz = S * (t.d || 1) / 2, sc = c.mesh.scale, tut = new THREE.Group(); tut.scale.set(1 / (sc.x || 1), 1 / (sc.y || 1), 1 / (sc.z || 1));
   // v12.99 (Adem: 'kirilma efekti kupten disari tasiyor'): iz en kucuk yuz olcusunun %88'ini gecmez
-  const iz = Math.min(S * 0.8 * (bk || 1), 1.76 * Math.min(hx, hy, hz)), yr = iz / 2;
+  // v13.7 (Adem 7 Ara: 'sutunda kirilma efekti tasiyor'): yuvarlak blokta (sutun, fici, kavanoz) duz iz kutu yuzune yapisinca yuvarlak siluetin disina tasiyordu:
+  // izin boyu capin %55'i, yuzeye teget, topun degdigi yone dondurulur. Eski: ?catsil=0
+  const SIL = t.sekil === 'sil' && Q.get('catsil') !== '0';
+  const iz = Math.min(S * 0.8 * (bk || 1), 1.76 * Math.min(hx, hy, hz), SIL ? 1.1 * Math.min(hx, hz, hy) : 1e9), yr = iz / 2;
   const yap = () => new THREE.Mesh(new THREE.PlaneGeometry(iz, iz), bk ? catAgir() : CATG);
   if (p && Q.get('cat2') !== '0') {
     c.mesh.updateMatrixWorld(true); const q = c.mesh.worldToLocal(p.clone()).multiply(sc), m = yap(), e = S * 0.005;
     const ax = Math.abs(q.x) / hx, ay = Math.abs(q.y) / hy, az = Math.abs(q.z) / hz, cl = (v, h) => Math.max(-h + yr, Math.min(h - yr, v)) || 0, sg = (v) => (v < 0 ? -1 : 1);
-    if (az >= ax && az >= ay) { m.position.set(cl(q.x, hx), cl(q.y, hy), sg(q.z) * (hz + e)); if (q.z < 0) m.rotation.y = Math.PI; }
+    if (SIL && !(ay > ax && ay > az)) { const a = Math.atan2(q.x, q.z), rr = Math.min(hx, hz) + e; m.position.set(Math.sin(a) * rr, cl(q.y, hy), Math.cos(a) * rr); m.rotation.y = a; }
+    else if (az >= ax && az >= ay) { m.position.set(cl(q.x, hx), cl(q.y, hy), sg(q.z) * (hz + e)); if (q.z < 0) m.rotation.y = Math.PI; }
     else if (ax >= ay) { m.position.set(sg(q.x) * (hx + e), cl(q.y, hy), cl(q.z, hz)); m.rotation.y = sg(q.x) * Math.PI / 2; }
     else { m.position.set(cl(q.x, hx), sg(q.y) * (hy + e), cl(q.z, hz)); m.rotation.x = -sg(q.y) * Math.PI / 2; }
     tut.add(m);
@@ -4957,7 +4966,7 @@ function kabarcik() {
   const t = AC.currentTime, r = 1 + (Math.random() - 0.5) * 0.06;
   tone('sine', 320 * r, 1100, t, 0.11, 0.6); tone('sine', 600 * r, 1500, t + 0.03, 0.07, 0.25);
 }
-window.YP = { get ASL() { return ASL; }, zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, breakBlock, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
+window.YP = { get ASL() { return ASL; }, catlakIz, c3Vur, zoneAt, fonFy, THREE, KIND, SEK, MOD, GLASS, get PATI() { return PATI; }, ORNEK, get M() { return M; }, SV, TK, tilkiDurum, gg: { bas: ggBas, uygula: ggUygula, GGA, say: ggSay }, K, ren, TC, cam, scene, cubes, balls, breakBlock, get g() { return g; }, get R() { return R; }, get RZ() { return RZ; }, get PLS() { return PLS; }, get ENG() { return ENG; }, GY: () => GY, start, shoot: (x, y, z) => shoot(new THREE.Vector3(x, y, z)), aimAt, run(sec, hz) { HIZLI = !!hz; let t = last || 0; for (let i = 0; i < Math.round(sec * 60); i++) { t += 1000 / 60; frame(t); } HIZLI = false; }, lv: (L) => levelOf(L), engelOf, BV, dene(L, v) { DENE = { L, Y: Object.assign({ veri: 1, engel: v.engel || [], make: () => v.c.map((x) => [x[0], x[1], x[2], x[3], x[4] || 0]) }, v) }; BV.Y.delete(L); UCACHE.delete(L); start0(L); }, get GONE() { return cubes.filter((c) => c.gone).length; }, kir(i) { breakBlock(cubes[i]); }, snap() { return glc.toDataURL('image/png'); } };
 if (K) K.bagla({ THREE, CANNON, GLTFLoader, scene, world, cam, ren, sun, rim, MOD, PM, platBody, GB, cubes, balls, S, TC, KEEP, NENV, SV, save, $, Q, TEST,
   get g() { return g; }, get LV() { return LV; }, get GY() { return GY; }, set GY(v) { GY = v; GB.position.y = v; }, get shake() { return shake; }, set shake(v) { shake = v; },
   set TOPY(v) { TOPY = v; }, set R(v) { R = v; }, set RZ(v) { RZ = v; }, LEG, DIRT, KIND, splashSnd: (v) => AC && (K ? play('su', v + 0.2) : splashSnd(v)), dongu, play: (k, v, r) => AC && play(k, v, r),

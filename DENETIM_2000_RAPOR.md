@@ -93,3 +93,8 @@ python3 -m http.server 8770 &
 node yapi/uretici/denetim_2000.js sonra_1 1 500 "&mimari=1"    # 4 parça paralel
 node yapi/uretici/denetim_ozet.mjs sonra && node yapi/uretici/denetim_tablo.mjs
 ```
+
+## v13.7 (7 Aralik 2026): cilis kuleler anit vitrine, sonra4 denetimi
+- Onden 30'dan az blok gorunen 251 mimari bolum bulundu; 234'u anit vitrine cevrildi (veri.json anitZorla), 4 kalibrasyon turu (k29-k32). Gecemeyen 17 bolum eski sablon ve eski bot verisiyle kaldi.
+- sonra4 (2000 bolum): Kritik 0, konsol 0. Ort. blok 92.8. 636 ve 1476 (Adem'in cizimi) paralel yukte bir kez TNT zinciriyle yikildi; tek basina tekrarda temiz (kayit guncellendi).
+- Uyari: sablonTekrar 6 -> 94 (anit vitrin orani artti).

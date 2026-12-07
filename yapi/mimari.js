@@ -518,6 +518,9 @@ function doldur(K, ext, alt, t0) {
 // ---------------- bolum ----------------
 const DUZ = {};   // denetimden sonra elle duzeltme: { L: tohum ek } (mimari_veri.js)
 let VERI = { bot: {}, tohum: {} };
+// onden gorunen blok sayisi (x, y hucresi basina en ondeki tek blok): yapinin ekrandaki doluluk olcusu
+export function onSay(c) { return new Set(c.map((x) => x[4] + ':' + x[0] + ',' + x[1])).size; }
+export const ANIT_IDS = () => SABLON.filter((x) => x.anit).map((x) => x.id);
 export function veriAyar(v) { VERI = v || VERI; MC.clear(); }
 const MC = new Map();
 export function mimari(L) {
@@ -535,8 +538,10 @@ export function mimari(L) {
       if (!t0) sertlestir(K, 0.25, r); if (!ext.pl && !ext.don && t0 === 0) ext.pl = [{ x: 0, z: 0, asn: { a: 1.1, h: 0.9 } }];
     }
   } else {
-    let s = SB[sablonOf(L)];
-    if (t0 >= 3) {   // 3 yeniden kurulustan sonra da bot bitiremiyorsa: denetimde en cok gecilen sablonlardan, komsu 5 bolumde olmayan biri
+    // v13.7 (Adem 7 Ara: 'bu kadar az cisimli kule olmasin'): onden ~30 bloktan az gorunen cilis sablonlu bolumler anit vitrine cevrildi (veri.json anitZorla)
+    const zid = VERI.anitZorla && VERI.anitZorla[L] && SB[VERI.anitZorla[L]] ? VERI.anitZorla[L] : null;
+    let s = SB[zid || sablonOf(L)];
+    if (t0 >= 3 && !zid) {   // 3 yeniden kurulustan sonra da bot bitiremiyorsa: denetimde en cok gecilen sablonlardan, komsu 5 bolumde olmayan biri
       const kom = new Set(); for (let m = -5; m <= 5; m++) if (m) kom.add(sablonOf(L + m));
       const yedek = YEDEK.filter((id) => !kom.has(id) && !(ro === 'rahat' && SB[id].cok)); s = SB[yedek[(L + t0) % yedek.length]];
     }
@@ -576,7 +581,7 @@ export function mimari(L) {
   }
   const Y = { ad, ip, sablon, rol: ro, c: K.c, engel: [] };
   if (ext.pl) Y.pl = ext.pl; if (ext.don) Y.don = ext.don; if (ext.denge) Y.denge = 1;
-  if (!EL[L] && ro !== 'kaptan') hareket(Y, K, null, ro, r, L);
+  if (!EL[L] && ro !== 'kaptan' && !(t0 >= 1 && VERI.anitZorla && VERI.anitZorla[L])) hareket(Y, K, null, ro, r, L);   // v13.7: zorla anit bot gecemezse sabit platform (asansor / kayan tablada yuksek vitrin devriliyordu)
   const [ea, eb] = ayak(K.c, K.c[0][4]), sigar = !ZENGIN || !buyukE || (eb - ea + 1 >= 7 && boyH(K.c, K.c[0][4]) >= 7 && !Y.don);   // buyuk engel (cark ...) yalniz en az 7x7 yapinin onunde
   const e = sigar ? e0 : null; if (e && !(VERI.engelYok && VERI.engelYok[L]) && !Y.denge && !(Y.pl && Y.pl.length > 1)) Y.engel = [{ t: e, hiz: +(0.9 + 0.4 * zorluk(L)).toFixed(2), ek: ENG2.has(e) ? 2 : 1 }];
   Y.bot = VERI.bot[L] || 0;

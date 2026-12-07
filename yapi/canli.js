@@ -58,8 +58,65 @@ function karCiz(dt) {
 }
 let FON = null, sheep = [], birds = [], IW = 720, IH = 1280, map = { s: 1, ox: 0, oy: 0 }, T = 0, DPR = 1;
 
+// ---------------- v13.7 gokyuzu (Adem 7 Ara: 'gokyuzu bulutlar hareketli olsun, martilar da') ----------------
+// Yeni fonlarda (fon/yeni, resim cover) gokyuzu bandinda yavasca suzulen cizgi film bulutlari ve uzakta suzulen kucuk martilar.
+// Bant: resmin yukseklik orani (gokyuzunun gorundugu kisim; kale / orman / magara resminde dar ya da yok). Konum fonPx (oyun.js) ile ekrana cevrilir.
+// Bulutlar onceden bir kez kucuk tuvale cizilir (kare basina yalniz drawImage). Kapali: ?gok=0
+const GOKQ = !/[?&]gok=0/.test(location.search);
+const GOKBANT = { kumsal_altin: [0.03, 0.36], kale_kum: [0.0, 0.08], kumsal_koy: [0.03, 0.38], kale_cim: [0.0, 0.07], kumsal_palmiye: [0.03, 0.46], kumsal_lagun: [0.03, 0.38], teras_mermer: [0.0, 0.12], plaj: [0.03, 0.3] };
+let GOK = null;
+function bulutCiz(w, tohum) {
+  const h = Math.round(w * 0.5), c = document.createElement('canvas'); c.width = Math.round(w * 1.2); c.height = Math.round(h * 1.3); const x = c.getContext('2d');
+  let t = tohum; const r = () => { t = (t * 9301 + 49297) % 233280; return t / 233280; };
+  const ox = w * 0.1, tab = h * 0.95, P = [];   // puflar: alt kenar duz, ortasi yuksek
+  const n = 4 + Math.floor(r() * 3);
+  for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, rr = h * (0.24 + 0.3 * Math.sin(u * Math.PI) * (0.75 + r() * 0.4)); P.push([ox + w * (0.08 + u * 0.84), tab - rr * (0.75 + r() * 0.25), rr]); }
+  const yol = () => { x.beginPath(); for (const [px, py, pr] of P) { x.moveTo(px + pr, py); x.arc(px, py, pr, 0, 6.2832); } x.rect(ox + w * 0.08, tab - h * 0.22, w * 0.84, h * 0.22); };
+  if ('filter' in x) x.filter = 'blur(' + Math.max(0.6, w / 140).toFixed(1) + 'px)';
+  const g = x.createLinearGradient(0, tab - h, 0, tab); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#fbfdff'); g.addColorStop(1, '#d6e6f6');
+  x.fillStyle = g; yol(); x.fill();
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(160,190,225,.28)'; x.beginPath(); x.ellipse(ox + w * 0.5, tab + h * 0.05, w * 0.5, h * 0.2, 0, 0, 6.2832); x.fill();   // alt golge
+  return c;
+}
+function gokKur(fo) {
+  const B = GOKBANT[fo.r]; if (!GOKQ || !B || !fo.px) { GOK = null; return; }
+  GOK = { B, px: fo.px, bulut: [], kus: [] };
+  const n = B[1] - B[0] > 0.2 ? 5 : 3;
+  for (let i = 0; i < n; i++) { const u = (i + Math.random() * 0.6) / n, d = 0.55 + Math.random() * 0.45;   // d: yakinlik (buyuk, hizli, altta)
+    GOK.bulut.push({ x: Math.random(), y: B[0] + (B[1] - B[0]) * (0.15 + 0.8 * u), d, w: 0, tohum: Math.floor(Math.random() * 99999), c: null, a: 0.85 + Math.random() * 0.12 }); }
+  GOK.bulut.sort((a, b) => a.d - b.d);
+  for (let i = 0; i < (B[1] - B[0] > 0.2 ? 3 : 2); i++) GOK.kus.push(gokKus(true));
+}
+function gokKus(ilk) {
+  const sol = Math.random() < 0.5, d = 0.5 + Math.random() * 0.5, B = GOK.B;
+  return { x: ilk ? Math.random() : sol ? -0.08 : 1.08, y: B[0] + (B[1] - B[0]) * (0.2 + Math.random() * 0.7), vx: (sol ? 1 : -1) * (0.012 + 0.012 * d), d, ph: Math.random() * 6, flap: Math.random() < 0.5, ft: Math.random() * 2, wob: Math.random() * 6, vy: 0, bank: 0, wait: ilk ? 0 : 1 + Math.random() * 5, tur: 'marti' };
+}
+function gokKare(dt) {
+  const [x0, y0] = GOK.px(0, 0), [x1, y1] = GOK.px(1, 1), iw = x1 - x0, ih = y1 - y0, W = innerWidth;
+  for (const b of GOK.bulut) {
+    const w = Math.round(Math.min(W * 0.42, Math.max(60, iw * (0.16 + 0.14 * b.d))));
+    if (!b.c || Math.abs(b.w - w) > 2) { b.w = w; b.c = bulutCiz(w * DPR, b.tohum); }
+    b.x += dt * (0.004 + 0.008 * b.d) * (W / iw);   // ekranda 2-5 px/sn
+    const px = x0 + b.x * iw, cw = b.c.width / DPR;
+    if (px - cw * 0.6 > W + 10) { b.x = (-cw - 10 - x0) / iw; b.y = GOK.B[0] + (GOK.B[1] - GOK.B[0]) * (0.15 + 0.8 * Math.random()); }
+    cx.globalAlpha = b.a; cx.drawImage(b.c, (px - cw / 2) * DPR, (y0 + b.y * ih) * DPR - b.c.height * 0.75);
+  }
+  cx.globalAlpha = 1;
+  for (let i = 0; i < GOK.kus.length; i++) { const k = GOK.kus[i];
+    if (k.wait > 0) { k.wait -= dt; continue; }
+    k.ft -= dt; if (k.ft <= 0) { k.flap = !k.flap; k.ft = k.flap ? 0.8 + Math.random() * 1.4 : 1.4 + Math.random() * 2.4; }
+    if (k.flap) k.ph += dt * 6.5; else k.ph += (Math.round(k.ph / 6.283) * 6.283 + 1.2 - k.ph) * Math.min(1, dt * 3);
+    k.wob += dt * 0.6; k.vy += (((k.flap ? -0.004 : 0.003) + Math.sin(k.wob) * 0.004) - k.vy) * dt * 1.5; k.bank += ((Math.sin(k.wob * 0.7) * 0.35) - k.bank) * dt * 2;
+    k.x += k.vx * dt; k.y = Math.max(GOK.B[0] + 0.01, Math.min(GOK.B[1], k.y + k.vy * dt));
+    if (k.x < -0.1 || k.x > 1.1) { GOK.kus[i] = gokKus(false); continue; }
+    // drawBird resim pikseli ister: gecici harita (1 birim = 1 css px) ile ciz
+    const m0 = map; map = { s: 1, ox: 0, oy: 0 }; const b = Object.assign({}, k, { x: x0 + k.x * iw, y: y0 + k.y * ih, vx: k.vx, d: k.d * 1.35 * Math.max(0.45, Math.min(0.8, W / 520)) }); drawBird(b); map = m0;
+  }
+}
+
 export function canliFon(fo) {
-  FON = fo.f; sheep = []; birds = []; flakes = []; cx2.clearRect(0, 0, cv2.width, cv2.height);
+  FON = fo.f; sheep = []; birds = []; flakes = []; cx2.clearRect(0, 0, cv2.width, cv2.height); GOK = null;
+  if (fo.gok) { FON = null; DPR = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); cx.clearRect(0, 0, cv.width, cv.height); gokKur(fo); return; }
   if (fo.vid) { FON = null; cx.clearRect(0, 0, cv.width, cv.height); return; }   // v1.7: video fonda koyun, kus, nehir ve kar videonun kendisinde
   if (FON === 'cayir4') {
     sheep = KOYUN.map((k, i) => ({ ...k, w: k.w * k.sc, h: k.h * k.sc, x0: k.x, dx: 0, face: k.yon, st: 'otla', t: 0, dur: 2 + i * 1.3, hb: 0, hbT: 0.5, step: 0, br: Math.random() * 6, nib: 0, look: 0 }));
@@ -187,6 +244,8 @@ function drawSheep(k) {
 
 let lastT = 0;
 export function canliKare(dt) {
+  if (GOK) { const sim = performance.now() / 1000; dt = Math.min(GOK.son ? sim - GOK.son : 0, 0.1); GOK.son = sim;   // bos sahnede kareler seyrelse de hiz ayni
+    if (cv.width !== Math.round(innerWidth * DPR) || cv.height !== Math.round(innerHeight * DPR)) { cv.width = Math.round(innerWidth * DPR); cv.height = Math.round(innerHeight * DPR); } cx.clearRect(0, 0, cv.width, cv.height); gokKare(dt); return; }
   if (!FON) return;
   T += dt; cx.clearRect(0, 0, cv.width, cv.height);
   if (FON === 'cayir4') nehirCiz();

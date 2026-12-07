@@ -39,7 +39,7 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
       ad = 'daire'; if (!kos) ad = 'yuvarlak';
       else {
         const rd = Math.max(...kos.map(([x, z]) => Math.hypot(x, z))) + m;
-        if (Q5 !== 'elips' && (rd <= Math.max(r, rz) * 1.12 || Q5 === 'daire')) { const R = Math.max(rd, Math.min(r, rz)); for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; P.push([Math.cos(a) * R, Math.sin(a) * R]); } }
+        if (Q5 === 'daire' || (DAIRE0 && Q5 !== 'elips' && rd <= Math.max(r, rz) * 1.12)) { const R = Math.max(rd, Math.min(r, rz)); for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832; P.push([Math.cos(a) * R, Math.sin(a) * R]); } }
         else {   // uzun yapida daire cok buyur: elips (super elips, kosesi dolgun)
           ad = 'elips'; const e = 2.6, k = Math.max(1, ...kos.map(([x, z]) => Math.pow(Math.pow((x + m) / r, e) + Math.pow((z + m) / rz, e), 1 / e)));
           for (let i = 0; i < 56; i++) { const a = i / 56 * 6.2832, c = Math.cos(a), s = Math.sin(a); P.push([Math.sign(c) * Math.pow(Math.abs(c), 2 / e) * r * k, Math.sign(s) * Math.pow(Math.abs(s), 2 / e) * rz * k]); }
@@ -145,4 +145,7 @@ export function plat5Kur({ THREE, pKaydir, ENV, GLTFLoader }) {
   const parca = (ad) => { const g = new THREE.Group(); if (GLB) doldur(g, ad); else BEK.push([g, ad]); return g; };
   return { sekil, katSekil, tabla, parca, durum: () => (GLB ? 'yuklu' : AHATA ? 'HATA: ' + AHATA : 'bekliyor') };   // v12.27 ?tani=1
 }
+// v13.7 (Adem 7 Ara: 'oval platform cok one yatik, ust yuzey gorunuyor'): tam daire, genis yapida yapinin genisligi kadar one tasip kameraya dogru
+// buyuk bir tabak gibi gorunuyordu. Artik daire yerine yapinin derinligine oturan basik oval (super elips). Eski daire: ?daire0=1
+const DAIRE0 = /[?&]daire0=1/.test(location.search);
 const Q5 = new URLSearchParams(location.search).get('psekil');   // deneme: ?psekil=daire|elips|kare|yuvarlak|hap|sekizgen|altigen her bolumde

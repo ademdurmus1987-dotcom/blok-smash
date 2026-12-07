@@ -7,7 +7,7 @@
 const LOD = typeof location !== 'undefined' && /[?&]lod=1/.test(location.search);
 export function ornekKur({ THREE, scene, S, kontur = 0.04, rim = 0.28 }) {
   // v13.6c (Adem 7 Ara: 'devam ediyor sorun'): telefonda yeni kodun yuklendigi ekrandan gorulsun diye kucuk surum etiketi (LOD kapali surum)
-  if (typeof document !== 'undefined' && !document.getElementById('surum')) { const e = document.createElement('div'); e.id = 'surum'; e.textContent = 'v13.6c' + (LOD ? ' lod' : '');
+  if (typeof document !== 'undefined' && !document.getElementById('surum')) { const e = document.createElement('div'); e.id = 'surum'; e.textContent = 'v13.7' + (LOD ? ' lod' : '');
     e.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 2px);font:600 10px system-ui,sans-serif;color:#fff;opacity:.6;text-shadow:0 1px 2px #000;pointer-events:none;z-index:50'; document.body.appendChild(e); }
   const T = new Map(), ONZ = new Map();
   // v5.2: koyu kontur (ters kabuk): blogun dusuk surumu normali yonunde biraz sisirilip arka yuzu koyu renkle cizilir.
