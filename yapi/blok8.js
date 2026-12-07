@@ -32,7 +32,7 @@ const YANS = (+((/[?&]yans=([\d.]+)/.exec(location.search) || [])[1] || 0.25)).t
 const PARLAK = { kup1: 0.927, kup2: 0.934, kup3: 0.95, kup4: 0.95, tas1: 0.462, tas2: 0.494, tas3: 0.493, tas4: 0.442, kalas1: 0.429, kalas2: 0.433, kalas3: 0.44, direk: 0.438 };
 const HEDEF = { kup: 0.94, tas: 0.475, kalas: 0.435, direk: 0.435 };
 const METAL = !/[?&]metal=0/.test(location.search);   // v12.69
-const LODQ = !/[?&]lod=0/.test(location.search);   // v12.69, kapatma ?lod=0
+const LODQ = /[?&]lod=1/.test(location.search);   // v13.6 (Adem 7 Ara: 'renk degistirme kronik'): arkadaki blok sade kutuya gecince tek doku noktasindan renk aliyordu (telefonda siyah / koyu kutu, blok one cikinca renk degisiyordu). Varsayilan KAPALI; eski: ?lod=1
 const YENI = !/[?&]b8yeni=0/.test(location.search);   // v12.69 yeni turler (tas, TNT, yildiz, kalas, direk, kirmizi varil); kapatma ?b8yeni=0
 const SISE8 = !/[?&]sise=eski/.test(location.search);   // v12.74 (Adem): kendi oraninda sise seti (sise1 kucuk, sise2 orta, sise3 uzun, damacana), eski ?sise=eski
 // v13.3 (Adem 6 Ara, 8'li konsept): yeni nesil istiflenebilir cam kavanoz / uzun sise (uretici/blender/kavanoz3.py -> model/pbr/kav3*.glb):

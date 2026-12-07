@@ -683,3 +683,9 @@ Adem: donen platformda ahsap / tas kuplerde parlaklik dalgalaniyor, golgeli yan 
 - mimari.js ANITLAR (9 sablon, anit:1): buyut/katman/doldur uygulanmaz; t0>=1'de hafiflet + 2*t0 TNT. olc: kvU [1,2], kvL [1,3], kvB [2,2]. 110 ust siniri budamasi.
 - Kalibrasyon k20..k28 (1738 bolum). Final denetim sonra3: Kritik 0. Geri donus ?anit=0.
 - Surumler: mimari.js v5, veri.json v5, oyun.js v366, sw v306.
+
+## v13.6 (7 Ara 2026) — "renk degistirme" (siyah / koyu kutu)
+- Neden: blok8 LOD. Onunde baska blok olan blok keskin koseli sade kutuya geciyordu; kutunun butun UV'leri dokudaki TEK noktaya bagliydi (renk + AO + normal o noktadan).
+  Telefonda bu nokta koyu / siyah cikabiliyordu; blok one gecince ya da onundeki kirilinca rengi aniden degisiyordu. Bolum 8'de turuncu kup siyah kutu gorundu.
+- Cozum: LOD varsayilan KAPALI (eski: ?lod=1). Bolum 64: 150 bin -> 186 bin ucgen, cizim 174 -> 158.
+- Surumler: blok8/blok6 v41, blok3b v92, oyun.js v367, sw v307.
